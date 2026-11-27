@@ -75,6 +75,42 @@ namespace ApexSenseBridge.Common
             return string.Join(" ", arguments.ToArray());
         }
 
+        // Betop KP70 session. It carries only options a Betop pad uses: strengths, grip
+        // vibration and its haptic threshold. APEX-only options (--controller-calibration,
+        // --apex4-gyro-*, --apex6-rate, --sync-lightbar, --lightbar-brightness,
+        // --no-zone-emulation, --apex-profile) are never sent: the engine refuses
+        // --controller-calibration for a verified model that has no calibration entry,
+        // and --sync-lightbar / --apex-profile for any pad that is not an APEX.
+        public static string BuildBetop(
+            string touchpadProfile,
+            bool enableRumble,
+            int hapticThresholdPercent,
+            int triggerStrengthPercent,
+            int vibrationStrengthPercent)
+        {
+            var arguments = new List<string>
+            {
+                "bridge-triggers",
+                "--touchpad-profile",
+                NormalizeTouchpadProfile(touchpadProfile),
+                // The engine's --trigger-strength parser stops at 100 (BridgeOptions.cpp).
+                "--trigger-strength",
+                Math.Max(0, Math.Min(100, triggerStrengthPercent)).ToString(CultureInfo.InvariantCulture),
+                "--vibration-strength",
+                Math.Max(0, Math.Min(200, vibrationStrengthPercent)).ToString(CultureInfo.InvariantCulture)
+            };
+
+            if (enableRumble)
+            {
+                arguments.Add("--rumble");
+                arguments.Add("--haptic-threshold");
+                arguments.Add(Math.Max(0, Math.Min(95, hapticThresholdPercent))
+                    .ToString(CultureInfo.InvariantCulture));
+            }
+
+            return string.Join(" ", arguments.ToArray());
+        }
+
         private static string NormalizeTouchpadProfile(string profile)
         {
             switch ((profile ?? string.Empty).Trim().ToLowerInvariant())

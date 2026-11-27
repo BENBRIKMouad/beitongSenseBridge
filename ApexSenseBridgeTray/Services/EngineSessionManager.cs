@@ -77,6 +77,7 @@ namespace ApexSenseBridgeTray.Services
         private readonly SessionRecoveryState recovery = new SessionRecoveryState();
         private BridgeSession.SessionInfo observedExternalSession;
         private readonly Func<string> engineLocator;
+        private readonly Func<string, string> controllerModelProbe;
         private readonly Func<bool> externalSessionProbe;
         private readonly string sessionDiscoveryName;
         public SessionRecoveryState Recovery { get { lock (syncLock) return recovery.Snapshot(); } }
@@ -102,11 +103,19 @@ namespace ApexSenseBridgeTray.Services
         }
 
         public EngineSessionManager() : this(() => InstallLocator.ResolveEngine(),
-            "Local\\BeitongSenseBridge.ActiveSession.Info.v1", IsExternalSessionActive) { }
+            "Local\\BeitongSenseBridge.ActiveSession.Info.v1", IsExternalSessionActive,
+            ControllerDetectionService.IdentifyModel) { }
 
         internal EngineSessionManager(Func<string> engineLocator, string discoveryName, Func<bool> externalSessionProbe)
+            : this(engineLocator, discoveryName, externalSessionProbe, null) { }
+
+        // controllerModelProbe takes the selected controller key and returns the Tray model kind
+        // ("apex4", "betop", "unavailable", ...) of the pad a new session would open. Null skips the check.
+        internal EngineSessionManager(Func<string> engineLocator, string discoveryName, Func<bool> externalSessionProbe,
+                                      Func<string, string> controllerModelProbe)
         {
             this.engineLocator = engineLocator;
+            this.controllerModelProbe = controllerModelProbe;
             this.externalSessionProbe = externalSessionProbe;
             sessionDiscoveryName = discoveryName;
             healthTimer = new Timer(CheckHealth, null, 500, 500);
@@ -365,7 +374,16 @@ namespace ApexSenseBridgeTray.Services
                     return false;
                 }
 
-                var args = BuildArguments(profileName, settings, apexProfileSlot, gameTitle) +
+                // Betop sessions take different arguments (see BuildArguments), so ask which pad opens.
+                string controllerModel = controllerModelProbe != null
+                    ? controllerModelProbe(settings != null ? settings.SelectedControllerKey : null) : null;
+                if (controllerModel == BetopControllers.Model && apexProfileSlot > 0)
+                {
+                    apexProfileSlot = 0; // A Betop pad has no onboard profile slots.
+                    lock (syncLock) { activeProfile = profileName; activeApexSlot = 0; }
+                }
+
+                var args = BuildSessionArguments(profileName, settings, apexProfileSlot, gameTitle, controllerModel) +
                     ControllerSelection.DeviceIndexArgument(settings != null ? settings.SelectedControllerKey : null);
                 RaiseLogMessage(string.Format("Starting bridge: {0} {1}", enginePath, args));
 
@@ -544,6 +562,15 @@ namespace ApexSenseBridgeTray.Services
             }
         }
 
+        // Engine arguments for the pad that will open: Betop pads get their own, shorter list.
+        internal static string BuildSessionArguments(string profileName, TraySettings settings,
+                                                     int apexProfileSlot, string gameTitle, string controllerModel)
+        {
+            return controllerModel == BetopControllers.Model
+                ? BuildBetopArguments(profileName, settings, gameTitle)
+                : BuildArguments(profileName, settings, apexProfileSlot, gameTitle);
+        }
+
         private static string BuildArguments(string profileName, TraySettings settings,
                                              int apexProfileSlot, string gameTitle)
         {
@@ -556,6 +583,25 @@ namespace ApexSenseBridgeTray.Services
             return arguments + (settings != null
                 ? settings.BuildControllerCalibrationArguments(settings.GetGameTuning(gameTitle))
                 : string.Empty);
+        }
+
+        // The Betop per-model settings (or the game's own tuning) become plain engine options.
+        // No --controller-calibration: the engine has no Betop entry for it and would refuse to start.
+        private static string BuildBetopArguments(string profileName, TraySettings settings, string gameTitle)
+        {
+            var calibration = settings != null ? settings.GetControllerCalibration(BetopControllers.Model) : null;
+            if (calibration == null) calibration = new ControllerCalibration();
+            int trigger = calibration.TriggerStrengthPercent;
+            int vibration = calibration.VibrationStrengthPercent;
+            int threshold = calibration.HapticThresholdPercent;
+            var tuning = settings != null ? settings.GetGameTuning(gameTitle) : null;
+            if (tuning != null)
+            {
+                trigger = tuning.TriggerStrengthPercent;
+                vibration = tuning.VibrationStrengthPercent;
+                threshold = tuning.HapticThresholdPercent;
+            }
+            return BridgeArguments.BuildBetop(profileName, calibration.EnableRumble, threshold, trigger, vibration);
         }
     }
 }

@@ -1082,6 +1082,8 @@
                                         </DockPanel>
                                         <TextBlock x:Name="TxtControllerCalibrationStatus" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
                                                    TextWrapping="Wrap" Margin="4,0,0,12" ToolTip="{DynamicResource Loc_EffectsHint}"/>
+                                        <TextBlock x:Name="TxtBetopSettingsNote" Text="{DynamicResource Loc_BetopSettingsNote}" Visibility="Collapsed"
+                                                   FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="4,-6,0,12"/>
 
                                         <Border x:Name="TileSettingSyncLightbar" Style="{StaticResource SettingRow}" Cursor="Hand" Visibility="Collapsed"
                                                 MouseLeftButtonDown="OnSettingSyncLightbarToggled" ToolTip="{DynamicResource Loc_SyncLightbarHint}">
@@ -1146,7 +1148,7 @@
                                                         <Button x:Name="BtnResetTrigger" Style="{StaticResource BtnResetDefault}" DockPanel.Dock="Right" Margin="10,0,0,0" Tag="Trigger"
                                                                 ToolTip="{DynamicResource Loc_ResetToDefault}" Click="OnResetEffectClick"/>
                                                         <TextBlock x:Name="TxtTriggerStrength" DockPanel.Dock="Right" Style="{StaticResource ValueLabel}"/>
-                                                        <TextBlock Text="{DynamicResource Loc_TriggerStrength}" Style="{StaticResource RowLabel}"/>
+                                                        <TextBlock x:Name="TxtLblTriggerStrength" Text="{DynamicResource Loc_TriggerStrength}" Style="{StaticResource RowLabel}"/>
                                                     </DockPanel>
                                                     <Slider x:Name="SliderTriggerStrength" Style="{StaticResource EffectSlider}" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnEffectSettingChanged" Margin="0,4,0,0"/>
                                                 </StackPanel>
@@ -1157,7 +1159,7 @@
                                                         <Button x:Name="BtnResetVibration" Style="{StaticResource BtnResetDefault}" DockPanel.Dock="Right" Margin="10,0,0,0" Tag="Vibration"
                                                                 ToolTip="{DynamicResource Loc_ResetToDefault}" Click="OnResetEffectClick"/>
                                                         <TextBlock x:Name="TxtVibrationStrength" DockPanel.Dock="Right" Style="{StaticResource ValueLabel}"/>
-                                                        <TextBlock Text="{DynamicResource Loc_VibrationStrength}" Style="{StaticResource RowLabel}"/>
+                                                        <TextBlock x:Name="TxtLblVibrationStrength" Text="{DynamicResource Loc_VibrationStrength}" Style="{StaticResource RowLabel}"/>
                                                     </DockPanel>
                                                     <Slider x:Name="SliderVibrationStrength" Style="{StaticResource EffectSlider}" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnEffectSettingChanged" Margin="0,4,0,0"/>
                                                 </StackPanel>

@@ -1207,7 +1207,8 @@ namespace ApexSenseBridgeTray
             bool isApex4 = string.Equals(status, "apex4", StringComparison.OrdinalIgnoreCase);
             bool isApex5 = string.Equals(status, "apex5", StringComparison.OrdinalIgnoreCase);
             bool isApex6 = string.Equals(status, "apex6", StringComparison.OrdinalIgnoreCase);
-            bool isConnected = isApex4 || isApex5 || isApex6;
+            bool isBetop = string.Equals(status, BetopControllers.Model, StringComparison.OrdinalIgnoreCase);
+            bool isConnected = isApex4 || isApex5 || isApex6 || isBetop;
             sessionManager?.UpdateRecoveryController(isConnected);
             UpdateSettingsView();
             UpdateApexProfileSelector();
@@ -1225,6 +1226,11 @@ namespace ApexSenseBridgeTray
             else if (isApex6)
             {
                 shortLabel = "Apex 6 Pro";
+            }
+            else if (isBetop)
+            {
+                var selected = controllerDetection != null ? controllerDetection.SelectedController : null;
+                shortLabel = selected != null && !string.IsNullOrEmpty(selected.Detail) ? selected.Detail : "Betop KP70";
             }
             else if (string.Equals(status, "unsupported", StringComparison.OrdinalIgnoreCase))
             {
@@ -1249,6 +1255,8 @@ namespace ApexSenseBridgeTray
             // 1. Hero banner on Dashboard (exact model image; never substitute another model)
             if (ImgDashboardController != null)
             {
+                // Betop pads get no picture of their own (their product photos are Betop's property);
+                // the generic silhouette in ImgDashboardPlaceholder stays visible instead.
                 bool hasExactControllerImage = isApex4 || isApex5 || isApex6;
                 ImgDashboardController.Visibility = hasExactControllerImage ? Visibility.Visible : Visibility.Collapsed;
                 if (hasExactControllerImage)
@@ -1371,7 +1379,7 @@ namespace ApexSenseBridgeTray
             foreach (var controller in list)
                 if (string.Equals(controller.Key, saved, StringComparison.Ordinal)) return;
             var selected = controllerDetection.SelectedController;
-            if (selected == null || !ControllerDetectionService.IsApexModel(selected.Model)) return;
+            if (selected == null || !ControllerDetectionService.IsSupportedModel(selected.Model)) return;
             settings.SelectedControllerKey = selected.Key;
             settings.Save();
         }
@@ -1399,7 +1407,7 @@ namespace ApexSenseBridgeTray
         private void UpdateDashboardStatus()
         {
             if (!viewInitialized) return;
-            sessionManager?.UpdateRecoveryController(lastControllerStatus == "apex4" || lastControllerStatus == "apex5" || lastControllerStatus == "apex6");
+            sessionManager?.UpdateRecoveryController(ControllerDetectionService.IsSupportedModel(lastControllerStatus));
             var recovery = sessionManager != null ? sessionManager.Recovery : null;
             UpdateRecoveryPanel(recovery);
             bool isActive = sessionManager != null && sessionManager.IsSessionActive;
@@ -2092,6 +2100,7 @@ namespace ApexSenseBridgeTray
             updatingGameTuning = true;
             try
             {
+                SliderGameTrigger.Maximum = lastControllerStatus == BetopControllers.Model ? BetopControllers.TriggerStrengthMaximum : 100;
                 SliderGameVibration.Maximum = lastControllerStatus == "apex6" ? 100 : 200;
                 PnlGameThresholdRow.Visibility = lastControllerStatus == "apex6" ? Visibility.Collapsed : Visibility.Visible;
                 PnlGameTuningSliders.Visibility = tuning != null ? Visibility.Visible : Visibility.Collapsed;
@@ -2135,6 +2144,9 @@ namespace ApexSenseBridgeTray
         private void UpdateApexProfileSelector()
         {
             bool locked = IsApexProfileLocked();
+            bool betop = lastControllerStatus == BetopControllers.Model;
+            // Betop pads have no onboard profile slots: hide the selector instead of greying it out.
+            if (PnlApexProfile != null) PnlApexProfile.Visibility = betop ? Visibility.Collapsed : Visibility.Visible;
             if (BtnProfileLeft != null) BtnProfileLeft.IsEnabled = !locked;
             if (BtnProfileRight != null) BtnProfileRight.IsEnabled = !locked;
             if (PnlApexProfile != null)
@@ -2144,7 +2156,7 @@ namespace ApexSenseBridgeTray
                     locked ? "Loc_ApexProfileApex5Only" : "Loc_ApexProfileHint");
             }
             if (TxtApexProfileLocked != null)
-                TxtApexProfileLocked.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+                TxtApexProfileLocked.Visibility = locked && !betop ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void OnDetailToggleExcludeClick(object sender, RoutedEventArgs e)
@@ -2894,7 +2906,13 @@ namespace ApexSenseBridgeTray
             var displayed = calibration ?? new ControllerCalibration();
             updatingEffectSettings = true;
             SliderTriggerStrength.Value = displayed.TriggerStrengthPercent;
-            SliderVibrationStrength.Maximum = lastControllerStatus == "apex4" || lastControllerStatus == "apex5" ? 200 : 100;
+            bool isBetop = lastControllerStatus == BetopControllers.Model;
+            SliderTriggerStrength.Maximum = isBetop ? BetopControllers.TriggerStrengthMaximum : 100;
+            SliderVibrationStrength.Maximum = lastControllerStatus == "apex4" || lastControllerStatus == "apex5" || isBetop ? 200 : 100;
+            // Betop trigger effects become trigger vibration; say so where the sliders are.
+            TxtLblTriggerStrength.SetResourceReference(TextBlock.TextProperty, isBetop ? "Loc_BetopTriggerVibrationStrength" : "Loc_TriggerStrength");
+            TxtLblVibrationStrength.SetResourceReference(TextBlock.TextProperty, isBetop ? "Loc_BetopGripVibrationStrength" : "Loc_VibrationStrength");
+            TxtBetopSettingsNote.Visibility = isBetop ? Visibility.Visible : Visibility.Collapsed;
             SliderVibrationStrength.Value = displayed.VibrationStrengthPercent;
             SliderApex4GyroStrength.Value = displayed.GyroStrengthPercent;
             SliderApex4GyroYawStrength.Value = displayed.GyroYawStrengthPercent;
@@ -2926,7 +2944,8 @@ namespace ApexSenseBridgeTray
             PnlHapticThresholdSettings.Visibility = SliderVibrationThreshold.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
             TxtControllerCalibrationStatus.Text = canEdit
                 ? string.Format(LocalizationManager.Get("Loc_ControllerCalibrationReady"),
-                    lastControllerStatus == "apex4" ? "Apex 4" : lastControllerStatus == "apex5" ? "Apex 5" : "Apex 6 Pro")
+                    lastControllerStatus == "apex4" ? "Apex 4" : lastControllerStatus == "apex5" ? "Apex 5"
+                        : isBetop ? LocalizationManager.Get("Loc_BetopModelFamily") : "Apex 6 Pro")
                 : LocalizationManager.Get("Loc_ControllerCalibrationLocked");
             UpdateEffectLabels();
             updatingEffectSettings = false;

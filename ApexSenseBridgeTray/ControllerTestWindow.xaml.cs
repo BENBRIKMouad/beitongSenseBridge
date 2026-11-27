@@ -1,3 +1,4 @@
+using ApexSenseBridge.Common;
 using ApexSenseBridgeTray.Common;
 using ApexSenseBridgeTray.Models;
 using ApexSenseBridgeTray.Services;
@@ -68,6 +69,38 @@ namespace ApexSenseBridgeTray
         {
             GamepadNavigationService.IsNavigationSuspended = true;
             pollTimer.Start();
+            ResolveControllerModelAsync();
+        }
+
+        // The trigger, vibration, lighting and gyro tests run engine commands that open APEX pads only.
+        // For a Betop pad (identified from the engine's own output) those tabs are hidden; input mapping
+        // (XInput) and the latency tests stay.
+        private async void ResolveControllerModelAsync()
+        {
+            if (BetopControllers.EngineTestsSupported) return;
+            string model;
+            try
+            {
+                string key = settings.SelectedControllerKey;
+                model = await Task.Run(() =>
+                {
+                    var active = BridgeSession.ReadActiveSession();
+                    return active != null ? ControllerDetectionService.ParseActiveModel(active)
+                                          : ControllerDetectionService.IdentifyModel(key);
+                });
+            }
+            catch { return; }
+            if (model == BetopControllers.Model) ApplyBetopTestTabs();
+        }
+
+        private void ApplyBetopTestTabs()
+        {
+            foreach (var tab in new[] { TabTriggers, TabVibration, TabRgb, TabGyro })
+                tab.Visibility = Visibility.Collapsed;
+            bool hiddenTabChecked = TabTriggers.IsChecked == true || TabVibration.IsChecked == true ||
+                                    TabRgb.IsChecked == true || TabGyro.IsChecked == true;
+            if (hiddenTabChecked) TabMapping.IsChecked = true;
+            TxtTestFeedback.Text = LocalizationManager.Get("Loc_ControllerTestBetopNote");
         }
 
         private void OnWindowClosed(object sender, EventArgs e)

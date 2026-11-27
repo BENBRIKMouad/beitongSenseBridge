@@ -20,7 +20,8 @@ namespace ApexSenseBridgeTray.Models
 
         internal void Normalize(string model)
         {
-            TriggerStrengthPercent = Math.Max(0, Math.Min(100, TriggerStrengthPercent));
+            TriggerStrengthPercent = Math.Max(0, Math.Min(
+                model == "betop" ? Services.BetopControllers.TriggerStrengthMaximum : 100, TriggerStrengthPercent));
             VibrationStrengthPercent = Math.Max(0, Math.Min(model == "apex6" ? 100 : 200, VibrationStrengthPercent));
             HapticThresholdPercent = model == "apex6" ? 0 : Math.Max(0, Math.Min(95, HapticThresholdPercent));
             SyncLightbar = (model == "apex5" || model == "apex6") && SyncLightbar;
@@ -94,7 +95,7 @@ namespace ApexSenseBridgeTray.Models
 
         public static bool IsCalibrationModel(string model)
         {
-            return model == "apex4" || model == "apex5" || model == "apex6";
+            return model == "apex4" || model == "apex5" || model == "apex6" || model == "betop";
         }
 
         public ControllerCalibration GetControllerCalibration(string model)
