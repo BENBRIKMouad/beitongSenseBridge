@@ -418,7 +418,7 @@ Ordered by impact. T1.2 status is marked per item; details are in the
    dongle? Does it matter whether the motor bytes go through XInput or this channel?
    **T1.2: XInput part answered.** Betop's `xinput1_3.dll` is the stock, Microsoft-signed XInput 1.3 with no
    trigger exports, and no component uses Windows.Gaming.Input trigger rumble. XInput cannot reach the trigger
-   motors. Gating by `shake_openmode` is still open; see the `0x56` TriggerMode toggle (item 14).
+   motors. Gating by `shake_openmode` is still open; see the `0x56` TriggerMode side selector (item 14).
 4. **Auto-stop timeout**: hold a constant non-zero vibration and stop sending. Does it stop by itself, and
    after how long? The app refreshes every 4 s.
 5. **Max write rate**: send 0x16 at 60/125/250/500 Hz and measure latency, dropped updates and
@@ -441,7 +441,7 @@ Ordered by impact. T1.2 status is marked per item; details are in the
     **T1.2: answered, no.** Every write is zero-padded to 64 bytes, so the 8 zeros never change the wire bytes. Betop's
     KP70C app (`newAIPan.exe`) sends the 6-byte `02 16 …` form to the KP70C as well. Nothing puts data in bytes 6–13.
 13. Does KP70 (non-C) firmware reply to `0x18`?
-14. **New (T1.2): `0x56` TriggerMode toggle.** Betop's AI apps send `02 56 01 00` / `02 56 00 00` from a
+14. **New (T1.2): `0x56` TriggerMode.** *(T1.4: it selects the trigger side, 0 = left, 1 = right, not on/off; see the T1.4 appendix.)* Betop's AI apps send `02 56 01 00` / `02 56 00 00` from a
     `TriggerMode` class. Is it volatile? Does it change whether `0x16 lt/rt` drives the trigger motors? Probe only after
     items 2–3, once, with a power-cycle check afterwards.
 15. **New (T1.2): dongle bootloader identity.** Confirm that a normal dongle enumerates as VID `0x20BC` and never
@@ -504,7 +504,7 @@ of this document.
 | Q1f | Write pacing | Each device has its own I/O thread: a 1 ms read, then pop **one** queued packet, write it, then **`Sleep(HidWriteDelay)`** (16 ms for KP70/KP70C). The TX queue is capped at **100**; `SendData` returns -1 and drops packets beyond that. hidapi 0.10's `hid_write` also waits for the write to complete. In practice that is ≤ about 55–60 reports/s for ping + polls + vibration together. `HidWriteEnc` (`+0xAC`, 0 for KP70) would pass bytes 1..n through a 256-byte substitution table at `0x102a8460`. newAIPan sleeps 300 ms before its on/off buzz | confirmed | `SetHidWriteDelay` → helper `+0xA8` (`0x100764f4`); `0x1006b363`–`0x1006b373` (`push [ebx+0xa8]; call Sleep`); queue cap `0x1006f690` (`cmp [q+0x10], 0x64`) |
 | Q2a | How "AI adaptive trigger" / AI vibration drives the pad | **Not by streaming.** The overlay apps change firmware behaviour by **profile writes** (`0x62` + save `0x13`; strings `CfgSync write profile diff block`, `[TRIGGER_CTRL] UpdateProfile`, `[TRIGGER_WRITE] … ui_type mt_type`). The trigger "modes" are the `config_adapt_mt` profile fields (§6). Their `Vibration` handler maps `mode/leftIntensity/rightIntensity/left/rightTriggerIntensity` onto profile setters, not onto `0x16` | confirmed (profile writes); inferred (no live trigger stream) | aipan70 `0x40a220` calls profile-impl vtable `+0x70/+0x74/+0x78`, then `+0x14`; newAIPan strings `0x174898`, `0x177f40` |
 | Q2b | Is `0x16` used? | Only as an on/off buzz: `02 16 (L?FF:00) (R?FF:00) 00 00` after `Sleep(300)`, and "stop" as `02 16 00 00 00 00` sent 3 times. Always the **6-byte** form, KP70C included. No analog stream and no rate loop | confirmed | newAIPan `0x140037770` / `0x140037ac0` (`0x1602` immediates); aipan70 `0x4378b7` / `0x437b40` |
-| Q2c | Other command bytes in the AI apps | `0x15` battery poll ("ReadBattery"), `0x25` key snapshot ("ReadAI", used to detect the AI key), ping ("ReadHeart"), `0x13` save, `0x62` profile write, **`0x56`** = `TriggerMode` toggle (`02 56 01 00` on, `02 56 00 00` off; RTTI `.?AVTriggerMode@@`, vtable `0x14017b5d0` slot 7), **`0x86`** = macro-record key command (KP70C; replies on `0x65`), `0x85` (another device class). `0x56` and `0x86` **are not in the asar JS** | confirmed (bytes); inferred (meaning of `0x56`) | aipan70 `0x408424` / `0x408500`, `0x450e78`, `0x450d18`, `0x4417cc`; newAIPan `0x14004aa69` / `0x14004ab35`, `0x1400374ea`, `0x1400b6cac` |
+| Q2c | Other command bytes in the AI apps | `0x15` battery poll ("ReadBattery"), `0x25` key snapshot ("ReadAI", used to detect the AI key), ping ("ReadHeart"), `0x13` save, `0x62` profile write, **`0x56`** = `TriggerMode` (T1.4: trigger side selector, not a toggle) (`02 56 01 00` right, `02 56 00 00` left; RTTI `.?AVTriggerMode@@`, vtable `0x14017b5d0` slot 7), **`0x86`** = macro-record key command (KP70C; replies on `0x65`), `0x85` (another device class). `0x56` and `0x86` **are not in the asar JS** | confirmed (bytes); inferred (meaning of `0x56`) | aipan70 `0x408424` / `0x408500`, `0x450e78`, `0x450d18`, `0x4417cc`; newAIPan `0x14004aa69` / `0x14004ab35`, `0x1400374ea`, `0x1400b6cac` |
 | Q2d | Audio or screen capture? | **Screen capture: yes**, for recording and screenshots (Windows.Graphics.Capture via `CreateDirect3D11DeviceFromDXGIDevice`, GDI fallback, Media Foundation sink writer). **Audio capture: none** in any shipped binary (no `IAudioClient`, `mmdevapi` or loopback). "Audio Haptics" (`PAGE_VOICEPRINT_HAPTICS`, "Get Audio Haptics first") and per-game "AI adaptive" come from **downloaded helpers that are not in this install**: `btGameCenterDet.exe`, `bt*det.exe`, `btMusicMode.exe`, `AudioRecord.exe` (`game_monitor.json`; the `.node` process list at `0x2b2e88`). Helpers talk to the overlay over a local JSON IPC (UDP `127.0.0.1` and named pipe `aipanPipe`, `messageType: gamepadCommand`, ≤ 2048 bytes) with high-level fields (`leftTriggerIntensity`, `leftTriggerSequence`, `mode`, light colours). The overlay turns those into device operations, mostly profile writes | confirmed (imports, strings); unknown (what the helpers send internally) | imports of both AI exes; newAIPan strings `0x177b00`–`0x177ef0`, `0x1815d0`; `newAIPan/hidapi.dll` PDB path `re4-detection-demo` |
 | Q3 | IMU outside factory mode? | **No evidence anywhere.** The only sensor strings are profile fields executed by the firmware (`enter_Sensor_Cal`, `CAL_Sensor_sucess`, `feeling_joyMsKbMapping`) and a factory QC API in the `.node` (`QCSensorState`, `QCJoypadGUID`, `QCFWVer`, belonging to an older device family). No opcode tables, no `0x35`/`0x45` builders and no gyro/accel parsing in the native layer | inferred (absence) | string search of all targets (§A.4) |
 | Q4 | `xinput1_3.dll` | **Stock Microsoft**, not a proxy. Exports are exactly the XInput 1.3 set: 1 `DllMain`, 2–8 (`XInputGetState`, `SetState`, `GetCapabilities`, `Enable`, `GetDSoundAudioDeviceGuids`, `GetBatteryInformation`, `GetKeystroke`), plus unnamed ordinals 100–103 (`XInputGetStateEx`, `WaitForGuideButton`, `CancelGuideButtonWait`, `PowerOffController`). No trigger-motor exports. The `.node` imports `XINPUT9_1_0!XInputGetState` and loads `xinput1_3` for its "360 tester" (`XInputSetState`, 2 motors only). **No XInput path to the trigger motors exists**, and nothing uses Windows.Gaming.Input | confirmed | export table; signature `Valid`; `.node` strings `0x2a4718`–`0x2a479c` |
@@ -521,7 +521,7 @@ of this document.
    Coalesce vibration updates (newest wins) instead of queueing them.
 3. **The feedback path stays `0x16`.** No better host feedback channel exists in the native layer: no PCM/voice-coil
    path, no trigger-effect stream, no XInput trigger rumble. Adaptive-trigger "modes" are firmware profile settings
-   (forbidden writes). `0x56` is the only unexplained live toggle and needs a careful T1.3 probe.
+   (forbidden writes). `0x56` is the only unexplained live command (T1.4: a trigger side selector) and needs a careful probe.
 4. **Extend the deny-list** with wire bytes **`0x14`** (update handshake), **`0x0F`** (firmware tunnel), **`0x56`**
    (until probed) and **`0x86`** (macro record), on top of everything already listed in §0/§2. Safest rule: deny any
    byte whose low nibble is `0x4` or `0xF`.
@@ -534,7 +534,7 @@ of this document.
 
 - The real HID report descriptor: `OutputReportByteLength`/`InputReportByteLength` on the pad and the dongle, and any extra
   collections such as `key_status` (T1.3 item 1).
-- Whether `0x16 lt/rt` is gated by `shake_openmode` or by the `0x56` TriggerMode toggle (items 3, 14).
+- Whether `0x16 lt/rt` is gated by `shake_openmode` or by the `0x56` TriggerMode side selector (items 3, 14).
 - The firmware's maximum write rate and its motor auto-stop timeout (items 4, 5).
 - What the downloaded helpers (`btGameCenterDet.exe`, `btMusicMode.exe`, …) compute. They are not in this install.
   Their IPC is high-level JSON, and they may also have their own `hidapi.dll` access (newAIPan's `hidapi.dll` was built
@@ -542,3 +542,91 @@ of this document.
 - Disassembly that could settle the rest without hardware, if it is ever wanted: newAIPan `TriggerMode` vtable
   `0x14017b5d0` slots 2–8 (when `0x56` is sent and whether a profile write follows it), and the KP70C device read
   dispatcher after `0x14005c446` (which reply headers and report IDs it accepts). Both are short functions.
+
+---
+
+## Appendix: resistance research (T1.4)
+
+Static analysis only, 2026-11-27. Two independent council members (Claude Sonnet 5.5 and Claude
+Haiku 5.5) researched the same leads. Where they disagreed (the meaning of `0x56`), the disassembly
+was checked directly. VAs are `newAIPan.exe` (base `0x140000000`) unless another image is named;
+aipan70 VAs use base `0x400000`.
+
+### T1.4.1 Answer
+
+No live resistance opcode was found. Resistance appears to come from **firmware presets in the
+profile** (`config_adapt_mt`: `ui_type`, `mt_type`, preset `id`, with `mt_race_param`/`mt_gun_param`/
+`mt_shot_param` tables), and Betop's "live" AI mode most likely switches presets. Confirmed and
+inferred steps are marked:
+
+1. A **downloaded per-game helper** (for Forza Horizon 6: `btGameCenterDet.exe` per
+   `bin/newAIPan/game_monitor.json`; the `.node` also names `btfh6det.exe`) presumably binds the
+   Forza "Data Out" port. No shipped binary contains a Forza listener or packet parser.
+2. The helper sends JSON (`messageType: "gamepadCommand"`) to the overlay over loopback UDP:
+   **newAIPan `127.0.0.1:23768`** (bind at `0x140053e4f`, KP70C overlay) or **aipan70
+   `127.0.0.1:23770`** (bind at `0x4389db`). There is also a named pipe (`newAIPanPipe` / `aipanPipe`).
+   Trigger fields: `leftTriggerSequence` / `rightTriggerSequence`, each a preset index string
+   `"0x0N"` (found in newAIPan; one member found them absent from aipan70). How often the helper
+   sends them is unknown. *(Confirmed in newAIPan.)*
+3. CfgSync, the overlay's profile writer, sends changed 48-byte blocks (`CONFIG_PROFILE_BLOB_SIZE = 48` on the PC channel, `kp70c.js:8`, `kp70.js:7`)
+   with **`0x62`** and, when the diff queue drains, sends the flash save **`0x13`**
+   (`QueueNextDiffBlockLocked` `0x14002eb10` → `SendSaveConfig` call at `0x14002ec78`; aipan70 call
+   at `0x430342`, and a `02 13` immediate at `0x4417cc`). Within CfgSync, neither member found a write that isn't followed by a save; other
+   callers of the HID write function were not enumerated. *(Confirmed for CfgSync.)*
+4. That a trigger preset change from the helper goes through CfgSync is **inferred**: one member
+   traced the JSON handler to `setMode` → `UpdateProfile` (the profile cache that CfgSync diffs);
+   the other could not confirm the path.
+
+If that holds, Betop's live resistance is preset switching and **each switch writes flash**. Either
+way, the bridge must not copy that at DualSense effect rates.
+
+KP70C presets (`bin/newAIPan/res/lang/en.json` `trigger.preset.0..13`, checked; index ≤ `0x0D` accepted per one member, `cmp dl,0xd`): Normal, Heavy
+Truck, Formula Kart, Sports Car, Bow, Greatsword, Fist, Club, Machine Gun, Charge Gun, Pistol,
+Sniper, Trigger Lock, Vibration.
+
+### T1.4.2 Findings per lead
+
+| Lead | Finding | Confidence |
+|---|---|---|
+| (a) Forza telemetry | Not in this install. Helper downloaded from Betop's CDN (`.node` string `://game.cdn.betophall.com/`, SQLite `DownloadList`); `config.ini` `downpath=C:\betopapps` absent here. Overlay side of the hop (loopback UDP JSON, ports above) confirmed by both members | Overlay hop: confirmed. Helper behaviour: unknown |
+| (b) Profile write without save | **Unclear.** For: the JS writes profile blocks without saving for trigger calibration (`app_setBaseConfig(key, val, nosave)`, `kp70c.js:3171-3202`; `CAL_LRT_sure` `kp70c.js:3452`; `app_setAppCalc` (`kp70c.js:3410`) saves pending edits first, then writes the calibration flags without arming a save and reads results back), and `_syncConfig` writes every 500 ms while the save is debounced ~1 s (`kp70c.js:2948-2952`). That suggests `0x62` takes effect before any save, though calibration flags may be a firmware special case. Against: both overlays' profile writer (CfgSync) saves after writing; calibration flags may be special-cased by firmware; nothing ever leaves a resistance setting unsaved on purpose | Design-level evidence only |
+| (c) `0x56` | **Trigger side selector, not an on/off toggle** (corrects T1.2 item 14). Sender `0x14004aa30` reads `[obj+0x18]`: 0 → `02 56 00 00`, 1 → `02 56 01 00` (`cmp al,1` at `0x14004ab0f`), any other value → no packet. `TriggerMode::setProperty` (`0x1400529a0`) rejects side ≥ 2 ("invalid trigger side=%d") and stores the side there (`0x140052a51`); the JSON handler stores `key != "leftTriggerSequence"` there (`0x140051df2`, compared string at `0x1401791b8`). So 0 = left, 1 = right. Vtable slot 7 (`0x140052c00`) stores 0 or 1 and sends; for any other argument it skips the store and resends the old value. One member found that neither the trigger page's apply nor the JSON apply sends `0x56` (not confirmed by the other). The left/right naming follows the JSON key, not a hardware test. Who calls slot 7, and what the pad does on receipt, are unknown | Semantics: confirmed (checked directly). Effect on pad: unknown |
+| (d) Helpers | `btGameCenterDet.exe` (generic, 72 games incl. FH4/5/6, FM), per-game `bt*det.exe`, `btMusicMode.exe`, `AudioRecord.exe`. Launched as `"<path> <int>"` by the `.node`; gated by a resource pack; per-game flags in `AIDetectionConfig.json` (`AITrigger`, `AIVibration`, ...) | FH6 mapping (`game_monitor.json`), 72 games, CDN string, `config.ini` `downpath`: checked. `btMusicMode.exe`, the `"<path> <int>"` launch format and `AIDetectionConfig.json` keys: one member's reading. Internals: unknown |
+
+### T1.4.3 Recommendation
+
+- **Bridge now:** keep vibration "by meaning" (`docs/design/betop-feedback.md`). No live resistance
+  path that avoids flash is proven.
+- **Deny-list:** unchanged. `0x13 0x23 0x33 0x27 0x37 0x22 0x62 0xA2 0xE2 0x14 0x0F 0x86` stay
+  forbidden in the bridge and in the general probe; `0x56` stays off the allow-list.
+- **Possible resistance path, to test on hardware:** if a single `0x62` block write *without* `0x13`
+  changes resistance and reverts after a power cycle, the bridge could map DualSense effects to the
+  closest firmware preset (or preset parameters) per trigger, rate-limited, never saving. That needs
+  a separate design and review before any code.
+- **To settle (a)/(d) statically:** the helper binary. It only appears after enabling AI Adaptive in
+  Betop's app and starting FH6, which is the user's call; then analyse it the same static way.
+
+### T1.4.4 Hardware probes (hand-run only, after the basic captures)
+
+Pad wired, Betop's apps closed, one test per run, `info` capture before and after.
+
+1. **`0x56` side select.** Send `02 56 00 00` once, then `02 56 01 00` once. Never send any side
+   value other than 0 or 1. Watch **both** triggers, plus any reply with header `0x56` and any change
+   in `0x25`/`0x21` replies. Expect nothing visible by itself (it selects a side). Stop on any motor
+   noise or stuck trigger.
+2. **Read the trigger profile block (read-only).** Needs the profile-read command (`0x52`), not yet
+   in the probe. Handshake: `0x21` ping first; never add `0x11`; if `0x52` gets no reply, stop.
+   Offsets from one member's struct parse (cross-checked against a 53-byte native stride), **unverified**:
+   - KP70C: `config_adapt_mt` in block 8 (bytes 384–431), read `02 52 18 0C`, sports-car strength at byte 413.
+   - KP70: block 5 (bytes 240–287), read `02 52 0F 0C`, sports-car strength at byte 272.
+   Both strength offsets assume Sports Car (`id` 2); for another `id`, use its `mt_race_param[id].streng` byte.
+   Confirm the read shows the race-damping preset (`mt_type == 0`) and note its `id` before going on.
+3. **`0x62` write without save, then power cycle.** Only after (2) works and after a separate review.
+   - Precondition: set the **Sports Car** preset on both triggers in Betop's app and save it there
+     (your own action), then close the app. Otherwise a strength change may have no effect and read
+     as a false negative.
+   - Write the block from a **fresh probe-2 read in the same session** with **exactly one byte
+     changed** (the strength byte), so activation and calibration flags stay as they were. Never send `0x13` or `0x23`.
+   - Feel the trigger, power-cycle, re-read. Reverted = the write did not survive a reboot (a
+     RAM-only path likely exists). Survived = persistent, probably flash: stop, and restore by
+     writing the original block once.
