@@ -63,7 +63,7 @@ namespace ApexSenseBridgeTray.Services
             {
                 return Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ApexSenseBridge", "learned_executables.json");
+                    "BeitongSenseBridge", "learned_executables.json");
             }
         }
 

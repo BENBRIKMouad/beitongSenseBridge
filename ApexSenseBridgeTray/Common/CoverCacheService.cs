@@ -15,7 +15,7 @@ namespace ApexSenseBridgeTray.Common
     {
         private static readonly string CacheDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ApexSenseBridge", "cache", "covers");
+            "BeitongSenseBridge", "cache", "covers");
 
         private static readonly ConcurrentDictionary<string, ImageSource> MemoryCache =
             new ConcurrentDictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);

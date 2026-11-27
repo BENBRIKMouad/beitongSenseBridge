@@ -19,7 +19,7 @@ namespace ApexSenseBridgeTray.Services
     /// </summary>
     internal static class DiagnosticReportService
     {
-        private const string InstallerRegistryPath = @"SOFTWARE\ApexSenseBridge";
+        private const string InstallerRegistryPath = @"SOFTWARE\BeitongSenseBridge";
         private static readonly string[] KnownLogFiles =
         {
             "tray_crash.log",

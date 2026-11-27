@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
     assert(!isValidSessionToken("short"));
     assert(!isValidSessionToken("0123456789abcdef0123456789abcdeg"));
     assert(sessionReadyEventName(token) ==
-           "Local\\ApexSenseBridge.Session.0123456789abcdef0123456789abcdef.Ready");
+           "Local\\BeitongSenseBridge.Session.0123456789abcdef0123456789abcdef.Ready");
 
     const auto readyName = widen(sessionReadyEventName(token));
     const auto stopName = widen(sessionStopEventName(token));
@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
 
     control.reset();
     // Progress is optional: the original launcher above has no extra mapping.
-    const auto progressName = widen("Local\\ApexSenseBridge.Session." + std::string(token) + ".Progress");
+    const auto progressName = widen("Local\\BeitongSenseBridge.Session." + std::string(token) + ".Progress");
     HANDLE progressMapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
                                                sizeof(SessionProgressBlock), progressName.c_str());
     assert(progressMapping);
@@ -149,7 +149,7 @@ int main(int argc, char** argv) {
     // A Tray ownership probe may keep the named mutex object alive briefly
     // without owning it. Object existence alone must not reject the engine.
     HANDLE unownedProbe = CreateMutexW(
-        nullptr, FALSE, L"Local\\ApexSenseBridge.ActiveSession.Owner.v1");
+        nullptr, FALSE, L"Local\\BeitongSenseBridge.ActiveSession.Owner.v1");
     assert(unownedProbe);
     auto globalStop = createGlobalSessionStop(error);
     assert(globalStop);

@@ -37,7 +37,7 @@ Write-Host "=== ApexSenseBridge Updater ===" -ForegroundColor Cyan
 
 # 1. Detect currently installed version
 $installedVersion = "0.0.0"
-$regPath = "HKLM:\SOFTWARE\ApexSenseBridge"
+$regPath = "HKLM:\SOFTWARE\BeitongSenseBridge"
 if (Test-Path $regPath) {
     $v = (Get-ItemProperty -Path $regPath -Name "Version" -ErrorAction SilentlyContinue).Version
     if ($v) { $installedVersion = $v }

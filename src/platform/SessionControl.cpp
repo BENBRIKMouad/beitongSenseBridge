@@ -6,7 +6,7 @@ namespace asb::platform {
 namespace {
 
 std::string objectName(std::string_view token, std::string_view suffix) {
-    std::string result = "Local\\ApexSenseBridge.Session.";
+    std::string result = "Local\\BeitongSenseBridge.Session.";
     result.append(token);
     result.push_back('.');
     result.append(suffix);

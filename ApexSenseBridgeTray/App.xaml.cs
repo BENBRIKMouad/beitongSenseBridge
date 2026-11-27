@@ -17,7 +17,7 @@ namespace ApexSenseBridgeTray
 {
     public partial class App : Application
     {
-        private const string AppMutexName = @"Global\ApexSenseBridgeTrayMutex";
+        private const string AppMutexName = @"Global\BeitongSenseBridgeTrayMutex";
         private Mutex singleInstanceMutex;
         private NotifyIcon notifyIcon;
         private ContextMenuStrip contextMenu;
@@ -75,7 +75,7 @@ namespace ApexSenseBridgeTray
                 {
                     try
                     {
-                        using (var show = EventWaitHandle.OpenExisting("Local\\ApexSenseBridge.Tray.ShowDashboard.v1")) show.Set();
+                        using (var show = EventWaitHandle.OpenExisting("Local\\BeitongSenseBridge.Tray.ShowDashboard.v1")) show.Set();
                     }
                     catch
                     {
@@ -111,7 +111,7 @@ namespace ApexSenseBridgeTray
                 StartupDiagnostics.Mark("tray-icon");
                 InitializeNotifyIcon();
                 StartupDiagnostics.Mark("events");
-                showDashboardEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ApexSenseBridge.Tray.ShowDashboard.v1");
+                showDashboardEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\BeitongSenseBridge.Tray.ShowDashboard.v1");
                 showDashboardWait = ThreadPool.RegisterWaitForSingleObject(showDashboardEvent,
                     (state, timedOut) => Dispatcher.BeginInvoke(new Action(ShowMainWindow)), null, Timeout.Infinite, false);
 

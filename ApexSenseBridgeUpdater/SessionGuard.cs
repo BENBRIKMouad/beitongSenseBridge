@@ -7,7 +7,7 @@ namespace ApexSenseBridgeUpdater
 {
     internal static class SessionGuard
     {
-        private const string DefaultDiscoveryName = "Local\\ApexSenseBridge.ActiveSession.Info.v1";
+        private const string DefaultDiscoveryName = "Local\\BeitongSenseBridge.ActiveSession.Info.v1";
 
         public static bool HasActiveSession(string discoveryName, out string description)
         {

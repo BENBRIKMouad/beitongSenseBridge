@@ -111,11 +111,11 @@ private:
 };
 
 constexpr wchar_t kGlobalStopEventName[] =
-    L"Local\\ApexSenseBridge.ActiveSession.Stop.v1";
+    L"Local\\BeitongSenseBridge.ActiveSession.Stop.v1";
 constexpr wchar_t kGlobalStoppedEventName[] =
-    L"Local\\ApexSenseBridge.ActiveSession.Stopped.v1";
+    L"Local\\BeitongSenseBridge.ActiveSession.Stopped.v1";
 constexpr wchar_t kGlobalOwnerMutexName[] =
-    L"Local\\ApexSenseBridge.ActiveSession.Owner.v1";
+    L"Local\\BeitongSenseBridge.ActiveSession.Owner.v1";
 std::atomic_bool gGlobalSessionOwnerClaimed{false};
 
 class WindowsGlobalSessionStop final : public GlobalSessionStop {
@@ -333,7 +333,7 @@ std::unique_ptr<SessionControl> connectSessionControl(
         }
     }
 
-    const auto progressName = widenAscii("Local\\ApexSenseBridge.Session." + std::string(token) + ".Progress");
+    const auto progressName = widenAscii("Local\\BeitongSenseBridge.Session." + std::string(token) + ".Progress");
     HANDLE progressMapping = OpenFileMappingW(FILE_MAP_READ | FILE_MAP_WRITE, FALSE, progressName.c_str());
     auto* progress = progressMapping ? static_cast<SessionProgressBlock*>(MapViewOfFile(
         progressMapping, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, sizeof(SessionProgressBlock))) : nullptr;

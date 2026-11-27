@@ -73,7 +73,7 @@ namespace ApexSenseBridgeTray.Services
     public class ControllerTestService : IDisposable
     {
         private const string EngineSessionMutexName =
-            @"Local\ApexSenseBridge.ActiveSession.Owner.v1";
+            @"Local\BeitongSenseBridge.ActiveSession.Owner.v1";
 
         [StructLayout(LayoutKind.Sequential)]
         private struct XINPUT_GAMEPAD
@@ -734,7 +734,7 @@ namespace ApexSenseBridgeTray.Services
                                 onSample(sample);
                             }
                         }, line => AppLog.WriteLine("gyro_test.log", line), out error,
-                        discoveryName: "Local\\ApexSenseBridge.GyroDiagnostic.Info.v1");
+                        discoveryName: "Local\\BeitongSenseBridge.GyroDiagnostic.Info.v1");
 
                     if (session == null)
                     {

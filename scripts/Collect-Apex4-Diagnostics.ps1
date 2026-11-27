@@ -93,7 +93,7 @@ function Resolve-BridgeExecutable([string]$ExplicitPath) {
     $paths.Add((Join-Path $PSScriptRoot "..\build-verify\Release\ApexSenseBridge.exe"))
 
     try {
-        $install = Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\ApexSenseBridge" `
+        $install = Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\BeitongSenseBridge" `
             -ErrorAction Stop
         if (-not [string]::IsNullOrWhiteSpace([string]$install.ExecutablePath)) {
             $paths.Add([string]$install.ExecutablePath)

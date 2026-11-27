@@ -35,7 +35,7 @@ namespace ApexSenseBridge.Common
         private readonly MemoryMappedViewAccessor progressView;
         private readonly Process process;
         private bool disposed;
-        private const string DiscoveryName = "Local\\ApexSenseBridge.ActiveSession.Info.v1";
+        private const string DiscoveryName = "Local\\BeitongSenseBridge.ActiveSession.Info.v1";
         private string discoveryName = DiscoveryName;
         private MemoryMappedFile discoveryMapping;
 
@@ -79,13 +79,13 @@ namespace ApexSenseBridge.Common
             if (token == null || token.Length != 32 || token.Trim("0123456789abcdefABCDEF".ToCharArray()).Length != 0) return null;
             try
             {
-                using (var mapping = MemoryMappedFile.OpenExisting("Local\\ApexSenseBridge.Session." + token + ".Status", MemoryMappedFileRights.Read))
+                using (var mapping = MemoryMappedFile.OpenExisting("Local\\BeitongSenseBridge.Session." + token + ".Status", MemoryMappedFileRights.Read))
                 using (var reader = mapping.CreateViewAccessor(0, StatusSize, MemoryMappedFileAccess.Read))
                 {
                     var info = ReadStatus(reader);
                     try
                     {
-                        using (var progress = MemoryMappedFile.OpenExisting("Local\\ApexSenseBridge.Session." + token + ".Progress", MemoryMappedFileRights.Read))
+                        using (var progress = MemoryMappedFile.OpenExisting("Local\\BeitongSenseBridge.Session." + token + ".Progress", MemoryMappedFileRights.Read))
                         using (var view = progress.CreateViewAccessor(0, 16, MemoryMappedFileAccess.Read)) ReadProgress(view, info);
                     }
                     catch (FileNotFoundException) { }
@@ -120,7 +120,7 @@ namespace ApexSenseBridge.Common
                     if (info == null || info.Token == null || info.Token.Length != 32) return null;
                     if (info.EngineProcessId <= 0 || info.EngineStartedUtcTicks <= 0 ||
                         ProcessLiveness.Check((uint)info.EngineProcessId, info.EngineStartedUtcTicks) != ProcessLivenessState.Alive) return null;
-                    using (var status = MemoryMappedFile.OpenExisting("Local\\ApexSenseBridge.Session." + info.Token + ".Status", MemoryMappedFileRights.Read))
+                    using (var status = MemoryMappedFile.OpenExisting("Local\\BeitongSenseBridge.Session." + info.Token + ".Status", MemoryMappedFileRights.Read))
                     using (var statusReader = status.CreateViewAccessor(0, StatusSize, MemoryMappedFileAccess.Read))
                     {
                         var live = ReadStatus(statusReader);
@@ -130,7 +130,7 @@ namespace ApexSenseBridge.Common
                     }
                     try
                     {
-                        using (var progress = MemoryMappedFile.OpenExisting("Local\\ApexSenseBridge.Session." + info.Token + ".Progress", MemoryMappedFileRights.Read))
+                        using (var progress = MemoryMappedFile.OpenExisting("Local\\BeitongSenseBridge.Session." + info.Token + ".Progress", MemoryMappedFileRights.Read))
                         using (var reader = progress.CreateViewAccessor(0, 16, MemoryMappedFileAccess.Read)) ReadProgress(reader, info);
                     }
                     catch (FileNotFoundException) { } // Earlier launchers have no progress mapping.
@@ -219,7 +219,7 @@ namespace ApexSenseBridge.Common
             try
             {
                 var token = Guid.NewGuid().ToString("N");
-                var prefix = "Local\\ApexSenseBridge.Session." + token;
+                var prefix = "Local\\BeitongSenseBridge.Session." + token;
                 bool readyCreated;
                 bool stopCreated;
                 ready = new EventWaitHandle(false, EventResetMode.ManualReset,

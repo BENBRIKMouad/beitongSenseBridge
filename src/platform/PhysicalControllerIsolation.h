@@ -120,9 +120,9 @@ enum class ApexRecoveryMode {
 };
 
 inline constexpr std::wstring_view kRecoveryRegistryKey =
-    L"Software\\ApexSenseBridge\\PhysicalControllerIsolation";
+    L"Software\\BeitongSenseBridge\\PhysicalControllerIsolation";
 inline constexpr std::wstring_view kDeferredApexRestoreRegistryKey =
-    L"Software\\ApexSenseBridge\\DeferredApexRestore";
+    L"Software\\BeitongSenseBridge\\DeferredApexRestore";
 
 [[nodiscard]] ApexRestoreTarget locateApexRestoreTarget(
     const ApexSettingsRestore& settings,

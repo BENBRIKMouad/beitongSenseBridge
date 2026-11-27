@@ -51,7 +51,7 @@ constexpr char kDeferredApexNotice[] =
 constexpr wchar_t kRunOnceKey[] =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce";
 constexpr wchar_t kRunOnceValue[] =
-    L"!ApexSenseBridgeRestoreControllerVisibility";
+    L"!BeitongSenseBridgeRestoreControllerVisibility";
 constexpr DWORD kRecoveryVersion = 3;
 constexpr DWORD kPhasePrepared = 0;
 constexpr DWORD kPhaseConfigurationMayHaveChanged = 1;

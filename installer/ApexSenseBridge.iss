@@ -2,8 +2,8 @@
 #define AppVersion "1.1.0"
 #define AppPublisher "ApexSenseBridge contributors"
 #define AppReleaseLabel "1.1.0"
-#define AppId "{{5F8B1901-93E1-41E2-96B4-F1B278A5A630}"
-#define ExtensionId "ApexSenseBridge_e41b1737-6753-4b59-bc65-4fdd6a7df7f4"
+#define AppId "{{9FAF9A88-A26F-4D12-B126-4044A70EBAC9}"
+#define ExtensionId "BeitongSenseBridge_8e5cecb9-2b9f-46cb-83eb-694f254d4207"
 ; Inno sections require "{{" to encode a literal opening brace, whereas
 ; Pascal Script strings use the registry key verbatim. Keep both forms so the
 ; post-install verifier queries the same key written by USBip's installer.
@@ -13,7 +13,7 @@
 #define UsbipInstaller "USBip-0.9.8.0-x64.exe"
 #define HidHideProductCode "{{01E0AB21-D1CC-42B4-9DFF-84FFE4F26DAF}"
 #define HidHideProductCodePascal "{01E0AB21-D1CC-42B4-9DFF-84FFE4F26DAF}"
-#define HidHideOwnerProof "ApexSenseBridge|01E0AB21-D1CC-42B4-9DFF-84FFE4F26DAF|1.5.230"
+#define HidHideOwnerProof "BeitongSenseBridge|01E0AB21-D1CC-42B4-9DFF-84FFE4F26DAF|1.5.230"
 
 [Setup]
 AppId={#AppId}
@@ -22,8 +22,8 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppReleaseLabel}
 VersionInfoProductTextVersion={#AppReleaseLabel}
 AppPublisher={#AppPublisher}
-DefaultDirName={autopf}\ApexSenseBridge
-DefaultGroupName=ApexSenseBridge
+DefaultDirName={autopf}\BeitongSenseBridge
+DefaultGroupName=BeitongSenseBridge
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -108,9 +108,9 @@ Source: "..\third_party\prerequisites\HIDHIDE-LICENSE.txt"; DestDir: "{app}\Lice
 
 ; The two official prerequisite installers are compressed inside the setup and
 ; extracted only when the corresponding pinned version must be installed.
-Source: "..\third_party\prerequisites\{#UsbipInstaller}"; DestDir: "{tmp}\ApexSenseBridge"; Flags: deleteafterinstall
-Source: "..\third_party\prerequisites\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}\ApexSenseBridge"; Flags: deleteafterinstall
-Source: "install-usbip.ps1"; DestDir: "{tmp}\ApexSenseBridge"; Flags: deleteafterinstall
+Source: "..\third_party\prerequisites\{#UsbipInstaller}"; DestDir: "{tmp}\BeitongSenseBridge"; Flags: deleteafterinstall
+Source: "..\third_party\prerequisites\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}\BeitongSenseBridge"; Flags: deleteafterinstall
+Source: "install-usbip.ps1"; DestDir: "{tmp}\BeitongSenseBridge"; Flags: deleteafterinstall
 
 ; Install the unpacked extension directly. Playnite keeps its profiles under
 ; ExtensionsData, so upgrades migrate them without requiring a .pext prompt.
@@ -123,28 +123,28 @@ Source: "..\playnite\ApexSenseBridge\bin\Release\Localization\*"; DestDir: "{use
 ; The upstream USBip setup always launches the previous package's uninstaller
 ; when its AppId is already registered. We reject that unsafe upgrade path in
 ; InitializeSetup and use a bounded wrapper only for a genuinely fresh install.
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{tmp}\ApexSenseBridge\install-usbip.ps1"" -InstallerPath ""{tmp}\ApexSenseBridge\{#UsbipInstaller}"" -LogPath ""{commonappdata}\ApexSenseBridge\usbip-install.log"""; StatusMsg: "{cm:InstallingUsbip}"; Flags: runhidden waituntilterminated; Check: NeedUsbip; AfterInstall: VerifyUsbipInstall
-Filename: "{tmp}\ApexSenseBridge\HidHide_1.5.230_x64.exe"; Parameters: "/quiet /norestart"; StatusMsg: "{cm:InstallingHidHide}"; Flags: runhidden waituntilterminated; Check: NeedHidHide; AfterInstall: VerifyHidHideInstall
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{tmp}\BeitongSenseBridge\install-usbip.ps1"" -InstallerPath ""{tmp}\BeitongSenseBridge\{#UsbipInstaller}"" -LogPath ""{commonappdata}\BeitongSenseBridge\usbip-install.log"""; StatusMsg: "{cm:InstallingUsbip}"; Flags: runhidden waituntilterminated; Check: NeedUsbip; AfterInstall: VerifyUsbipInstall
+Filename: "{tmp}\BeitongSenseBridge\HidHide_1.5.230_x64.exe"; Parameters: "/quiet /norestart"; StatusMsg: "{cm:InstallingHidHide}"; Flags: runhidden waituntilterminated; Check: NeedHidHide; AfterInstall: VerifyHidHideInstall
 Filename: "{app}\ApexSenseBridgeTray.exe"; Description: "{cm:LaunchTray}"; Flags: nowait postinstall skipifsilent
 
 [Registry]
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "ExecutablePath"; ValueData: "{app}\ApexSenseBridge.exe"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "ControlPanelPath"; ValueData: "{app}\ApexSenseBridgeControl.exe"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "TrayExecutablePath"; ValueData: "{app}\ApexSenseBridgeTray.exe"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "UninstallExecutable"; ValueData: "{uninstallexe}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "UsbipVersion"; ValueData: "{code:UsbipInstalledVersion}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "UsbipProductCode"; ValueData: "{#UsbipProductKey}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "UsbipOriginalInf"; ValueData: "usbip2_ude.inf;usbip2_filter.inf"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: dword; ValueName: "OwnsUsbip"; ValueData: "{code:UsbipOwnership}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "HidHideVersion"; ValueData: "1.5.230"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "HidHideProductCode"; ValueData: "{#HidHideProductCode}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "HidHideOriginalInf"; ValueData: "HidHide.inf"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: dword; ValueName: "OwnsHidHide"; ValueData: "{code:HidHideOwnership}"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\ApexSenseBridge"; ValueType: string; ValueName: "CertificatesInstalled"; ValueData: "none (upstream packages use signed drivers)"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "ApexSenseBridgeTray"; ValueType: string; ValueData: """{app}\ApexSenseBridgeTray.exe"""; Flags: uninsdeletevalue; Tasks: startwithwindows
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\RunOnce"; ValueName: "!ApexSenseBridgeRestoreControllerVisibility"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "ExecutablePath"; ValueData: "{app}\ApexSenseBridge.exe"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "ControlPanelPath"; ValueData: "{app}\ApexSenseBridgeControl.exe"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "TrayExecutablePath"; ValueData: "{app}\ApexSenseBridgeTray.exe"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "UninstallExecutable"; ValueData: "{uninstallexe}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "UsbipVersion"; ValueData: "{code:UsbipInstalledVersion}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "UsbipProductCode"; ValueData: "{#UsbipProductKey}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "UsbipOriginalInf"; ValueData: "usbip2_ude.inf;usbip2_filter.inf"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: dword; ValueName: "OwnsUsbip"; ValueData: "{code:UsbipOwnership}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "HidHideVersion"; ValueData: "1.5.230"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "HidHideProductCode"; ValueData: "{#HidHideProductCode}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "HidHideOriginalInf"; ValueData: "HidHide.inf"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: dword; ValueName: "OwnsHidHide"; ValueData: "{code:HidHideOwnership}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "CertificatesInstalled"; ValueData: "none (upstream packages use signed drivers)"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "BeitongSenseBridgeTray"; ValueType: string; ValueData: """{app}\ApexSenseBridgeTray.exe"""; Flags: uninsdeletevalue; Tasks: startwithwindows
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\RunOnce"; ValueName: "!BeitongSenseBridgeRestoreControllerVisibility"; Flags: uninsdeletevalue
 
 [Icons]
 Name: "{group}\ApexSenseBridge — Application principale (Tray)"; Filename: "{app}\ApexSenseBridgeTray.exe"; WorkingDir: "{app}"
@@ -167,12 +167,12 @@ Filename: "{sys}\msiexec.exe"; Parameters: "/x {#HidHideProductCode} /quiet /nor
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.update-backup"
 Type: files; Name: "{app}\*.old"
-Type: filesandordirs; Name: "{commonappdata}\ApexSenseBridge\updates"
-Type: files; Name: "{commonappdata}\ApexSenseBridge\update.log"
+Type: filesandordirs; Name: "{commonappdata}\BeitongSenseBridge\updates"
+Type: files; Name: "{commonappdata}\BeitongSenseBridge\update.log"
 Type: filesandordirs; Name: "{userappdata}\Playnite\Extensions\{#ExtensionId}"
 Type: filesandordirs; Name: "{userappdata}\Playnite\ExtensionsData\{#ExtensionId}"; Check: ShouldDeleteUserData
-Type: filesandordirs; Name: "{userappdata}\Playnite\ExtensionsData\e41b1737-6753-4b59-bc65-4fdd6a7df7f4"; Check: ShouldDeleteUserData
-Type: filesandordirs; Name: "{localappdata}\ApexSenseBridge"; Check: ShouldDeleteUserData
+Type: filesandordirs; Name: "{userappdata}\Playnite\ExtensionsData\8e5cecb9-2b9f-46cb-83eb-694f254d4207"; Check: ShouldDeleteUserData
+Type: filesandordirs; Name: "{localappdata}\BeitongSenseBridge"; Check: ShouldDeleteUserData
 
 [Code]
 var
@@ -252,11 +252,11 @@ begin
       HKLM64, HidHideUninstallKey, 'DisplayVersion', HidHideVersionBefore);
 
   OwnsUsbip := not UsbipWasPresent;
-  if RegQueryDWordValue(HKLM64, 'SOFTWARE\ApexSenseBridge',
+  if RegQueryDWordValue(HKLM64, 'SOFTWARE\BeitongSenseBridge',
                         'OwnsUsbip', PreviousOwnership) then
     OwnsUsbip := PreviousOwnership <> 0;
   OwnsHidHide := not HidHideWasPresent;
-  if RegQueryDWordValue(HKLM64, 'SOFTWARE\ApexSenseBridge',
+  if RegQueryDWordValue(HKLM64, 'SOFTWARE\BeitongSenseBridge',
                         'OwnsHidHide', PreviousOwnership) then
     OwnsHidHide := PreviousOwnership <> 0;
 
@@ -424,10 +424,10 @@ begin
       UsbipMessage(
         'L''installation de usbip-win2 {#UsbipVersion} n''a pas abouti. ' +
         'Consultez le journal dans ' +
-        ExpandConstant('{commonappdata}\ApexSenseBridge\usbip-install.log') +
+        ExpandConstant('{commonappdata}\BeitongSenseBridge\usbip-install.log') +
         ', redémarrez Windows, puis relancez l''installation.',
         'usbip-win2 {#UsbipVersion} did not install successfully. See the log at ' +
-        ExpandConstant('{commonappdata}\ApexSenseBridge\usbip-install.log') +
+        ExpandConstant('{commonappdata}\BeitongSenseBridge\usbip-install.log') +
         ', restart Windows, then run setup again.'));
   end;
 end;
@@ -456,7 +456,7 @@ begin
   end;
 
   if not RegWriteStringValue(
-      HKLM64, 'SOFTWARE\ApexSenseBridge', 'HidHideOwnerProof',
+      HKLM64, 'SOFTWARE\BeitongSenseBridge', 'HidHideOwnerProof',
       '{#HidHideOwnerProof}') then
     RaiseException(
       UsbipMessage(
@@ -487,10 +487,10 @@ var
   Ownership: Cardinal;
   Proof: String;
 begin
-  Result := RegQueryDWordValue(HKLM64, 'SOFTWARE\ApexSenseBridge',
+  Result := RegQueryDWordValue(HKLM64, 'SOFTWARE\BeitongSenseBridge',
                               OwnershipName, Ownership) and
             (Ownership <> 0) and
-            RegQueryStringValue(HKLM64, 'SOFTWARE\ApexSenseBridge',
+            RegQueryStringValue(HKLM64, 'SOFTWARE\BeitongSenseBridge',
                                 ProofName, Proof) and
             (CompareText(Trim(Proof), ExpectedProof) = 0);
 end;

@@ -459,7 +459,7 @@ namespace ApexSenseBridgeTray.Models
             get
             {
                 return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                    "ApexSenseBridge", "tray_settings.json");
+                                    "BeitongSenseBridge", "tray_settings.json");
             }
         }
 

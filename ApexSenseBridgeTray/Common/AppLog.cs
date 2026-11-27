@@ -15,7 +15,7 @@ namespace ApexSenseBridgeTray.Common
             {
                 return Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ApexSenseBridge", "logs");
+                    "BeitongSenseBridge", "logs");
             }
         }
 

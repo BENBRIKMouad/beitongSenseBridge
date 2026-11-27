@@ -7,7 +7,7 @@ namespace ApexSenseBridge.Common
 {
     internal static class InstallLocator
     {
-        private const string RegistryPath = @"SOFTWARE\ApexSenseBridge";
+        private const string RegistryPath = @"SOFTWARE\BeitongSenseBridge";
         private const string EngineFileName = "ApexSenseBridge.exe";
         private const string ControlFileName = "ApexSenseBridgeControl.exe";
 
@@ -90,7 +90,7 @@ namespace ApexSenseBridge.Common
             var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
             if (!string.IsNullOrWhiteSpace(programFiles))
             {
-                var target = Path.Combine(programFiles, "ApexSenseBridge", fileName);
+                var target = Path.Combine(programFiles, "BeitongSenseBridge", fileName);
                 if (File.Exists(target))
                 {
                     return Path.GetFullPath(target);

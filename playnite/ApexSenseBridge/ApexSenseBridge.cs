@@ -15,13 +15,13 @@ namespace ApexSenseBridge
     public class ApexSenseBridge : GenericPlugin
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string UpdateNotificationId = "ApexSenseBridge_UpdateAvailable";
+        private const string UpdateNotificationId = "BeitongSenseBridge_UpdateAvailable";
         private readonly object sessionLock = new object();
         private readonly ApexSenseBridgeSettingsViewModel settings;
         private BridgeSession activeSession;
         private Guid activeGameId;
 
-        public override Guid Id { get; } = Guid.Parse("e41b1737-6753-4b59-bc65-4fdd6a7df7f4");
+        public override Guid Id { get; } = Guid.Parse("8e5cecb9-2b9f-46cb-83eb-694f254d4207");
 
         public ApexSenseBridge(IPlayniteAPI api) : base(api)
         {

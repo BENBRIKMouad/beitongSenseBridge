@@ -6,9 +6,9 @@ namespace ApexSenseBridgeUpdater
 {
     internal sealed class InstallRegistry
     {
-        public const string ProductKeyPath = @"SOFTWARE\ApexSenseBridge";
+        public const string ProductKeyPath = @"SOFTWARE\BeitongSenseBridge";
         public const string UninstallKeyPath =
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{5F8B1901-93E1-41E2-96B4-F1B278A5A630}_is1";
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{9FAF9A88-A26F-4D12-B126-4044A70EBAC9}_is1";
         private const string DisplayNamePrefix = "ApexSenseBridge ";
 
         private readonly string testRoot;

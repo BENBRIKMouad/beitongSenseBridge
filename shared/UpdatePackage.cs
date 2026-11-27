@@ -36,7 +36,7 @@ namespace ApexSenseBridge.Security
         public const string SectionPlaynite = "playnite";
 
         private const string ManifestEntryName = "manifest.json";
-        private const string RegistrySubKey = @"SOFTWARE\ApexSenseBridge";
+        private const string RegistrySubKey = @"SOFTWARE\BeitongSenseBridge";
         private const long MaxPackageBytes = 200L * 1024 * 1024;
         private const long MaxEntryBytes = 100L * 1024 * 1024;
         private const long MaxTotalBytes = 400L * 1024 * 1024;

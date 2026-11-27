@@ -107,7 +107,7 @@ Assert-Contract ([Regex]::Matches(
 ).Count -eq 2) "Playnite profile data is deleted without explicit consent"
 Assert-Contract ([Regex]::IsMatch(
     $installer,
-    '(?m)^Type:\s*filesandordirs;\s*Name:\s*"\{localappdata\}\\ApexSenseBridge";\s*Check:\s*ShouldDeleteUserData'
+    '(?m)^Type:\s*filesandordirs;\s*Name:\s*"\{localappdata\}\\BeitongSenseBridge";\s*Check:\s*ShouldDeleteUserData'
 )) "local settings/logs are deleted without explicit consent"
 Assert-Contract ($installer.Contains('AfterInstall: AuditHidHideRemoval')) `
     "HidHide removal has no post-operation audit"

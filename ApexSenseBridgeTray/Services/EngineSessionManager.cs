@@ -56,7 +56,7 @@ namespace ApexSenseBridgeTray.Services
         }
 
         private const string EngineSessionMutexName =
-            @"Local\ApexSenseBridge.ActiveSession.Owner.v1";
+            @"Local\BeitongSenseBridge.ActiveSession.Owner.v1";
         private readonly object syncLock = new object();
         private BridgeSession activeSession;
         private string activeGameTitle;
@@ -102,7 +102,7 @@ namespace ApexSenseBridgeTray.Services
         }
 
         public EngineSessionManager() : this(() => InstallLocator.ResolveEngine(),
-            "Local\\ApexSenseBridge.ActiveSession.Info.v1", IsExternalSessionActive) { }
+            "Local\\BeitongSenseBridge.ActiveSession.Info.v1", IsExternalSessionActive) { }
 
         internal EngineSessionManager(Func<string> engineLocator, string discoveryName, Func<bool> externalSessionProbe)
         {

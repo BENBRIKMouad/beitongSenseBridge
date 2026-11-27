@@ -362,7 +362,7 @@ internal static class TrayLearningTests
                ControllerTestService.UnavailableInputMessageKey(false) == "Loc_ControllerTestInputXInputOnly",
             "the controller test must explain why an XInput-only preview shows no controller");
         bool createdNew;
-        using (var owner = new Mutex(false, @"Local\ApexSenseBridge.ActiveSession.Owner.v1", out createdNew))
+        using (var owner = new Mutex(false, @"Local\BeitongSenseBridge.ActiveSession.Owner.v1", out createdNew))
         {
             if (!createdNew)
             {
@@ -1799,7 +1799,7 @@ internal static class TrayLearningTests
     private static int RunFakeSession(string[] args)
     {
         var tokenIndex = Array.IndexOf(args, "--session-token");
-        var prefix = "Local\\ApexSenseBridge.Session." + args[tokenIndex + 1];
+        var prefix = "Local\\BeitongSenseBridge.Session." + args[tokenIndex + 1];
         using (var mapping = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(prefix + ".Status"))
         using (var view = mapping.CreateViewAccessor())
         using (var progressMap = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(prefix + ".Progress"))

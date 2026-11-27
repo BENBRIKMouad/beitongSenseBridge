@@ -277,7 +277,7 @@ std::filesystem::path writableLogPath() {
         return {};
     }
 
-    const auto directory = base / L"ApexSenseBridge";
+    const auto directory = base / L"BeitongSenseBridge";
     if (!CreateDirectoryW(directory.c_str(), nullptr) &&
         GetLastError() != ERROR_ALREADY_EXISTS) {
         return {};

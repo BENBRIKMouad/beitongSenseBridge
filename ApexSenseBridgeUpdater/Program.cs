@@ -16,7 +16,7 @@ namespace ApexSenseBridgeUpdater
         private const int ExitDriversChanged = 4;
         private const int ExitApplyFailed = 5;
         private const int ExitRollbackFailed = 6;
-        private const string MutexName = "Global\\ApexSenseBridge.Updater.v1";
+        private const string MutexName = "Global\\BeitongSenseBridge.Updater.v1";
 
         [STAThread]
         private static int Main(string[] args)
@@ -273,7 +273,7 @@ namespace ApexSenseBridgeUpdater
 #if DEBUG
             if (options.TestProgramData != null) root = options.TestProgramData;
 #endif
-            directory = Path.Combine(root, "ApexSenseBridge");
+            directory = Path.Combine(root, "BeitongSenseBridge");
             try
             {
                 if (Directory.Exists(directory))
@@ -339,7 +339,7 @@ namespace ApexSenseBridgeUpdater
                 try
                 {
                     MessageBox.Show("ApexSenseBridge could not be updated (code " + code + ").\n\n" + message +
-                                    "\n\nLog file: %ProgramData%\\ApexSenseBridge\\update.log",
+                                    "\n\nLog file: %ProgramData%\\BeitongSenseBridge\\update.log",
                         "ApexSenseBridge update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 catch (Exception)

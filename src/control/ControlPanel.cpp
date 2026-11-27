@@ -12,7 +12,7 @@
 
 namespace {
 
-constexpr wchar_t kWindowClass[] = L"ApexSenseBridge.ControlPanel";
+constexpr wchar_t kWindowClass[] = L"BeitongSenseBridge.ControlPanel";
 constexpr int kDiagnosticButton = 101;
 constexpr int kRestoreButton = 102;
 constexpr int kLogsButton = 103;
@@ -124,7 +124,7 @@ bool runEngineHidden(const std::wstring& arguments,
 
 std::wstring readMachineString(const wchar_t* name) {
     HKEY key = nullptr;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\ApexSenseBridge", 0,
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\BeitongSenseBridge", 0,
                       KEY_QUERY_VALUE | KEY_WOW64_64KEY, &key) != ERROR_SUCCESS) {
         return {};
     }
@@ -205,7 +205,7 @@ void openLogs(HWND window) {
                     L"ApexSenseBridge", MB_ICONERROR);
         return;
     }
-    const auto logs = std::filesystem::path(localAppData.data()) / L"ApexSenseBridge" / L"Logs";
+    const auto logs = std::filesystem::path(localAppData.data()) / L"BeitongSenseBridge" / L"Logs";
     std::error_code error;
     std::filesystem::create_directories(logs, error);
     if (error || reinterpret_cast<INT_PTR>(ShellExecuteW(

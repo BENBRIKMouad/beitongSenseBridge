@@ -603,7 +603,7 @@ namespace ApexSenseBridgeTray
 
             string settingsFile = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ApexSenseBridge", "tray_settings.json");
+                "BeitongSenseBridge", "tray_settings.json");
 
             if (File.Exists(settingsFile))
             {

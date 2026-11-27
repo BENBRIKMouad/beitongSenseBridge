@@ -290,7 +290,7 @@ std::filesystem::path LightbarBridge::apex6BackupPath() {
     if (const char* home = std::getenv("HOME")) base = std::filesystem::path(home) / ".local" / "share";
 #endif
     if (base.empty()) return {};
-    return base / "ApexSenseBridge" / "apex6_led_backup.bin";
+    return base / "BeitongSenseBridge" / "apex6_led_backup.bin";
 }
 
 bool LightbarBridge::initializeApex6(std::string& error) {

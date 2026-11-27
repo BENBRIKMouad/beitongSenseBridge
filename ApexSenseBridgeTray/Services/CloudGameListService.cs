@@ -53,7 +53,7 @@ namespace ApexSenseBridgeTray.Services
             {
                 return Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ApexSenseBridge", "cache", "supported_games.json");
+                    "BeitongSenseBridge", "cache", "supported_games.json");
             }
         }
 
