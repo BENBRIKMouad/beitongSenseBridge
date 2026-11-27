@@ -61,5 +61,25 @@ int main() {
     assert(combined.find("XHaptics.exe)") != std::string::npos);
     assert(combined.find("\nWARNING: BEITONG Betop app is running (aipan70.exe, BetopFirmwareExt.exe).") !=
            std::string::npos);
+
+    // The upstream bridge installed beside this fork.
+    assert((findCompetingHapticsEngines({L"apexsensebridgetray.exe", L"ApexSenseBridge.EXE"}) ==
+            std::vector<std::string>{"ApexSenseBridge.exe", "ApexSenseBridgeTray.exe"}));
+    assert(findCompetingHapticsEngines({L"BeitongSenseBridge.exe", L"BeitongSenseBridgeTray.exe",
+                                        L"ApexSenseBridgeControl.exe", L"ApexSenseBridge"})
+               .empty());
+    const auto upstreamWarning = competingHapticsEnginesWarning(
+        findCompetingHapticsEngines({L"ApexSenseBridgeTray.exe"}));
+    assert(upstreamWarning.rfind("WARNING: ApexSenseBridge is running (ApexSenseBridgeTray.exe).", 0) == 0);
+    assert(upstreamWarning.find("Close it") != std::string::npos);
+    assert(upstreamWarning.find('\n') == std::string::npos);
+
+    const auto all = competingHapticsEnginesWarning(
+        findCompetingHapticsEngines({L"ApexSenseBridge.exe", L"aipan70.exe", L"XHaptics.exe"}));
+    const auto flydigiAt = all.find("Flydigi");
+    const auto betopAt = all.find("\nWARNING: BEITONG");
+    const auto upstreamAt = all.find("\nWARNING: ApexSenseBridge");
+    assert(flydigiAt != std::string::npos && flydigiAt < betopAt && betopAt < upstreamAt &&
+           upstreamAt != std::string::npos);
     return 0;
 }
