@@ -18,6 +18,15 @@ constexpr std::array<KnownEngine, 3> kKnownEngines{{
     {L"x-haptic-engine-fusion.exe", "x-haptic-engine-fusion.exe"},
 }};
 
+// BEITONG's apps hold the controller and send vibration; some also write
+// controller settings to flash. Same matching rules as kKnownEngines.
+constexpr std::array<KnownEngine, 4> kKnownBetopApps{{
+    {L"betopgame.exe", "betopgame.exe"},
+    {L"aipan70.exe", "aipan70.exe"},
+    {L"newAIPan.exe", "newAIPan.exe"},
+    {L"BetopFirmwareExt.exe", "BetopFirmwareExt.exe"},
+}};
+
 wchar_t lowerAscii(wchar_t value) noexcept {
     return value >= L'A' && value <= L'Z' ? static_cast<wchar_t>(value - L'A' + L'a') : value;
 }
@@ -28,12 +37,10 @@ bool equalsIgnoreCase(std::wstring_view left, std::wstring_view right) noexcept 
                       [](wchar_t a, wchar_t b) { return lowerAscii(a) == lowerAscii(b); });
 }
 
-} // namespace
-
-std::vector<std::string> findCompetingHapticsEngines(
-    const std::vector<std::wstring>& runningExecutables) {
-    std::vector<std::string> found;
-    for (const auto& engine : kKnownEngines) {
+template <std::size_t N>
+void appendRunning(const std::vector<std::wstring>& runningExecutables,
+                   const std::array<KnownEngine, N>& known, std::vector<std::string>& found) {
+    for (const auto& engine : known) {
         const bool running = std::any_of(
             runningExecutables.begin(), runningExecutables.end(),
             [&engine](const std::wstring& name) {
@@ -41,20 +48,46 @@ std::vector<std::string> findCompetingHapticsEngines(
             });
         if (running) found.emplace_back(engine.name);
     }
+}
+
+bool isBetopApp(const std::string& name) noexcept {
+    return std::any_of(kKnownBetopApps.begin(), kKnownBetopApps.end(),
+                       [&name](const KnownEngine& app) { return name == app.name; });
+}
+
+} // namespace
+
+std::vector<std::string> findCompetingHapticsEngines(
+    const std::vector<std::wstring>& runningExecutables) {
+    std::vector<std::string> found;
+    appendRunning(runningExecutables, kKnownEngines, found);
+    appendRunning(runningExecutables, kKnownBetopApps, found);
     return found;
 }
 
 std::string competingHapticsEnginesWarning(const std::vector<std::string>& engines) {
-    if (engines.empty()) return {};
-    std::string joined;
+    std::string flydigi;
+    std::string betop;
     for (const auto& engine : engines) {
-        if (!joined.empty()) joined += ", ";
-        joined += engine;
+        std::string& list = isBetopApp(engine) ? betop : flydigi;
+        if (!list.empty()) list += ", ";
+        list += engine;
     }
-    return "WARNING: Flydigi X-Haptics is running (" + joined +
-           "). It can send haptic frames to the same controller and compete with "
-           "ApexSenseBridge. Close it before a bridge session if vibration or triggers "
-           "behave erratically.";
+    std::string warning;
+    if (!flydigi.empty()) {
+        warning = "WARNING: Flydigi X-Haptics is running (" + flydigi +
+                  "). It can send haptic frames to the same controller and compete with "
+                  "ApexSenseBridge. Close it before a bridge session if vibration or triggers "
+                  "behave erratically.";
+    }
+    if (!betop.empty()) {
+        if (!warning.empty()) warning += '\n';
+        warning += "WARNING: BEITONG Betop app is running (" + betop +
+                   "). It holds the controller and can send vibration to it while "
+                   "ApexSenseBridge runs, and it can write controller settings to flash. "
+                   "Close it before a bridge session.";
+    }
+    return warning;
 }
 
 } // namespace asb::platform

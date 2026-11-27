@@ -28,10 +28,38 @@ int main() {
         {L"X-HAPTIC-ENGINE-FUSION.EXE", L"XHaptics.exe", L"XHaptics.exe"});
     assert((both == std::vector<std::string>{"XHaptics.exe", "x-haptic-engine-fusion.exe"}));
 
+    // BEITONG apps: each exact name, mixed case, and near-miss names that must not match.
+    assert(findCompetingHapticsEngines({L"betopgame.exe"}) == std::vector<std::string>{"betopgame.exe"});
+    assert(findCompetingHapticsEngines({L"BETOPGAME.EXE"}) == std::vector<std::string>{"betopgame.exe"});
+    assert(findCompetingHapticsEngines({L"AiPan70.exe"}) == std::vector<std::string>{"aipan70.exe"});
+    assert(findCompetingHapticsEngines({L"newaipan.EXE"}) == std::vector<std::string>{"newAIPan.exe"});
+    assert(findCompetingHapticsEngines({L"betopfirmwareext.exe"}) ==
+           std::vector<std::string>{"BetopFirmwareExt.exe"});
+    assert(findCompetingHapticsEngines({L"betopgame.exe.bak", L"BetopFirmware.exe", L"aipan.exe",
+                                        L"newAIPan", L"Betop.exe", L"my-betopgame.exe"})
+               .empty());
+
+    const auto mixed = findCompetingHapticsEngines(
+        {L"aipan70.exe", L"XHaptics.exe", L"explorer.exe", L"BetopFirmwareExt.exe"});
+    assert((mixed == std::vector<std::string>{"XHaptics.exe", "aipan70.exe", "BetopFirmwareExt.exe"}));
+
     assert(competingHapticsEnginesWarning({}).empty());
     const auto warning = competingHapticsEnginesWarning(both);
     assert(warning.rfind("WARNING: ", 0) == 0);
     assert(warning.find("XHaptics.exe, x-haptic-engine-fusion.exe") != std::string::npos);
     assert(warning.find('\n') == std::string::npos);
+    assert(warning.find("Betop") == std::string::npos);
+
+    const auto betopWarning = competingHapticsEnginesWarning(
+        findCompetingHapticsEngines({L"BETOPGAME.EXE", L"newAIPan.exe"}));
+    assert(betopWarning.rfind("WARNING: BEITONG Betop app is running (betopgame.exe, newAIPan.exe).", 0) == 0);
+    assert(betopWarning.find("Close it") != std::string::npos);
+    assert(betopWarning.find('\n') == std::string::npos);
+    assert(betopWarning.find("Flydigi") == std::string::npos);
+
+    const auto combined = competingHapticsEnginesWarning(mixed);
+    assert(combined.find("XHaptics.exe)") != std::string::npos);
+    assert(combined.find("\nWARNING: BEITONG Betop app is running (aipan70.exe, BetopFirmwareExt.exe).") !=
+           std::string::npos);
     return 0;
 }
