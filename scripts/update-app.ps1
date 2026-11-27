@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Checks for ApexSenseBridge updates from GitHub Releases and downloads/installs the latest setup.
+    Checks for BeitongSenseBridge updates from GitHub Releases and downloads/installs the latest setup.
 .DESCRIPTION
-    Autonomous CLI updater for ApexSenseBridge (Standalone users without Playnite).
+    Autonomous CLI updater for BeitongSenseBridge (Standalone users without Playnite).
 .PARAMETER CheckOnly
     Only checks if an update is available without downloading or installing.
 .PARAMETER Silent
@@ -25,7 +25,7 @@ function ConvertTo-VersionField($Value) {
 }
 
 function Test-SetupProductName($ProductName) {
-    return (ConvertTo-VersionField $ProductName) -eq "ApexSenseBridge"
+    return (ConvertTo-VersionField $ProductName) -eq "BeitongSenseBridge"
 }
 
 # "<owner>/<repo>" of this fork's GitHub releases. Empty: update checks are
@@ -33,7 +33,7 @@ function Test-SetupProductName($ProductName) {
 $repo = ""
 $apiUrl = "https://api.github.com/repos/$repo/releases/latest"
 
-Write-Host "=== ApexSenseBridge Updater ===" -ForegroundColor Cyan
+Write-Host "=== BeitongSenseBridge Updater ===" -ForegroundColor Cyan
 
 # 1. Detect currently installed version
 $installedVersion = "0.0.0"
@@ -44,7 +44,7 @@ if (Test-Path $regPath) {
 }
 
 if ($installedVersion -eq "0.0.0") {
-    $localExe = Join-Path $PSScriptRoot "..\build-win\Release\ApexSenseBridge.exe"
+    $localExe = Join-Path $PSScriptRoot "..\build-win\Release\BeitongSenseBridge.exe"
     if (Test-Path $localExe) {
         $info = ConvertTo-VersionField (Get-Item $localExe).VersionInfo.ProductVersion
         if ($info) { $installedVersion = $info }
@@ -64,7 +64,7 @@ if ([string]::IsNullOrEmpty($repo)) {
 
 # 2. Fetch latest release from GitHub API
 Write-Host "Checking GitHub Releases for updates..."
-$headers = @{ "User-Agent" = "ApexSenseBridge-Updater/1.0" }
+$headers = @{ "User-Agent" = "BeitongSenseBridge-Updater/1.0" }
 
 try {
     $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers -Method Get
@@ -94,12 +94,12 @@ $isNewer = (Compare-SemVer $latestTag $installedVersion) -gt 0
 
 if (-not $isNewer -and -not $Force) {
     Write-Host ""
-    Write-Host "[OK] ApexSenseBridge is already up to date (v$installedVersion)." -ForegroundColor Green
+    Write-Host "[OK] BeitongSenseBridge is already up to date (v$installedVersion)." -ForegroundColor Green
     exit 0
 }
 
 Write-Host ""
-Write-Host "A new version of ApexSenseBridge is available: v$latestTag" -ForegroundColor Yellow
+Write-Host "A new version of BeitongSenseBridge is available: v$latestTag" -ForegroundColor Yellow
 
 if ($CheckOnly) {
     Write-Host "Release URL: $releaseUrl"
@@ -108,7 +108,7 @@ if ($CheckOnly) {
 
 # 4. Find installer asset in the release
 $installerAsset = $release.assets | Where-Object {
-    $_.name -eq "ApexSenseBridge-Setup.exe" -and
+    $_.name -eq "BeitongSenseBridge-Setup.exe" -and
     $_.browser_download_url -match ('^https://github\.com/' + [regex]::Escape($repo) + '/releases/download/')
 } | Select-Object -First 1
 
@@ -121,7 +121,7 @@ if (-not $installerAsset) {
 
 $downloadUrl = $installerAsset.browser_download_url
 $tempInstaller = Join-Path $env:TEMP `
-    ("ApexSenseBridge-Setup-{0}-{1}.exe" -f $latestTag, [Guid]::NewGuid().ToString("N"))
+    ("BeitongSenseBridge-Setup-{0}-{1}.exe" -f $latestTag, [Guid]::NewGuid().ToString("N"))
 
 Write-Host "Downloading $downloadUrl..." -ForegroundColor Cyan
 Invoke-WebRequest -Uri $downloadUrl -OutFile $tempInstaller -Headers $headers -UseBasicParsing
@@ -148,14 +148,14 @@ $setupInfo = (Get-Item -LiteralPath $tempInstaller).VersionInfo
 $setupVersion = ConvertTo-VersionField $setupInfo.ProductVersion
 if (-not (Test-SetupProductName $setupInfo.ProductName)) {
     Remove-Item -LiteralPath $tempInstaller -Force -ErrorAction SilentlyContinue
-    throw "Downloaded executable is not an ApexSenseBridge setup."
+    throw "Downloaded executable is not an BeitongSenseBridge setup."
 }
 if (-not (Test-SameReleaseVersion $setupVersion $latestTag)) {
     Remove-Item -LiteralPath $tempInstaller -Force -ErrorAction SilentlyContinue
     throw "Downloaded setup version '$setupVersion' does not match release '$latestTag'."
 }
 
-$installedExecutable = Join-Path ${env:ProgramFiles} "ApexSenseBridge\ApexSenseBridge.exe"
+$installedExecutable = Join-Path ${env:ProgramFiles} "BeitongSenseBridge\BeitongSenseBridge.exe"
 if (Test-Path -LiteralPath $installedExecutable) {
     $installedSignature = Get-AuthenticodeSignature -LiteralPath $installedExecutable
     $installedIsTrusted = $installedSignature.Status -eq [System.Management.Automation.SignatureStatus]::Valid
@@ -166,7 +166,7 @@ if (Test-Path -LiteralPath $installedExecutable) {
     }
     if (-not $publisherAccepted) {
         Remove-Item -LiteralPath $tempInstaller -Force -ErrorAction SilentlyContinue
-        throw "Downloaded setup publisher differs from the installed ApexSenseBridge publisher."
+        throw "Downloaded setup publisher differs from the installed BeitongSenseBridge publisher."
     }
 }
 

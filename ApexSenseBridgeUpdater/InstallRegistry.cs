@@ -9,7 +9,7 @@ namespace ApexSenseBridgeUpdater
         public const string ProductKeyPath = @"SOFTWARE\BeitongSenseBridge";
         public const string UninstallKeyPath =
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{9FAF9A88-A26F-4D12-B126-4044A70EBAC9}_is1";
-        private const string DisplayNamePrefix = "ApexSenseBridge ";
+        private const string DisplayNamePrefix = "Beitong Sense Bridge ";
 
         private readonly string testRoot;
         private readonly List<Action> undo = new List<Action>();
@@ -34,7 +34,7 @@ namespace ApexSenseBridgeUpdater
             {
                 using (var key = baseKey.OpenSubKey(ProductKeyPath, true))
                 {
-                    if (key == null) throw new InvalidOperationException("The ApexSenseBridge registry key is missing.");
+                    if (key == null) throw new InvalidOperationException("The BeitongSenseBridge registry key is missing.");
                     SetString(key, ProductKeyPath, "Version", version);
                 }
 

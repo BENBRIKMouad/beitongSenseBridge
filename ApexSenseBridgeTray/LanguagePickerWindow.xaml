@@ -8,7 +8,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/ApexSenseBridgeTray;component/Themes/ConsoleTheme.xaml"/>
+                <ResourceDictionary Source="/BeitongSenseBridgeTray;component/Themes/ConsoleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- One language row: code chip, native name, check mark when current. Focus ring set from code. -->

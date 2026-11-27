@@ -76,7 +76,7 @@ try {
 
     Assert-Contract ((ConvertTo-VersionField $null) -ceq "") "a missing field must normalize to empty"
     Assert-Contract ((ConvertTo-VersionField (" " * 20)) -ceq "") "a blank Inno FileVersion must normalize to empty"
-    Assert-Contract ((ConvertTo-VersionField ("ApexSenseBridge" + $padding)) -ceq "ApexSenseBridge") `
+    Assert-Contract ((ConvertTo-VersionField ("BeitongSenseBridge" + $padding)) -ceq "BeitongSenseBridge") `
         "trailing Inno padding must be removed"
     Assert-Contract ((ConvertTo-VersionField ($nul + " `t1.0.2 " + $nul + "`r`n " + $nul)) -ceq "1.0.2") `
         "mixed whitespace and NUL padding must be removed"
@@ -86,10 +86,10 @@ try {
         "interior NUL characters must be preserved"
 
     foreach ($accepted in @(
-        "ApexSenseBridge",
-        ("ApexSenseBridge" + $padding),
-        ("ApexSenseBridge" + $nul + $nul),
-        ("  apexsensebridge " + $nul + " ")
+        "BeitongSenseBridge",
+        ("BeitongSenseBridge" + $padding),
+        ("BeitongSenseBridge" + $nul + $nul),
+        ("  beitongsensebridge " + $nul + " ")
     )) {
         Assert-Contract (Test-SetupProductName $accepted) "padded product name rejected: [$accepted]"
     }
@@ -97,10 +97,10 @@ try {
         $null,
         "",
         $padding,
-        "ApexSenseBridgeTray",
-        ("ApexSenseBridge Setup" + $padding),
+        "BeitongSenseBridgeTray",
+        ("BeitongSenseBridge Setup" + $padding),
         "Apex SenseBridge",
-        ("ApexSenseBridge" + $nul + "Tray"),
+        ("BeitongSenseBridge" + $nul + "Tray"),
         ("USBip" + $padding)
     )) {
         Assert-Contract (-not (Test-SetupProductName $rejected)) "wrong product name accepted: [$rejected]"

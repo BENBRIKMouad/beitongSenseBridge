@@ -1,7 +1,7 @@
 Id: BeitongSenseBridge_8e5cecb9-2b9f-46cb-83eb-694f254d4207
 Name: Beitong Sense Bridge
-Author: ApexSenseBridge contributors
+Author: Beitong Sense Bridge contributors
 Version: 1.1.0
-Module: ApexSenseBridge.dll
+Module: BeitongSenseBridge.dll
 Type: GenericPlugin
 Icon: icon.png

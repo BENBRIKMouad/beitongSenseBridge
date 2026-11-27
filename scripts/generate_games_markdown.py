@@ -108,7 +108,7 @@ def render_catalogue(data: dict) -> str:
         "DualSense support from PCGamingWiki; it does not certify every effect on every APEX model.", "",
         "**Legend:** ✅ Native support · 🛠️ Requires a manual fix · — Not listed for this feature.", "",
         "For 🛠️ games, apply the linked mod or configuration yourself before enabling automatic "
-        "activation in ApexSenseBridge. Fix links are provided as references; ApexSenseBridge "
+        "activation in BeitongSenseBridge. Fix links are provided as references; Beitong Sense Bridge "
         "does not install or verify them. [About manual fixes](TROUBLESHOOTING.md#8-what-does-manual-fix-mean).", "",
     ]
     recent = sorted((game for game in games if added_date(game)),

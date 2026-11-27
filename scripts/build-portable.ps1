@@ -7,11 +7,11 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $releaseDir = Join-Path $projectRoot "build-win\Release"
 $distDir = Join-Path $projectRoot "dist"
-$stagingDir = Join-Path $distDir "ApexSenseBridge-Portable"
-$zipPath = Join-Path $distDir "ApexSenseBridge-Portable.zip"
+$stagingDir = Join-Path $distDir "BeitongSenseBridge-Portable"
+$zipPath = Join-Path $distDir "BeitongSenseBridge-Portable.zip"
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge portable package: $Message"
+    throw "BeitongSenseBridge portable package: $Message"
 }
 
 function Copy-RequiredFile([string]$Source, [string]$Destination) {
@@ -48,11 +48,11 @@ if (Test-Path -LiteralPath $stagingFull) {
 New-Item -ItemType Directory -Path $stagingFull -Force | Out-Null
 
 foreach ($name in @(
-    "ApexSenseBridge.exe",
-    "ApexSenseBridgeControl.exe",
-    "ApexSenseBridgeTray.exe",
-    "ApexSenseBridgeTray.exe.config",
-    "ApexSenseBridgeUpdater.exe",
+    "BeitongSenseBridge.exe",
+    "BeitongSenseBridgeControl.exe",
+    "BeitongSenseBridgeTray.exe",
+    "BeitongSenseBridgeTray.exe.config",
+    "BeitongSenseBridgeUpdater.exe",
     "libVIIPER.dll",
     "viiper.exe"
 )) {
@@ -72,7 +72,7 @@ foreach ($name in @("VIIPER-LICENSE.txt", "VIIPER-SOURCE.txt",
     Copy-RequiredFile (Join-Path $releaseDir $name) (Join-Path $stagingFull "Licenses\$name")
 }
 Copy-RequiredFile (Join-Path $projectRoot "LICENSE") `
-    (Join-Path $stagingFull "Licenses\ApexSenseBridge-LICENSE.txt")
+    (Join-Path $stagingFull "Licenses\BeitongSenseBridge-LICENSE.txt")
 Copy-RequiredFile (Join-Path $projectRoot "THIRD_PARTY_NOTICES.md") `
     (Join-Path $stagingFull "Licenses\THIRD_PARTY_NOTICES.md")
 Copy-RequiredFile (Join-Path $projectRoot "installer\driver-manifest.json") `
@@ -99,7 +99,7 @@ foreach ($package in @($driverManifest.'usbip-win2', $driverManifest.HidHide)) {
 foreach ($name in @(
     "Install-Drivers.cmd",
     "Install-Drivers.ps1",
-    "Start-ApexSenseBridge.cmd",
+    "Start-BeitongSenseBridge.cmd",
     "README-PORTABLE.txt"
 )) {
     Copy-RequiredFile (Join-Path $projectRoot "portable\$name") (Join-Path $stagingFull $name)

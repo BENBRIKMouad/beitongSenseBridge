@@ -806,7 +806,7 @@ int watchdogCommand(int argc, char** argv) {
 void printHelp() {
     std::cout
         << "Apex 5 HidHide/XInput stack probe v1.1\n\n"
-        << "Before running: close ApexSenseBridge, Flydigi Space Station, games, "
+        << "Before running: close BeitongSenseBridge, Flydigi Space Station, games, "
            "and Steam; in HidHide, "
            "uncheck 'Enable device hiding', then close the HidHide client. "
            "Disconnect every other gamepad.\n"

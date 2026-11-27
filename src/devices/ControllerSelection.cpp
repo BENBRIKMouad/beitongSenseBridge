@@ -8,9 +8,9 @@ namespace asb::devices {
 
 std::string severalControllersError(std::size_t count) {
     return "Several APEX controllers are connected (" + std::to_string(count) +
-           " vendor interfaces). ApexSenseBridge drives one controller at a time: "
+           " vendor interfaces). BeitongSenseBridge drives one controller at a time: "
            "switch off or unplug the other controllers, or pass the index printed by "
-           "the 'ApexSenseBridge.exe list' command.";
+           "the 'BeitongSenseBridge.exe list' command.";
 }
 
 std::vector<ControllerCandidate> findControllerCandidates(

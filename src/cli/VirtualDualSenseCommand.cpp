@@ -161,7 +161,7 @@ int commandVirtualDs(int argc, char** argv) {
     VirtualDsCommandOptions commandOptions{};
     std::string error;
     if (!parseVirtualDsOptions(argc, argv, commandOptions, error)) {
-        std::cerr << error << "\nUsage: ApexSenseBridge virtual-ds [--seconds N] [--json] [--viiper PATH] [--virtual-backend auto|integrated|sidecar]\n";
+        std::cerr << error << "\nUsage: BeitongSenseBridge virtual-ds [--seconds N] [--json] [--viiper PATH] [--virtual-backend auto|integrated|sidecar]\n";
         return 1;
     }
 

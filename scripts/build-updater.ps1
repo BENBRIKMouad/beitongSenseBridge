@@ -46,29 +46,29 @@ if (-not $msbuild) {
 $outputFull = [System.IO.Path]::GetFullPath($OutputDirectory).TrimEnd('\') + "\"
 New-Item -ItemType Directory -Path $outputFull -Force | Out-Null
 
-Write-Host "Building ApexSenseBridgeUpdater..."
+Write-Host "Building BeitongSenseBridgeUpdater..."
 & $msbuild $project /t:Rebuild /p:Configuration=Release "/p:OutDir=$outputFull" /nologo /v:minimal
 if ($LASTEXITCODE -ne 0) {
-    Fail "ApexSenseBridgeUpdater compilation failed."
+    Fail "BeitongSenseBridgeUpdater compilation failed."
 }
 
-$updaterExe = Join-Path $outputFull "ApexSenseBridgeUpdater.exe"
+$updaterExe = Join-Path $outputFull "BeitongSenseBridgeUpdater.exe"
 if (-not (Test-Path -LiteralPath $updaterExe -PathType Leaf)) {
-    Fail "ApexSenseBridgeUpdater.exe was not created."
+    Fail "BeitongSenseBridgeUpdater.exe was not created."
 }
 
 $bytes = [System.IO.File]::ReadAllBytes($updaterExe)
 $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
 if (-not $ascii.Contains("requireAdministrator")) {
-    Fail "ApexSenseBridgeUpdater.exe does not embed the requireAdministrator manifest."
+    Fail "BeitongSenseBridgeUpdater.exe does not embed the requireAdministrator manifest."
 }
 $unicode = [System.Text.Encoding]::Unicode.GetString($bytes)
 foreach ($marker in @("--test-programdata", "--test-registry-root", "--test-session-name")) {
     if ($ascii.Contains($marker) -or $unicode.Contains($marker)) {
-        Fail "ApexSenseBridgeUpdater.exe contains the test-only option $marker; build the Release configuration."
+        Fail "BeitongSenseBridgeUpdater.exe contains the test-only option $marker; build the Release configuration."
     }
 }
 
 Write-Host ""
-Write-Host "ApexSenseBridgeUpdater built successfully:" -ForegroundColor Green
+Write-Host "BeitongSenseBridgeUpdater built successfully:" -ForegroundColor Green
 Write-Host "  Runtime: $updaterExe"

@@ -38,9 +38,9 @@ if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $expectedCommit) {
 }
 
 git -C $sourceDirectory apply --check --ignore-space-change --unidiff-zero $patchPath
-if ($LASTEXITCODE -ne 0) { throw "The ApexSenseBridge VIIPER patch no longer applies cleanly." }
+if ($LASTEXITCODE -ne 0) { throw "The BeitongSenseBridge VIIPER patch no longer applies cleanly." }
 git -C $sourceDirectory apply --ignore-space-change --unidiff-zero $patchPath
-if ($LASTEXITCODE -ne 0) { throw "Could not apply the ApexSenseBridge VIIPER patch." }
+if ($LASTEXITCODE -ne 0) { throw "Could not apply the BeitongSenseBridge VIIPER patch." }
 
 Push-Location $sourceDirectory
 try {
@@ -70,7 +70,7 @@ Copy-Item -LiteralPath (Join-Path $sourceDirectory "LICENSE.txt") `
 Copy-Item -LiteralPath $patchPath `
     -Destination (Join-Path $outputDirectory "VIIPER-v0.7.0-asb.patch") -Force
 @(
-    "This viiper.exe was built reproducibly for ApexSenseBridge."
+    "This viiper.exe was built reproducibly for BeitongSenseBridge."
     ""
     "Upstream: https://github.com/Alia5/VIIPER.git"
     "Base tag: v0.7.0"
@@ -82,6 +82,6 @@ Copy-Item -LiteralPath $patchPath `
     "Validated in-game: Call of Duty and Marvel's Spider-Man 2"
 ) | Set-Content -LiteralPath (Join-Path $outputDirectory "VIIPER-SOURCE.txt") `
     -Encoding UTF8
-Write-Host "Built official ApexSenseBridge backend $version with virtual DualSense firmware 0x0630:"
+Write-Host "Built official BeitongSenseBridge backend $version with virtual DualSense firmware 0x0630:"
 Write-Host "  $OutputPath"
 Write-Host "  SHA256 $hash"

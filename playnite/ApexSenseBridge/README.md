@@ -1,16 +1,16 @@
-# Extension Playnite ApexSenseBridge
+# Extension Playnite Beitong Sense Bridge
 
 Cette extension détecte automatiquement les jeux disposant d'un profil DualSense vérifié. Elle attend que l'APEX soit entièrement isolée et que la DualSense virtuelle soit prête avant d'autoriser Playnite à lancer le jeu, puis restaure proprement le contrôleur à l'arrêt.
 
-Les jeux inconnus ou explicitement désactivés utilisent directement l'APEX en XInput natif et ne démarrent aucun processus ApexSenseBridge.
+Les jeux inconnus ou explicitement désactivés utilisent directement l'APEX en XInput natif et ne démarrent aucun processus BeitongSenseBridge.
 
 ## Utilisation
 
-1. Installer `ApexSenseBridge-Setup.exe`, puis redémarrer Windows si l'installateur le demande.
+1. Installer `BeitongSenseBridge-Setup.exe`, puis redémarrer Windows si l'installateur le demande.
 2. Lancer normalement un jeu reconnu depuis Playnite Bureau ou Plein écran : le profil est sélectionné automatiquement.
-3. Pour forcer un profil ou désactiver le bridge, faire un clic droit sur le jeu dans Playnite Bureau et ouvrir `ApexSenseBridge`.
+3. Pour forcer un profil ou désactiver le bridge, faire un clic droit sur le jeu dans Playnite Bureau et ouvrir `Beitong Sense Bridge`.
 
-Le chemin du moteur est lu automatiquement dans `HKLM\Software\BeitongSenseBridge` après une installation normale. Pour une version portable ou installée dans un emplacement personnalisé, les réglages de l'extension permettent de sélectionner `ApexSenseBridge.exe` ; ce chemin manuel est prioritaire. L'ancien index XInput est uniquement conservé pour migrer une configuration existante.
+Le chemin du moteur est lu automatiquement dans `HKLM\Software\BeitongSenseBridge` après une installation normale. Pour une version portable ou installée dans un emplacement personnalisé, les réglages de l'extension permettent de sélectionner `BeitongSenseBridge.exe` ; ce chemin manuel est prioritaire. L'ancien index XInput est uniquement conservé pour migrer une configuration existante.
 
 Pendant un profil DualSense, tous les sticks, boutons, gâchettes et directions transitent par le bridge ; HidHide empêche le jeu de voir les interfaces physiques. Si cette isolation ou le proxy intégral échoue, le lancement est annulé.
 

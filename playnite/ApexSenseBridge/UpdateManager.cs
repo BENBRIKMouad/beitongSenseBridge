@@ -102,13 +102,13 @@ namespace ApexSenseBridge
         public static bool IsAvailable => NetworkFeatures.UpdateCheckAvailable;
 
         private const long MaxPackageBytes = 200L * 1024 * 1024;
-        private const string UpdaterFileName = "ApexSenseBridgeUpdater.exe";
+        private const string UpdaterFileName = "BeitongSenseBridgeUpdater.exe";
         private const string ExtensionManifestFileName = "extension.yaml";
         private const string StagedSuffix = ".asbnew";
         private const string ReplacedSuffix = ".old";
-        private const string PackageTempPrefix = "ApexSenseBridge-Update-";
-        private const string PlayniteStagingPrefix = "ApexSenseBridge-PlayniteUpdate-";
-        private const string SessionActiveMessage = "Une session ApexSenseBridge est active (un jeu est en cours). Fermez le jeu puis relancez la mise à jour.";
+        private const string PackageTempPrefix = "BeitongSenseBridge-Update-";
+        private const string PlayniteStagingPrefix = "BeitongSenseBridge-PlayniteUpdate-";
+        private const string SessionActiveMessage = "Une session BeitongSenseBridge est active (un jeu est en cours). Fermez le jeu puis relancez la mise à jour.";
         private const int IoRetryCount = 6;
         private const int UpdaterWaitMilliseconds = 5 * 60 * 1000;
         private const int UpdaterExitPackageRejected = 3;
@@ -204,7 +204,7 @@ namespace ApexSenseBridge
             {
                 using (var client = new HttpClient())
                 {
-                    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ApexSenseBridge-PlaynitePlugin", currentVersion.ToString()));
+                    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("BeitongSenseBridge-PlaynitePlugin", currentVersion.ToString()));
                     client.Timeout = TimeSpan.FromSeconds(15);
 
                     var response = await RequestLatestAsync(client, currentVersion, installId).ConfigureAwait(false);
@@ -269,7 +269,7 @@ namespace ApexSenseBridge
             }
             catch (Exception ex)
             {
-                logger.Error(ex, "Failed to check for ApexSenseBridge updates.");
+                logger.Error(ex, "Failed to check for BeitongSenseBridge updates.");
                 result.ErrorMessage = $"Erreur : {ex.Message}";
                 return result;
             }
@@ -284,11 +284,11 @@ namespace ApexSenseBridge
 
             var tempDir = Path.GetTempPath();
             var sanitizedTag = string.Join("_", (tagName ?? "latest").Split(Path.GetInvalidFileNameChars()));
-            var targetFile = Path.Combine(tempDir, $"ApexSenseBridge-Setup-{sanitizedTag}.exe");
+            var targetFile = Path.Combine(tempDir, $"BeitongSenseBridge-Setup-{sanitizedTag}.exe");
 
             using (var client = new HttpClient())
             {
-                client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ApexSenseBridge-PlaynitePlugin", GetCurrentVersion().ToString()));
+                client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("BeitongSenseBridge-PlaynitePlugin", GetCurrentVersion().ToString()));
                 client.Timeout = TimeSpan.FromMinutes(5);
 
                 using (var response = await client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
@@ -381,7 +381,7 @@ namespace ApexSenseBridge
             {
                 // User cancelled UAC prompt
                 errorMessage = "Installation annulée (autorisation administrateur refusée).";
-                logger.Warn("User declined UAC prompt for ApexSenseBridge update installer.");
+                logger.Warn("User declined UAC prompt for BeitongSenseBridge update installer.");
                 return false;
             }
             catch (Exception ex)
@@ -496,7 +496,7 @@ namespace ApexSenseBridge
 
                 if (!InstallLocator.IsEngine(enginePath))
                 {
-                    return PackageUnavailable("ApexSenseBridge.exe was not found");
+                    return PackageUnavailable("BeitongSenseBridge.exe was not found");
                 }
                 var installDir = Path.GetDirectoryName(Path.GetFullPath(enginePath));
                 var updaterPath = Path.Combine(installDir, UpdaterFileName);
@@ -575,9 +575,9 @@ namespace ApexSenseBridge
                 if (exitCode != 0)
                 {
                     packageFailedTag = tagName;
-                    logger.Warn($"ApexSenseBridgeUpdater failed with code {exitCode}.");
+                    logger.Warn($"BeitongSenseBridgeUpdater failed with code {exitCode}.");
                     var detail = exitCode == UpdaterExitRollbackFailed
-                        ? "La restauration automatique a échoué : réinstallez ApexSenseBridge avec le programme d'installation complet."
+                        ? "La restauration automatique a échoué : réinstallez BeitongSenseBridge avec le programme d'installation complet."
                         : "La version actuelle est conservée. Cliquez de nouveau sur « Mettre à jour » pour utiliser le programme d'installation complet.";
                     return CreateResult(UpdateInstallOutcome.Failed,
                         $"La mise à jour du moteur a échoué (code {exitCode}). {detail}");
@@ -596,7 +596,7 @@ namespace ApexSenseBridge
 
                 committed = true;
                 restartPending = true;
-                logger.Info($"ApexSenseBridge update {tagName} applied from the update package; restart required.");
+                logger.Info($"BeitongSenseBridge update {tagName} applied from the update package; restart required.");
                 return CreateResult(UpdateInstallOutcome.InstalledRestartRequired,
                     $"La mise à jour {tagName} a été installée avec succès.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.");
             }
@@ -671,7 +671,7 @@ namespace ApexSenseBridge
         {
             using (var client = new HttpClient())
             {
-                client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ApexSenseBridge-PlaynitePlugin", GetCurrentVersion().ToString()));
+                client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("BeitongSenseBridge-PlaynitePlugin", GetCurrentVersion().ToString()));
                 client.Timeout = TimeSpan.FromMinutes(5);
 
                 using (var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
@@ -727,7 +727,7 @@ namespace ApexSenseBridge
                         Verb = "runas"
                     };
 
-                    logger.Info("Launching ApexSenseBridgeUpdater for the engine update.");
+                    logger.Info("Launching BeitongSenseBridgeUpdater for the engine update.");
                     using (var process = Process.Start(startInfo))
                     {
                         if (process == null)
@@ -743,12 +743,12 @@ namespace ApexSenseBridge
                 }
                 catch (Win32Exception winEx) when (winEx.NativeErrorCode == 1223)
                 {
-                    logger.Warn("User declined UAC prompt for ApexSenseBridgeUpdater.");
+                    logger.Warn("User declined UAC prompt for BeitongSenseBridgeUpdater.");
                     return UpdaterDeclined;
                 }
                 catch (Exception ex)
                 {
-                    logger.Error(ex, "Failed to run ApexSenseBridgeUpdater.");
+                    logger.Error(ex, "Failed to run BeitongSenseBridgeUpdater.");
                     return UpdaterNotStarted;
                 }
             }).ConfigureAwait(false);

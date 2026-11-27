@@ -15,7 +15,7 @@ $global:LASTEXITCODE = 0
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $releaseDir = Join-Path $projectRoot "build-win\Release"
 $prerequisiteDir = Join-Path $projectRoot "third_party\prerequisites"
-$installerScript = Join-Path $projectRoot "installer\ApexSenseBridge.iss"
+$installerScript = Join-Path $projectRoot "installer\BeitongSenseBridge.iss"
 $distDir = Join-Path $projectRoot "dist"
 
 $requiredPackages = @(
@@ -30,7 +30,7 @@ $requiredPackages = @(
 )
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge installer: $Message"
+    throw "BeitongSenseBridge installer: $Message"
 }
 
 $signingRequested = $Sign -or $RequireSigning
@@ -52,7 +52,7 @@ if ($signingRequested -and $signingIdentityCount -ne 1) {
 # Windows keeps a running executable locked. Stop the standalone Tray before
 # replacing the canonical build payload during a release build.
 if (-not $SkipBuild) {
-    Stop-Process -Name "ApexSenseBridgeTray" -Force -ErrorAction SilentlyContinue
+    Stop-Process -Name "BeitongSenseBridgeTray" -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 200
 }
 
@@ -107,8 +107,8 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { Fail "Updater build failed" }
 }
 
-foreach ($name in @("ApexSenseBridge.exe", "ApexSenseBridgeControl.exe", "ApexSenseBridgeTray.exe",
-                    "ApexSenseBridgeUpdater.exe", "libVIIPER.dll", "viiper.exe", "VIIPER-LICENSE.txt", "VIIPER-SOURCE.txt",
+foreach ($name in @("BeitongSenseBridge.exe", "BeitongSenseBridgeControl.exe", "BeitongSenseBridgeTray.exe",
+                    "BeitongSenseBridgeUpdater.exe", "libVIIPER.dll", "viiper.exe", "VIIPER-LICENSE.txt", "VIIPER-SOURCE.txt",
                     "VIIPER-v0.7.0-asb.patch")) {
     if (-not (Test-Path -LiteralPath (Join-Path $releaseDir $name) -PathType Leaf)) {
         Fail "$name is missing from $releaseDir. Build the pinned release payloads first."
@@ -118,10 +118,10 @@ foreach ($name in @("ApexSenseBridge.exe", "ApexSenseBridgeControl.exe", "ApexSe
 if ($signingRequested) {
     Write-Host "Signing the Windows release payload..."
     $payloadsToSign = @(
-        "ApexSenseBridge.exe",
-        "ApexSenseBridgeControl.exe",
-        "ApexSenseBridgeTray.exe",
-        "ApexSenseBridgeUpdater.exe",
+        "BeitongSenseBridge.exe",
+        "BeitongSenseBridgeControl.exe",
+        "BeitongSenseBridgeTray.exe",
+        "BeitongSenseBridgeUpdater.exe",
         "viiper.exe",
         "libVIIPER.dll"
     ) | ForEach-Object { Join-Path $releaseDir $_ }
@@ -159,7 +159,7 @@ $isccArguments += $installerScript
 & $IsccPath @isccArguments
 if ($LASTEXITCODE -ne 0) { Fail "Inno Setup compilation failed" }
 
-$setup = Join-Path $projectRoot "dist\ApexSenseBridge-Setup.exe"
+$setup = Join-Path $projectRoot "dist\BeitongSenseBridge-Setup.exe"
 if (-not (Test-Path -LiteralPath $setup)) {
     Fail "Inno Setup succeeded but $setup was not created"
 }
@@ -172,7 +172,7 @@ Write-Host "Building the portable ZIP from the verified release payload..."
 & (Join-Path $PSScriptRoot "build-portable.ps1") -SkipBuild
 if ($LASTEXITCODE -ne 0) { Fail "portable package build failed" }
 
-$portableZip = Join-Path $projectRoot "dist\ApexSenseBridge-Portable.zip"
+$portableZip = Join-Path $projectRoot "dist\BeitongSenseBridge-Portable.zip"
 if (-not (Test-Path -LiteralPath $portableZip)) {
     Fail "portable build succeeded but $portableZip was not created"
 }
@@ -181,7 +181,7 @@ Write-Host "Building the update package from the verified release payload..."
 & (Join-Path $PSScriptRoot "build-update-package.ps1")
 if ($LASTEXITCODE -ne 0) { Fail "update package build failed" }
 
-$updatePackage = Join-Path $projectRoot "dist\ApexSenseBridge-Update.zip"
+$updatePackage = Join-Path $projectRoot "dist\BeitongSenseBridge-Update.zip"
 if (-not (Test-Path -LiteralPath $updatePackage)) {
     Fail "update package build succeeded but $updatePackage was not created"
 }

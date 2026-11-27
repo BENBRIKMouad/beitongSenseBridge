@@ -83,7 +83,7 @@ namespace ApexSenseBridgeTray
 
             if (updateChecker != null)
             {
-                TxtVersionInfo.Text = string.Format("ApexSenseBridge v{0}", updateChecker.GetCurrentVersion());
+                TxtVersionInfo.Text = string.Format("Beitong Sense Bridge v{0}", updateChecker.GetCurrentVersion());
                 updateChecker.UpdateAvailable += (info) => Dispatcher.BeginInvoke(new Action(() => ShowUpdateBanner(info)));
             }
 

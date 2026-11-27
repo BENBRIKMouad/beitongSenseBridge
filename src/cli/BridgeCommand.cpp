@@ -1888,7 +1888,7 @@ int commandBridgeTriggers(int argc, char** argv) {
     if (!isolationRestored) {
         std::cerr << "WARNING: could not restore the original APEX session state: "
                   << isolationRestoreError
-                  << "\nRun 'ApexSenseBridge restore-controller-visibility' before playing without the bridge.\n";
+                  << "\nRun 'BeitongSenseBridge restore-controller-visibility' before playing without the bridge.\n";
         return failSession(11, "Could not restore the original APEX session state: " +
                                    isolationRestoreError);
     }

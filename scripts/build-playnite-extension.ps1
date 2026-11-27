@@ -95,12 +95,12 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) {
         Fail "Playnite extension compilation failed."
     }
-} elseif (-not (Test-Path -LiteralPath (Join-Path $output "ApexSenseBridge.dll") -PathType Leaf)) {
+} elseif (-not (Test-Path -LiteralPath (Join-Path $output "BeitongSenseBridge.dll") -PathType Leaf)) {
     Fail "-SkipBuild requires an existing Playnite release payload in $output"
 }
 
 if ($Sign) {
-    $extensionAssembly = Join-Path $output "ApexSenseBridge.dll"
+    $extensionAssembly = Join-Path $output "BeitongSenseBridge.dll"
     Write-Host "Signing the Playnite extension assembly..."
     & (Join-Path $PSScriptRoot "sign-windows-artifacts.ps1") -Path $extensionAssembly
     if ($LASTEXITCODE -ne 0) {
@@ -120,7 +120,7 @@ if ([string]::IsNullOrWhiteSpace($extensionId) -or [string]::IsNullOrWhiteSpace(
 }
 $packageBase = "{0}_{1}" -f $extensionId, ($version -replace '\.', '_')
 $toolboxPackagePath = Join-Path $dist ($packageBase + ".pext")
-$packagePath = Join-Path $dist ("ApexSenseBridge-Playnite-{0}.pext" -f $version)
+$packagePath = Join-Path $dist ("BeitongSenseBridge-Playnite-{0}.pext" -f $version)
 foreach ($stalePackage in @($toolboxPackagePath, $packagePath)) {
     if (Test-Path -LiteralPath $stalePackage) {
         Remove-Item -LiteralPath $stalePackage -Force

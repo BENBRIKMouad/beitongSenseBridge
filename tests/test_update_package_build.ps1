@@ -5,7 +5,7 @@ $buildScript = Join-Path $projectRoot "scripts\build-update-package.ps1"
 $verifyScript = Join-Path $projectRoot "scripts\verify-version-consistency.ps1"
 $installerBuildScript = Join-Path $projectRoot "scripts\build-installer.ps1"
 $workflowPath = Join-Path $projectRoot ".github\workflows\release.yml"
-$realInstaller = Join-Path $projectRoot "installer\ApexSenseBridge.iss"
+$realInstaller = Join-Path $projectRoot "installer\BeitongSenseBridge.iss"
 $realDriverManifest = Join-Path $projectRoot "installer\driver-manifest.json"
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("asb-update-package-test-" + [Guid]::NewGuid().ToString("N"))
 
@@ -95,7 +95,7 @@ function Set-ZipEntryBytes($Archive, [string]$Name, [byte[]]$Bytes) {
 
 function New-FixtureProject([string]$Root) {
     New-Item -ItemType Directory -Path (Join-Path $Root "installer") -Force | Out-Null
-    Copy-Item -LiteralPath $realInstaller -Destination (Join-Path $Root "installer\ApexSenseBridge.iss")
+    Copy-Item -LiteralPath $realInstaller -Destination (Join-Path $Root "installer\BeitongSenseBridge.iss")
     Copy-Item -LiteralPath $realDriverManifest -Destination (Join-Path $Root "installer\driver-manifest.json")
     $installerDirectory = Join-Path $Root "installer"
     $inFiles = $false
@@ -143,7 +143,7 @@ $verifyFunction = @($verifyAst.FindAll({
 Assert-Contract ($verifyFunction.Count -eq 1) "verify-version-consistency.ps1 lacks Assert-UpdatePackage"
 
 $workflowText = [IO.File]::ReadAllText($workflowPath)
-Assert-Contract ($workflowText.Contains("dist/ApexSenseBridge-Update.zip")) "release.yml does not publish the update package"
+Assert-Contract ($workflowText.Contains("dist/BeitongSenseBridge-Update.zip")) "release.yml does not publish the update package"
 $installerBuildText = [IO.File]::ReadAllText($installerBuildScript)
 Assert-Contract ($installerBuildText.Contains("build-update-package.ps1")) "build-installer.ps1 does not build the update package"
 Assert-Contract ($installerBuildText.IndexOf("build-update-package.ps1") -gt $installerBuildText.IndexOf("sign-windows-artifacts.ps1")) `
@@ -152,14 +152,14 @@ Assert-Contract ($installerBuildText.IndexOf("build-update-package.ps1") -gt $in
 try {
     New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
     $loadedPath = Join-Path $testRoot "loaded-functions.ps1"
-    $loadedText = "function Fail([string]`$Message) { throw `"ApexSenseBridge release contract: `$Message`" }`r`n" +
+    $loadedText = "function Fail([string]`$Message) { throw `"BeitongSenseBridge release contract: `$Message`" }`r`n" +
         $verifyFunction[0].Extent.Text
     [IO.File]::WriteAllText($loadedPath, $loadedText, (New-Object Text.UTF8Encoding($false)))
     . $loadedPath
 
     $fixture = Join-Path $testRoot "fixture"
     New-FixtureProject $fixture
-    Remove-Item -LiteralPath (Join-Path $fixture "build-win\Release\ApexSenseBridgeUpdater.exe") -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $fixture "build-win\Release\BeitongSenseBridgeUpdater.exe") -Force -ErrorAction SilentlyContinue
     $zipA = Join-Path $testRoot "out\a.zip"
     $zipB = Join-Path $testRoot "out\b.zip"
     $driverManifestPath = Join-Path $fixture "installer\driver-manifest.json"
@@ -207,14 +207,14 @@ try {
         Assert-Contract ($name -notmatch '(?i)USBip-[^/]*\.exe|HidHide_[^/]*\.exe|install-usbip|Uninstaller|unins\d|\.e32|Setup\.exe') `
             "a prerequisite, uninstaller or setup file leaked into the package: $name"
     }
-    foreach ($required in @("app/ApexSenseBridge.exe", "app/ApexSenseBridgeTray.exe", "app/Licenses/driver-manifest.json",
-                            "app/Licenses/ApexSenseBridge-LICENSE.txt", "app/Resources/app.ico", "app/Data/supported_games.json",
-                            "playnite/ApexSenseBridge.dll", "playnite/extension.yaml", "playnite/icon.png",
+    foreach ($required in @("app/BeitongSenseBridge.exe", "app/BeitongSenseBridgeTray.exe", "app/Licenses/driver-manifest.json",
+                            "app/Licenses/BeitongSenseBridge-LICENSE.txt", "app/Resources/app.ico", "app/Data/supported_games.json",
+                            "playnite/BeitongSenseBridge.dll", "playnite/extension.yaml", "playnite/icon.png",
                             "playnite/Localization/en_US.xaml", "playnite/Localization/fr_FR.xaml",
                             "playnite/Localization/extra/deep.xaml")) {
         Assert-Contract ($listedNames -ccontains $required) "missing from the package: $required"
     }
-    Assert-Contract (-not ($listedNames -ccontains "app/ApexSenseBridgeUpdater.exe")) "the updater must be absent when it was not built"
+    Assert-Contract (-not ($listedNames -ccontains "app/BeitongSenseBridgeUpdater.exe")) "the updater must be absent when it was not built"
     Assert-Contract (-not ($listedNames | Where-Object { $_ -match '\\' })) "paths must use forward slashes"
 
     Assert-UpdatePackage $zipA "9.8.7" $driverManifestPath | Out-Null
@@ -223,14 +223,14 @@ try {
 
     $withUpdaterRoot = Join-Path $testRoot "with-updater"
     New-FixtureProject $withUpdaterRoot
-    [IO.File]::WriteAllText((Join-Path $withUpdaterRoot "build-win\Release\ApexSenseBridgeUpdater.exe"), "updater",
+    [IO.File]::WriteAllText((Join-Path $withUpdaterRoot "build-win\Release\BeitongSenseBridgeUpdater.exe"), "updater",
         (New-Object Text.UTF8Encoding($false)))
     $zipUpdater = Join-Path $testRoot "out\updater.zip"
     $withUpdater = Invoke-Build $withUpdaterRoot $zipUpdater @("-DriversChanged")
     Assert-Contract ($withUpdater.ExitCode -eq 0) "the build with the updater failed: $($withUpdater.Output)"
     Assert-Contract ($withUpdater.Output -notmatch "ApexSenseBridgeUpdater\.exe was not found") "no warning is expected when the updater exists"
     $updaterPackage = Read-Package $zipUpdater
-    Assert-Contract ($updaterPackage.Names -ccontains "app/ApexSenseBridgeUpdater.exe") "the updater must be packaged under app when present"
+    Assert-Contract ($updaterPackage.Names -ccontains "app/BeitongSenseBridgeUpdater.exe") "the updater must be packaged under app when present"
     $updaterManifest = $updaterPackage.ManifestText | ConvertFrom-Json
     Assert-Contract ($updaterManifest.driversChanged -is [bool] -and $updaterManifest.driversChanged) "-DriversChanged must set driversChanged to true"
     Assert-UpdatePackage $zipUpdater "9.8.7" (Join-Path $withUpdaterRoot "installer\driver-manifest.json") | Out-Null
@@ -238,7 +238,7 @@ try {
     $tamperedHash = Join-Path $testRoot "out\tampered-hash.zip"
     Copy-Zip $zipA $tamperedHash
     Edit-Zip $tamperedHash { param($archive)
-        Set-ZipEntryBytes $archive "app/ApexSenseBridge.exe" ([Text.Encoding]::ASCII.GetBytes("fixture:ApexSenseBridge.exX"))
+        Set-ZipEntryBytes $archive "app/BeitongSenseBridge.exe" ([Text.Encoding]::ASCII.GetBytes("fixture:ApexSenseBridge.exX"))
     }
     Assert-Throws { Assert-UpdatePackage $tamperedHash "9.8.7" $driverManifestPath } "SHA-256 mismatch" `
         "a same-size tampered file must be caught by its hash"
@@ -292,7 +292,7 @@ try {
 
     $prerequisiteRoot = Join-Path $testRoot "with-prerequisite"
     New-FixtureProject $prerequisiteRoot
-    $prerequisiteScript = Join-Path $prerequisiteRoot "installer\ApexSenseBridge.iss"
+    $prerequisiteScript = Join-Path $prerequisiteRoot "installer\BeitongSenseBridge.iss"
     [IO.File]::AppendAllText($prerequisiteScript,
         "`r`n[Files]`r`nSource: `"..\third_party\prerequisites\USBip-0.9.8.0-x64.exe`"; DestDir: `"{app}\Drivers`"; Flags: ignoreversion`r`n")
     $refused = Invoke-Build $prerequisiteRoot (Join-Path $testRoot "out\refused.zip")
@@ -302,7 +302,7 @@ try {
 
     $uninstallerRoot = Join-Path $testRoot "with-uninstaller"
     New-FixtureProject $uninstallerRoot
-    [IO.File]::AppendAllText((Join-Path $uninstallerRoot "installer\ApexSenseBridge.iss"),
+    [IO.File]::AppendAllText((Join-Path $uninstallerRoot "installer\BeitongSenseBridge.iss"),
         "`r`n[Files]`r`nSource: `"..\build-win\Release\unins000.exe`"; DestDir: `"{app}`"; Flags: ignoreversion`r`n")
     [IO.File]::WriteAllText((Join-Path $uninstallerRoot "build-win\Release\unins000.exe"), "x", (New-Object Text.UTF8Encoding($false)))
     $refusedUninstaller = Invoke-Build $uninstallerRoot (Join-Path $testRoot "out\refused2.zip")
@@ -311,7 +311,7 @@ try {
 
     $unknownRoot = Join-Path $testRoot "with-unknown-destination"
     New-FixtureProject $unknownRoot
-    [IO.File]::AppendAllText((Join-Path $unknownRoot "installer\ApexSenseBridge.iss"),
+    [IO.File]::AppendAllText((Join-Path $unknownRoot "installer\BeitongSenseBridge.iss"),
         "`r`n[Files]`r`nSource: `"..\LICENSE`"; DestDir: `"{sys}`"; Flags: ignoreversion`r`n")
     $refusedUnknown = Invoke-Build $unknownRoot (Join-Path $testRoot "out\refused3.zip")
     Assert-Contract ($refusedUnknown.ExitCode -ne 0 -and $refusedUnknown.Output -match "destination is not understood") `
@@ -319,15 +319,15 @@ try {
 
     $duplicateRoot = Join-Path $testRoot "with-duplicate"
     New-FixtureProject $duplicateRoot
-    [IO.File]::AppendAllText((Join-Path $duplicateRoot "installer\ApexSenseBridge.iss"),
-        "`r`n[Files]`r`nSource: `"..\LICENSE`"; DestDir: `"{app}`"; DestName: `"apexsensebridge.EXE`"; Flags: ignoreversion`r`n")
+    [IO.File]::AppendAllText((Join-Path $duplicateRoot "installer\BeitongSenseBridge.iss"),
+        "`r`n[Files]`r`nSource: `"..\LICENSE`"; DestDir: `"{app}`"; DestName: `"beitongsensebridge.EXE`"; Flags: ignoreversion`r`n")
     $refusedDuplicate = Invoke-Build $duplicateRoot (Join-Path $testRoot "out\refused4.zip")
     Assert-Contract ($refusedDuplicate.ExitCode -ne 0 -and $refusedDuplicate.Output -match "duplicate package path") `
         "a case-insensitive duplicate destination must be refused"
 
     $realBuild = $null
     $realReleaseDirectory = Join-Path $projectRoot "build-win\Release"
-    if (Test-Path -LiteralPath (Join-Path $realReleaseDirectory "ApexSenseBridgeTray.exe")) {
+    if (Test-Path -LiteralPath (Join-Path $realReleaseDirectory "BeitongSenseBridgeTray.exe")) {
         $realZip = Join-Path $testRoot "out\real.zip"
         $realBuild = Invoke-Build $projectRoot $realZip @()
         $realText = $realBuild.Output

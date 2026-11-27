@@ -58,7 +58,7 @@ if (Test-Path (Join-Path $build "CMakeCache.txt")) {
     }
 }
 
-Write-Host "Configuring ApexSenseBridge with $generator..."
+Write-Host "Configuring BeitongSenseBridge with $generator..."
 cmake -S $root -B $build -G $generator -A x64
 if ($LASTEXITCODE -ne 0) { Fail "CMake configuration failed." }
 
@@ -66,9 +66,9 @@ Write-Host "Building Release..."
 cmake --build $build --config Release --parallel
 if ($LASTEXITCODE -ne 0) { Fail "Compilation failed." }
 
-$exe = Join-Path $build "Release\ApexSenseBridge.exe"
+$exe = Join-Path $build "Release\BeitongSenseBridge.exe"
 if (-not (Test-Path $exe)) {
-    Fail "Compilation finished but ApexSenseBridge.exe was not found at $exe"
+    Fail "Compilation finished but BeitongSenseBridge.exe was not found at $exe"
 }
 
 Write-Host ""

@@ -83,7 +83,7 @@ int commandDiagnose(int argc, char** argv) {
             json = true;
         } else {
             std::cerr << "Unknown diagnose option: " << option << "\n"
-                      << "Usage: ApexSenseBridge diagnose [--all-hid] [--json]\n";
+                      << "Usage: BeitongSenseBridge diagnose [--all-hid] [--json]\n";
             return 1;
         }
     }
@@ -296,7 +296,7 @@ int commandInputStatus(int argc, char** argv) {
                 deviceIndex = static_cast<std::size_t>(parsed);
             } catch (...) {
                 std::cerr << "Unknown input-status option: " << option << "\n"
-                          << "Usage: ApexSenseBridge input-status [index] [--seconds N] [--json]\n";
+                          << "Usage: BeitongSenseBridge input-status [index] [--seconds N] [--json]\n";
                 return 1;
             }
         }
@@ -1125,7 +1125,7 @@ int commandTestProfileSwitch(int argc, char** argv) {
                 deviceIndex = static_cast<std::size_t>(parsed);
             } catch (...) {
                 std::cerr << "Unknown test-profile-switch option: " << option << "\n"
-                          << "Usage: ApexSenseBridge test-profile-switch [index] "
+                          << "Usage: BeitongSenseBridge test-profile-switch [index] "
                              "[--target 1..4]\n";
                 return 1;
             }
@@ -1339,7 +1339,7 @@ int commandApex4PortTest(int argc, char** argv) {
                 deviceIndex = static_cast<std::size_t>(parsed);
             } catch (...) {
                 std::cerr << "Unknown apex4-port-test option: " << option << "\n"
-                          << "Usage: ApexSenseBridge apex4-port-test [index] "
+                          << "Usage: BeitongSenseBridge apex4-port-test [index] "
                              "[--seconds N] [--rumble] [--forceadapt]\n";
                 return 1;
             }
@@ -1399,7 +1399,7 @@ int commandApex4GyroCapture(int argc, char** argv) {
 
     const auto printUsage = [] {
         std::cerr
-            << "Usage: ApexSenseBridge apex4-gyro-capture [index] "
+            << "Usage: BeitongSenseBridge apex4-gyro-capture [index] "
                "[--phase-seconds N] [--output PATH]\n";
     };
 
@@ -1780,7 +1780,7 @@ int commandTestRgb(int argc, char** argv) {
             return 1;
         }
     } else {
-        std::cerr << "Usage: ApexSenseBridge test-rgb [index] [R G B | #RRGGBB]\n";
+        std::cerr << "Usage: BeitongSenseBridge test-rgb [index] [R G B | #RRGGBB]\n";
         return 1;
     }
 
@@ -1920,7 +1920,7 @@ int commandTestGyro(int argc, char** argv) {
                 deviceIndex = static_cast<std::size_t>(parsed);
             } catch (...) {
                 std::cerr << "Unknown test-gyro option: " << option << "\n"
-                          << "Usage: ApexSenseBridge test-gyro [index] [--seconds N] [--stream] [--json]\n";
+                          << "Usage: BeitongSenseBridge test-gyro [index] [--seconds N] [--stream] [--json]\n";
                 return 1;
             }
         }

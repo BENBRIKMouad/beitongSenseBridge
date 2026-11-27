@@ -19,7 +19,7 @@ $ErrorActionPreference = "Stop"
 $script:TestVersion = "1.3.0"
 
 if ([string]::IsNullOrWhiteSpace($BridgeExecutable)) {
-    $BridgeExecutable = Join-Path $PSScriptRoot "ApexSenseBridge.exe"
+    $BridgeExecutable = Join-Path $PSScriptRoot "BeitongSenseBridge.exe"
 }
 
 function Write-Utf8File([string]$Path, [string[]]$Lines) {
@@ -32,7 +32,7 @@ function Invoke-BridgeCommand(
     [string]$LogName,
     [string]$WorkingDirectory) {
     Write-Host ""
-    Write-Host ("> ApexSenseBridge.exe " + ($Arguments -join " ")) -ForegroundColor Cyan
+    Write-Host ("> BeitongSenseBridge.exe " + ($Arguments -join " ")) -ForegroundColor Cyan
     $previousPreference = $ErrorActionPreference
     try {
         # Windows PowerShell can turn native stderr into a terminating
@@ -50,7 +50,7 @@ function Invoke-BridgeCommand(
         Write-Host $line
     }
     Write-Utf8File (Join-Path $WorkingDirectory $LogName) `
-        (@("command=ApexSenseBridge.exe " + ($Arguments -join " "),
+        (@("command=BeitongSenseBridge.exe " + ($Arguments -join " "),
            "exit_code=$exitCode", "") + $lines)
     return $exitCode
 }
@@ -64,8 +64,8 @@ function Confirm-Test([string]$Prompt) {
 }
 
 $script:BridgePath = (Resolve-Path -LiteralPath $BridgeExecutable -ErrorAction Stop).Path
-if ([IO.Path]::GetFileName($script:BridgePath) -ine "ApexSenseBridge.exe") {
-    throw "BridgeExecutable doit pointer vers ApexSenseBridge.exe."
+if ([IO.Path]::GetFileName($script:BridgePath) -ine "BeitongSenseBridge.exe") {
+    throw "BridgeExecutable doit pointer vers BeitongSenseBridge.exe."
 }
 if (-not (Test-Path -LiteralPath $OutputDirectory -PathType Container)) {
     [void](New-Item -ItemType Directory -Path $OutputDirectory -Force)
@@ -81,7 +81,7 @@ $resultLines.Add("bridge=$script:BridgePath")
 
 try {
     Clear-Host
-    Write-Host "ApexSenseBridge - validation Apex 4" -ForegroundColor Green
+    Write-Host "BeitongSenseBridge - validation Apex 4" -ForegroundColor Green
     Write-Host ""
     Write-Host "Preparation :"
     Write-Host "  1. Brancher uniquement l'Apex 4 par cable USB ou dongle 2,4 GHz."

@@ -1,4 +1,4 @@
-ApexSenseBridge - paquet de validation APEX 4 v1.3
+Beitong Sense Bridge - paquet de validation APEX 4 v1.3
 ================================================
 
 Ce petit dossier ne s'installe pas et ne demande pas les droits administrateur.

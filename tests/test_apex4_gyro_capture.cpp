@@ -86,7 +86,7 @@ int main() {
     metadata.phaseSeconds = 5;
     const std::vector<Apex4MotionPhaseCapture> phases{phase};
     const auto json = formatApex4GyroCaptureJson(metadata, phases);
-    assert(json.find("\"tool\": \"ApexSenseBridge apex4-gyro-capture\"") !=
+    assert(json.find("\"tool\": \"BeitongSenseBridge apex4-gyro-capture\"") !=
            std::string::npos);
     assert(json.find("\"offset\": 2") != std::string::npos);
     assert(json.find("\"motion_data_observed\": true") != std::string::npos);

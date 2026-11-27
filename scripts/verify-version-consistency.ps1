@@ -13,14 +13,14 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 
 if ($AllowUntrustedSignatures -and -not $RequireSignatures) {
-    throw "ApexSenseBridge release contract: -AllowUntrustedSignatures requires -RequireSignatures"
+    throw "BeitongSenseBridge release contract: -AllowUntrustedSignatures requires -RequireSignatures"
 }
 if ($RequireSignedUninstaller -and -not $RequireSignatures) {
-    throw "ApexSenseBridge release contract: -RequireSignedUninstaller requires -RequireSignatures"
+    throw "BeitongSenseBridge release contract: -RequireSignedUninstaller requires -RequireSignatures"
 }
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge release contract: $Message"
+    throw "BeitongSenseBridge release contract: $Message"
 }
 
 function Read-Text([string]$RelativePath) {
@@ -188,7 +188,7 @@ function Assert-UpdatePackage(
                 Fail "update package manifest size for $entryName is not a non-negative integer"
             }
             $leaf = $entryName.Substring($entryName.LastIndexOf('/') + 1)
-            if ($leaf -match '^(USBip-.*\.exe|HidHide_.*\.exe|install-usbip\.ps1|ApexSenseBridge-Setup\.exe|ApexSenseBridge-Uninstaller\.exe|unins\d+\.(exe|dat|msg))$' -or
+            if ($leaf -match '^(USBip-.*\.exe|HidHide_.*\.exe|install-usbip\.ps1|BeitongSenseBridge-Setup\.exe|BeitongSenseBridge-Uninstaller\.exe|unins\d+\.(exe|dat|msg))$' -or
                 $leaf -match '\.e32$') {
                 Fail "update package must not contain $leaf"
             }
@@ -233,7 +233,7 @@ function Assert-UpdatePackage(
 }
 
 $script:Version = Get-RequiredMatch "CMakeLists.txt" `
-    '(?m)^project\(ApexSenseBridge VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)\r?$' `
+    '(?m)^project\(BeitongSenseBridge VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)\r?$' `
     "canonical project version"
 
 if ([string]::IsNullOrWhiteSpace($ExpectedVersion) -and
@@ -254,7 +254,7 @@ if ((Read-Text "CHANGELOG.md") -notmatch ('(?m)^## ' + [regex]::Escape($releaseL
     Fail "CHANGELOG.md has no section for release '$releaseLabel'"
 }
 foreach ($releaseManifest in @(
-    @{ Path = "installer\ApexSenseBridge.iss"; Pattern = '#define AppReleaseLabel "([^"\r\n]+)"' },
+    @{ Path = "installer\BeitongSenseBridge.iss"; Pattern = '#define AppReleaseLabel "([^"\r\n]+)"' },
     @{ Path = "ApexSenseBridgeTray\Properties\AssemblyInfo.cs"; Pattern = 'AssemblyInformationalVersion\("([^"\r\n]+)"\)' },
     @{ Path = "ApexSenseBridgeUpdater\Properties\AssemblyInfo.cs"; Pattern = 'AssemblyInformationalVersion\("([^"\r\n]+)"\)' },
     @{ Path = "playnite\ApexSenseBridge\Properties\AssemblyInfo.cs"; Pattern = 'AssemblyInformationalVersion\("([^"\r\n]+)"\)' }
@@ -267,16 +267,16 @@ if (-not [string]::IsNullOrWhiteSpace($ExpectedVersion) -and
     Fail "release tag '$ExpectedVersion' differs from release label '$releaseLabel'"
 }
 
-Assert-Version "installer\ApexSenseBridge.iss" `
+Assert-Version "installer\BeitongSenseBridge.iss" `
     '(?m)^#define AppVersion "([0-9]+\.[0-9]+\.[0-9]+)"\r?$' "installer version"
 Assert-Version "README.md" `
-    '(?m)^# ApexSenseBridge ([0-9]+\.[0-9]+\.[0-9]+)\r?$' "README version"
+    '(?m)^# BeitongSenseBridge ([0-9]+\.[0-9]+\.[0-9]+)\r?$' "README version"
 Assert-Version "src\cli\CliApplication.cpp" `
-    'ApexSenseBridge ([0-9]+\.[0-9]+\.[0-9]+)\\n' "CLI fallback version"
-Assert-Version "src\platform\windows\ApexSenseBridge.rc" `
+    'BeitongSenseBridge ([0-9]+\.[0-9]+\.[0-9]+)\\n' "CLI fallback version"
+Assert-Version "src\platform\windows\BeitongSenseBridge.rc" `
     '(?m)^#define ASB_VERSION_STRING "([0-9]+\.[0-9]+\.[0-9]+)"\r?$' "resource fallback version"
 Assert-Version "ApexSenseBridgeTray\MainWindow.xaml" `
-    'Text="ApexSenseBridge v([0-9]+\.[0-9]+\.[0-9]+)"' "Tray UI version"
+    'Text="Beitong Sense Bridge v([0-9]+\.[0-9]+\.[0-9]+)"' "Tray UI version"
 Assert-Version "ApexSenseBridgeTray\Services\UpdateCheckerService.cs" `
     'return "([0-9]+\.[0-9]+\.[0-9]+)";' "Tray updater fallback version"
 Assert-Version "ApexSenseBridgeTray\Properties\AssemblyInfo.cs" `
@@ -292,25 +292,25 @@ Assert-Version "scripts\update-app.ps1" `
 
 if ($CheckArtifacts) {
     foreach ($artifact in @(
-        "build-win\Release\ApexSenseBridge.exe",
-        "build-win\Release\ApexSenseBridgeControl.exe",
-        "build-win\Release\ApexSenseBridgeTray.exe",
-        "build-win\Release\ApexSenseBridgeUpdater.exe",
-        "playnite\ApexSenseBridge\bin\Release\ApexSenseBridge.dll",
-        "dist\ApexSenseBridge-Setup.exe"
+        "build-win\Release\BeitongSenseBridge.exe",
+        "build-win\Release\BeitongSenseBridgeControl.exe",
+        "build-win\Release\BeitongSenseBridgeTray.exe",
+        "build-win\Release\BeitongSenseBridgeUpdater.exe",
+        "playnite\ApexSenseBridge\bin\Release\BeitongSenseBridge.dll",
+        "dist\BeitongSenseBridge-Setup.exe"
     )) {
         Assert-ArtifactVersion $artifact
     }
 
-    $expectedPext = "ApexSenseBridge-Playnite-$($script:Version).pext"
+    $expectedPext = "BeitongSenseBridge-Playnite-$($script:Version).pext"
     $pextFiles = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "dist") `
-        -Filter "ApexSenseBridge-Playnite-*.pext" -File)
+        -Filter "BeitongSenseBridge-Playnite-*.pext" -File)
     if ($pextFiles.Count -ne 1 -or $pextFiles[0].Name -ne $expectedPext) {
         Fail "dist must contain exactly $expectedPext and no stale Playnite package"
     }
 
     if ([string]::IsNullOrWhiteSpace($UpdatePackagePath)) {
-        $UpdatePackagePath = Join-Path $projectRoot "dist\ApexSenseBridge-Update.zip"
+        $UpdatePackagePath = Join-Path $projectRoot "dist\BeitongSenseBridge-Update.zip"
     }
     Assert-UpdatePackage $UpdatePackagePath $script:Version `
         (Join-Path $projectRoot "installer\driver-manifest.json") | Out-Null
@@ -346,14 +346,14 @@ if ($RequireSignatures) {
         Fail "-RequireSignatures also requires -CheckArtifacts"
     }
     $signedPaths = @(
-        "build-win\Release\ApexSenseBridge.exe",
-        "build-win\Release\ApexSenseBridgeControl.exe",
-        "build-win\Release\ApexSenseBridgeTray.exe",
-        "build-win\Release\ApexSenseBridgeUpdater.exe",
+        "build-win\Release\BeitongSenseBridge.exe",
+        "build-win\Release\BeitongSenseBridgeControl.exe",
+        "build-win\Release\BeitongSenseBridgeTray.exe",
+        "build-win\Release\BeitongSenseBridgeUpdater.exe",
         "build-win\Release\viiper.exe",
         "build-win\Release\libVIIPER.dll",
-        "playnite\ApexSenseBridge\bin\Release\ApexSenseBridge.dll",
-        "dist\ApexSenseBridge-Setup.exe"
+        "playnite\ApexSenseBridge\bin\Release\BeitongSenseBridge.dll",
+        "dist\BeitongSenseBridge-Setup.exe"
     )
     if ($RequireSignedUninstaller) {
         $uninstallerCache = Join-Path $projectRoot "build-signpath\signed-uninstaller-cache"

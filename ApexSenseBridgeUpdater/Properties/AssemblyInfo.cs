@@ -1,11 +1,11 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("ApexSenseBridge Updater")]
-[assembly: AssemblyDescription("Applies a verified ApexSenseBridge update package without the full setup")]
+[assembly: AssemblyTitle("Beitong Sense Bridge Updater")]
+[assembly: AssemblyDescription("Applies a verified Beitong Sense Bridge update package without the full setup")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("ReynArts")]
-[assembly: AssemblyProduct("ApexSenseBridge")]
+[assembly: AssemblyCompany("Beitong Sense Bridge contributors")]
+[assembly: AssemblyProduct("BeitongSenseBridge")]
 [assembly: AssemblyCopyright("Copyright © 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

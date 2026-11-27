@@ -346,7 +346,7 @@
     <Style x:Key="XboxTextA" TargetType="Rectangle">
         <Setter Property="Fill" Value="#2EBB4F"/>
         <Setter Property="OpacityMask">
-            <Setter.Value><ImageBrush ImageSource="/ApexSenseBridgeTray;component/Resources/xbox-button-a.png"/></Setter.Value>
+            <Setter.Value><ImageBrush ImageSource="/BeitongSenseBridgeTray;component/Resources/xbox-button-a.png"/></Setter.Value>
         </Setter>
     </Style>
     <Style x:Key="XboxBtnB" TargetType="Border">
@@ -358,7 +358,7 @@
     <Style x:Key="XboxTextB" TargetType="Rectangle">
         <Setter Property="Fill" Value="#F05252"/>
         <Setter Property="OpacityMask">
-            <Setter.Value><ImageBrush ImageSource="/ApexSenseBridgeTray;component/Resources/xbox-button-b.png"/></Setter.Value>
+            <Setter.Value><ImageBrush ImageSource="/BeitongSenseBridgeTray;component/Resources/xbox-button-b.png"/></Setter.Value>
         </Setter>
     </Style>
     <Style x:Key="XboxBtnX" TargetType="Border">
@@ -370,7 +370,7 @@
     <Style x:Key="XboxTextX" TargetType="Rectangle">
         <Setter Property="Fill" Value="#3B82F6"/>
         <Setter Property="OpacityMask">
-            <Setter.Value><ImageBrush ImageSource="/ApexSenseBridgeTray;component/Resources/xbox-button-x.png"/></Setter.Value>
+            <Setter.Value><ImageBrush ImageSource="/BeitongSenseBridgeTray;component/Resources/xbox-button-x.png"/></Setter.Value>
         </Setter>
     </Style>
     <Style x:Key="XboxBtnY" TargetType="Border">
@@ -382,7 +382,7 @@
     <Style x:Key="XboxTextY" TargetType="Rectangle">
         <Setter Property="Fill" Value="#F5C542"/>
         <Setter Property="OpacityMask">
-            <Setter.Value><ImageBrush ImageSource="/ApexSenseBridgeTray;component/Resources/xbox-button-y.png"/></Setter.Value>
+            <Setter.Value><ImageBrush ImageSource="/BeitongSenseBridgeTray;component/Resources/xbox-button-y.png"/></Setter.Value>
         </Setter>
     </Style>
 

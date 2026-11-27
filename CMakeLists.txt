@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ApexSenseBridge VERSION 1.1.0 LANGUAGES CXX)
+project(BeitongSenseBridge VERSION 1.1.0 LANGUAGES CXX)
 set(ASB_RELEASE_LABEL "${PROJECT_VERSION}")
 add_compile_definitions(ASB_RELEASE_LABEL="${ASB_RELEASE_LABEL}")
 
@@ -10,7 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 if(MSVC)
     # Ship a self-contained native runtime and let the linker discard unused
     # code across the static core library. End users no longer need the VC++
-    # redistributable solely for ApexSenseBridge.
+    # redistributable solely for BeitongSenseBridge.
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 endif()
@@ -82,10 +82,10 @@ else()
 endif()
 
 if(WIN32)
-    set(ASB_RC_FILE src/platform/windows/ApexSenseBridge.rc)
+    set(ASB_RC_FILE src/platform/windows/BeitongSenseBridge.rc)
 endif()
 
-add_executable(ApexSenseBridge
+add_executable(BeitongSenseBridge
     src/main.cpp
     src/cli/BridgeOptions.cpp
     src/cli/BridgeRuntimeSupport.cpp
@@ -101,10 +101,10 @@ add_executable(ApexSenseBridge
     src/betop/BetopController.cpp
     ${ASB_RC_FILE}
 )
-target_link_libraries(ApexSenseBridge PRIVATE asb_core)
+target_link_libraries(BeitongSenseBridge PRIVATE asb_core)
 if(WIN32)
-    target_link_libraries(ApexSenseBridge PRIVATE psapi)
-    target_compile_definitions(ApexSenseBridge PRIVATE
+    target_link_libraries(BeitongSenseBridge PRIVATE psapi)
+    target_compile_definitions(BeitongSenseBridge PRIVATE
         ASB_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
         ASB_VERSION_MINOR=${PROJECT_VERSION_MINOR}
         ASB_VERSION_PATCH=${PROJECT_VERSION_PATCH}
@@ -113,9 +113,9 @@ if(WIN32)
 endif()
 
 if(WIN32)
-    add_executable(ApexSenseBridgeControl WIN32 src/control/ControlPanel.cpp ${ASB_RC_FILE})
-    target_link_libraries(ApexSenseBridgeControl PRIVATE user32 shell32 advapi32)
-    target_compile_definitions(ApexSenseBridgeControl PRIVATE
+    add_executable(BeitongSenseBridgeControl WIN32 src/control/ControlPanel.cpp ${ASB_RC_FILE})
+    target_link_libraries(BeitongSenseBridgeControl PRIVATE user32 shell32 advapi32)
+    target_compile_definitions(BeitongSenseBridgeControl PRIVATE
         ASB_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
         ASB_VERSION_MINOR=${PROJECT_VERSION_MINOR}
         ASB_VERSION_PATCH=${PROJECT_VERSION_PATCH}
@@ -144,10 +144,10 @@ endif()
 
 if(MSVC)
     target_compile_options(asb_core PRIVATE /W4 /permissive- /EHsc /Gy $<$<CONFIG:Release>:/O2>)
-    target_compile_options(ApexSenseBridge PRIVATE /W4 /permissive- /EHsc /Gy $<$<CONFIG:Release>:/O2>)
-    target_compile_options(ApexSenseBridge PRIVATE /utf-8)
+    target_compile_options(BeitongSenseBridge PRIVATE /W4 /permissive- /EHsc /Gy $<$<CONFIG:Release>:/O2>)
+    target_compile_options(BeitongSenseBridge PRIVATE /utf-8)
     if(WIN32)
-        target_compile_options(ApexSenseBridgeControl PRIVATE /W4 /permissive- /EHsc /Gy /utf-8 $<$<CONFIG:Release>:/O2>)
+        target_compile_options(BeitongSenseBridgeControl PRIVATE /W4 /permissive- /EHsc /Gy /utf-8 $<$<CONFIG:Release>:/O2>)
         target_compile_options(Apex5IsolationProbe PRIVATE /W4 /permissive- /EHsc /Gy /utf-8 $<$<CONFIG:Release>:/O2>)
         # The probe embeds its requireAdministrator manifest as a resource.
         # Disable the linker's generated default manifest to avoid duplicate
@@ -156,7 +156,7 @@ if(MSVC)
     endif()
 else()
     target_compile_options(asb_core PRIVATE -Wall -Wextra -Wpedantic)
-    target_compile_options(ApexSenseBridge PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(BeitongSenseBridge PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 include(CTest)
@@ -679,7 +679,7 @@ if(BUILD_TESTING)
 endif()
 
 # ---- Betop controller behind the device seam (T3.2 + T3.3) ----
-target_link_libraries(ApexSenseBridge PRIVATE asb_betop_protocol asb_betop_feedback)
+target_link_libraries(BeitongSenseBridge PRIVATE asb_betop_protocol asb_betop_feedback)
 if(BUILD_TESTING)
     add_executable(ApexSenseBridgeBetopControllerTests
         tests/test_betop_controller.cpp

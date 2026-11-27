@@ -13,7 +13,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/ApexSenseBridgeTray;component/Themes/ConsoleTheme.xaml"/>
+                <ResourceDictionary Source="/BeitongSenseBridgeTray;component/Themes/ConsoleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Test tabs reuse the console tab look with a tighter spacing. -->

@@ -463,11 +463,11 @@ namespace ApexSenseBridge
             {
                 if (InstallLocator.IsEngine(ConfiguredExecutablePath))
                 {
-                    return "Exécutable ApexSenseBridge configuré manuellement";
+                    return "Exécutable BeitongSenseBridge configuré manuellement";
                 }
 
                 return string.IsNullOrWhiteSpace(plugin.ResolveBridgeExecutable(Settings))
-                    ? "Installation ApexSenseBridge introuvable"
+                    ? "Installation BeitongSenseBridge introuvable"
                     : "Installation détectée automatiquement";
             }
         }
@@ -501,7 +501,7 @@ namespace ApexSenseBridge
         private void BrowseForExecutable()
         {
             var selectedPath = plugin.PlayniteApi.Dialogs.SelectFile(
-                "ApexSenseBridge|ApexSenseBridge.exe|Exécutables Windows|*.exe");
+                "Beitong Sense Bridge|BeitongSenseBridge.exe|Exécutables Windows|*.exe");
             if (string.IsNullOrWhiteSpace(selectedPath))
             {
                 return;
@@ -510,8 +510,8 @@ namespace ApexSenseBridge
             if (!InstallLocator.IsEngine(selectedPath))
             {
                 plugin.PlayniteApi.Dialogs.ShowErrorMessage(
-                    "Sélectionnez le fichier ApexSenseBridge.exe du dossier d'installation ou de la version portable.",
-                    "ApexSenseBridge");
+                    "Sélectionnez le fichier BeitongSenseBridge.exe du dossier d'installation ou de la version portable.",
+                    "Beitong Sense Bridge");
                 return;
             }
 
@@ -615,13 +615,13 @@ namespace ApexSenseBridge
                     case UpdateInstallOutcome.Installed:
                         UpdateCheckStatus = "Mise à jour installée avec succès. Redémarrez Playnite pour finaliser.";
                         plugin.PlayniteApi.Dialogs.ShowMessage(
-                            "La mise à jour d'ApexSenseBridge a été installée avec succès.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.",
-                            "ApexSenseBridge - Mise à jour");
+                            "La mise à jour d'BeitongSenseBridge a été installée avec succès.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.",
+                            "Beitong Sense Bridge - Mise à jour");
                         break;
                     case UpdateInstallOutcome.InstalledRestartRequired:
                         IsUpdateAvailable = false;
                         UpdateCheckStatus = "Mise à jour installée avec succès. Redémarrez Playnite pour finaliser.";
-                        plugin.PlayniteApi.Dialogs.ShowMessage(outcome.Message, "ApexSenseBridge - Mise à jour");
+                        plugin.PlayniteApi.Dialogs.ShowMessage(outcome.Message, "Beitong Sense Bridge - Mise à jour");
                         break;
                     default:
                         UpdateCheckStatus = outcome.Message ?? "Échec du lancement de l'installation.";
@@ -662,7 +662,7 @@ namespace ApexSenseBridge
             errors = new List<string>();
             if (string.IsNullOrWhiteSpace(plugin.ResolveBridgeExecutable(Settings)))
             {
-                errors.Add("ApexSenseBridge est introuvable. Installez-le ou sélectionnez ApexSenseBridge.exe dans les réglages de l'extension.");
+                errors.Add("BeitongSenseBridge est introuvable. Installez-le ou sélectionnez BeitongSenseBridge.exe dans les réglages de l'extension.");
             }
             if (Settings.HapticThresholdPercent < 0 || Settings.HapticThresholdPercent > 95)
             {

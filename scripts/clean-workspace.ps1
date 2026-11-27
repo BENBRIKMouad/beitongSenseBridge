@@ -58,9 +58,9 @@ foreach ($directory in $temporaryDirectories) {
 }
 
 @(
-    "ApexSenseBridge.exe",
-    "ApexSenseBridgeControl.exe",
-    "ApexSenseBridgeTray.exe",
+    "BeitongSenseBridge.exe",
+    "BeitongSenseBridgeControl.exe",
+    "BeitongSenseBridgeTray.exe",
     "*.exe.config",
     "diagnose-*.json",
     "diagnostics-*.json",

@@ -1,6 +1,8 @@
-﻿#define AppName "ApexSenseBridge"
+﻿#define AppName "Beitong Sense Bridge"
+; Setup ProductName checked by ReleaseSecurity and update-app.ps1.
+#define AppProductName "BeitongSenseBridge"
 #define AppVersion "1.1.0"
-#define AppPublisher "ApexSenseBridge contributors"
+#define AppPublisher "Beitong Sense Bridge contributors"
 #define AppReleaseLabel "1.1.0"
 #define AppId "{{9FAF9A88-A26F-4D12-B126-4044A70EBAC9}"
 #define ExtensionId "BeitongSenseBridge_8e5cecb9-2b9f-46cb-83eb-694f254d4207"
@@ -21,6 +23,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppReleaseLabel}
 VersionInfoProductTextVersion={#AppReleaseLabel}
+VersionInfoProductName={#AppProductName}
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\BeitongSenseBridge
 DefaultGroupName=BeitongSenseBridge
@@ -32,7 +35,7 @@ PrivilegesRequired=admin
 Compression=lzma2/ultra64
 SolidCompression=yes
 OutputDir=..\dist
-OutputBaseFilename=ApexSenseBridge-Setup
+OutputBaseFilename=BeitongSenseBridge-Setup
 SetupLogging=yes
 CloseApplications=yes
 RestartApplications=no
@@ -64,21 +67,21 @@ french.InstallingUsbip=Installation de usbip-win2 {#UsbipVersion}…
 english.InstallingUsbip=Installing usbip-win2 {#UsbipVersion}…
 french.InstallingHidHide=Installation de HidHide 1.5.230…
 english.InstallingHidHide=Installing HidHide 1.5.230…
-english.StartWithWindows=Start ApexSenseBridge Tray when Windows starts (recommended if you do not use Playnite)
-french.StartWithWindows=Démarrer ApexSenseBridge Tray au démarrage de Windows (Recommandé si vous n'utilisez pas Playnite)
-korean.StartWithWindows=Windows 시작 시 ApexSenseBridge Tray 실행 (Playnite를 사용하지 않는 경우 권장)
-english.DesktopIcon=Create a desktop shortcut for ApexSenseBridge Tray
-french.DesktopIcon=Créer un raccourci sur le Bureau pour ApexSenseBridge Tray
-korean.DesktopIcon=ApexSenseBridge Tray 바탕 화면 바로 가기 만들기
+english.StartWithWindows=Start Beitong Sense Bridge Tray when Windows starts (recommended if you do not use Playnite)
+french.StartWithWindows=Démarrer Beitong Sense Bridge Tray au démarrage de Windows (Recommandé si vous n'utilisez pas Playnite)
+korean.StartWithWindows=Windows 시작 시 Beitong Sense Bridge Tray 실행 (Playnite를 사용하지 않는 경우 권장)
+english.DesktopIcon=Create a desktop shortcut for Beitong Sense Bridge Tray
+french.DesktopIcon=Créer un raccourci sur le Bureau pour Beitong Sense Bridge Tray
+korean.DesktopIcon=Beitong Sense Bridge Tray 바탕 화면 바로 가기 만들기
 english.StartupGroup=Startup options:
 french.StartupGroup=Options de démarrage :
 korean.StartupGroup=시작 옵션:
 english.ShortcutsGroup=Shortcuts:
 french.ShortcutsGroup=Raccourcis :
 korean.ShortcutsGroup=바로 가기:
-english.LaunchTray=Launch ApexSenseBridge Tray (system tray)
-french.LaunchTray=Lancer ApexSenseBridge Tray (Barre des tâches)
-korean.LaunchTray=ApexSenseBridge Tray 실행 (시스템 트레이)
+english.LaunchTray=Launch Beitong Sense Bridge Tray (system tray)
+french.LaunchTray=Lancer Beitong Sense Bridge Tray (Barre des tâches)
+korean.LaunchTray=Beitong Sense Bridge Tray 실행 (시스템 트레이)
 
 [Tasks]
 Name: "startwithwindows"; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:StartupGroup}"
@@ -87,11 +90,11 @@ Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Sho
 [Files]
 Source: "..\APEX6_DUALSENSE_VALIDATION.md"; DestDir: "{app}\Docs"; Flags: ignoreversion
 Source: "..\RELEASE_NOTES_1.1.0.md"; DestDir: "{app}\Docs"; Flags: ignoreversion
-Source: "..\build-win\Release\ApexSenseBridge.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\build-win\Release\ApexSenseBridgeControl.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\build-win\Release\ApexSenseBridgeTray.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\build-win\Release\ApexSenseBridgeTray.exe.config"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\build-win\Release\ApexSenseBridgeUpdater.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build-win\Release\BeitongSenseBridge.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build-win\Release\BeitongSenseBridgeControl.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build-win\Release\BeitongSenseBridgeTray.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build-win\Release\BeitongSenseBridgeTray.exe.config"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build-win\Release\BeitongSenseBridgeUpdater.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\app.ico"; DestDir: "{app}\Resources"; Flags: ignoreversion
 Source: "..\assets\logo.png"; DestDir: "{app}\Resources"; Flags: ignoreversion
 Source: "..\data\supported_games.json"; DestDir: "{app}\Data"; Flags: ignoreversion
@@ -100,7 +103,7 @@ Source: "..\build-win\Release\libVIIPER.dll"; DestDir: "{app}"; Flags: ignorever
 Source: "..\build-win\Release\VIIPER-LICENSE.txt"; DestDir: "{app}\Licenses"; Flags: ignoreversion
 Source: "..\build-win\Release\VIIPER-SOURCE.txt"; DestDir: "{app}\Licenses"; Flags: ignoreversion
 Source: "..\build-win\Release\VIIPER-v0.7.0-asb.patch"; DestDir: "{app}\Licenses"; Flags: ignoreversion
-Source: "..\LICENSE"; DestDir: "{app}\Licenses"; DestName: "ApexSenseBridge-LICENSE.txt"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}\Licenses"; DestName: "BeitongSenseBridge-LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\Licenses"; Flags: ignoreversion
 Source: "driver-manifest.json"; DestDir: "{app}\Licenses"; Flags: ignoreversion
 Source: "..\third_party\prerequisites\USBIP-WIN2-LICENSE.txt"; DestDir: "{app}\Licenses"; Flags: ignoreversion
@@ -114,7 +117,7 @@ Source: "install-usbip.ps1"; DestDir: "{tmp}\BeitongSenseBridge"; Flags: deletea
 
 ; Install the unpacked extension directly. Playnite keeps its profiles under
 ; ExtensionsData, so upgrades migrate them without requiring a .pext prompt.
-Source: "..\playnite\ApexSenseBridge\bin\Release\ApexSenseBridge.dll"; DestDir: "{userappdata}\Playnite\Extensions\{#ExtensionId}"; Flags: ignoreversion
+Source: "..\playnite\ApexSenseBridge\bin\Release\BeitongSenseBridge.dll"; DestDir: "{userappdata}\Playnite\Extensions\{#ExtensionId}"; Flags: ignoreversion
 Source: "..\playnite\ApexSenseBridge\bin\Release\extension.yaml"; DestDir: "{userappdata}\Playnite\Extensions\{#ExtensionId}"; Flags: ignoreversion
 Source: "..\playnite\ApexSenseBridge\bin\Release\icon.png"; DestDir: "{userappdata}\Playnite\Extensions\{#ExtensionId}"; Flags: ignoreversion
 Source: "..\playnite\ApexSenseBridge\bin\Release\Localization\*"; DestDir: "{userappdata}\Playnite\Extensions\{#ExtensionId}\Localization"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -125,13 +128,13 @@ Source: "..\playnite\ApexSenseBridge\bin\Release\Localization\*"; DestDir: "{use
 ; InitializeSetup and use a bounded wrapper only for a genuinely fresh install.
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{tmp}\BeitongSenseBridge\install-usbip.ps1"" -InstallerPath ""{tmp}\BeitongSenseBridge\{#UsbipInstaller}"" -LogPath ""{commonappdata}\BeitongSenseBridge\usbip-install.log"""; StatusMsg: "{cm:InstallingUsbip}"; Flags: runhidden waituntilterminated; Check: NeedUsbip; AfterInstall: VerifyUsbipInstall
 Filename: "{tmp}\BeitongSenseBridge\HidHide_1.5.230_x64.exe"; Parameters: "/quiet /norestart"; StatusMsg: "{cm:InstallingHidHide}"; Flags: runhidden waituntilterminated; Check: NeedHidHide; AfterInstall: VerifyHidHideInstall
-Filename: "{app}\ApexSenseBridgeTray.exe"; Description: "{cm:LaunchTray}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\BeitongSenseBridgeTray.exe"; Description: "{cm:LaunchTray}"; Flags: nowait postinstall skipifsilent
 
 [Registry]
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
-Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "ExecutablePath"; ValueData: "{app}\ApexSenseBridge.exe"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "ControlPanelPath"; ValueData: "{app}\ApexSenseBridgeControl.exe"; Flags: uninsdeletevalue
-Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "TrayExecutablePath"; ValueData: "{app}\ApexSenseBridgeTray.exe"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "ExecutablePath"; ValueData: "{app}\BeitongSenseBridge.exe"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "ControlPanelPath"; ValueData: "{app}\BeitongSenseBridgeControl.exe"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "TrayExecutablePath"; ValueData: "{app}\BeitongSenseBridgeTray.exe"; Flags: uninsdeletevalue
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "UninstallExecutable"; ValueData: "{uninstallexe}"; Flags: uninsdeletevalue
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"; Flags: uninsdeletevalue
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "UsbipVersion"; ValueData: "{code:UsbipInstalledVersion}"; Flags: uninsdeletevalue
@@ -143,24 +146,24 @@ Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueNam
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "HidHideOriginalInf"; ValueData: "HidHide.inf"; Flags: uninsdeletevalue
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: dword; ValueName: "OwnsHidHide"; ValueData: "{code:HidHideOwnership}"; Flags: uninsdeletevalue
 Root: HKLM64; Subkey: "SOFTWARE\BeitongSenseBridge"; ValueType: string; ValueName: "CertificatesInstalled"; ValueData: "none (upstream packages use signed drivers)"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "BeitongSenseBridgeTray"; ValueType: string; ValueData: """{app}\ApexSenseBridgeTray.exe"""; Flags: uninsdeletevalue; Tasks: startwithwindows
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "BeitongSenseBridgeTray"; ValueType: string; ValueData: """{app}\BeitongSenseBridgeTray.exe"""; Flags: uninsdeletevalue; Tasks: startwithwindows
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\RunOnce"; ValueName: "!BeitongSenseBridgeRestoreControllerVisibility"; Flags: uninsdeletevalue
 
 [Icons]
-Name: "{group}\ApexSenseBridge — Application principale (Tray)"; Filename: "{app}\ApexSenseBridgeTray.exe"; WorkingDir: "{app}"
-Name: "{group}\ApexSenseBridge — Contrôle et diagnostic"; Filename: "{app}\ApexSenseBridgeControl.exe"; WorkingDir: "{app}"
-Name: "{group}\Désinstaller ApexSenseBridge"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\ApexSenseBridge — Application principale"; Filename: "{app}\ApexSenseBridgeTray.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Beitong Sense Bridge — Application principale (Tray)"; Filename: "{app}\BeitongSenseBridgeTray.exe"; WorkingDir: "{app}"
+Name: "{group}\Beitong Sense Bridge — Contrôle et diagnostic"; Filename: "{app}\BeitongSenseBridgeControl.exe"; WorkingDir: "{app}"
+Name: "{group}\Désinstaller Beitong Sense Bridge"; Filename: "{uninstallexe}"
+Name: "{commondesktop}\Beitong Sense Bridge — Application principale"; Filename: "{app}\BeitongSenseBridgeTray.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [UninstallRun]
 ; Request the normal neutralize/detach/restore path first. taskkill is retained
 ; only as a bounded fallback for a hung or damaged engine.
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ApexSenseBridgeTray.exe"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "StopTray"
-Filename: "{app}\ApexSenseBridge.exe"; Parameters: "stop-active-sessions"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GracefulStopBridge"
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ApexSenseBridge.exe"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "StopBridge"
-Filename: "{app}\ApexSenseBridge.exe"; Parameters: "restore-controller-visibility"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RestoreVisibility"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM BeitongSenseBridgeTray.exe"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "StopTray"
+Filename: "{app}\BeitongSenseBridge.exe"; Parameters: "stop-active-sessions"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GracefulStopBridge"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM BeitongSenseBridge.exe"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "StopBridge"
+Filename: "{app}\BeitongSenseBridge.exe"; Parameters: "restore-controller-visibility"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RestoreVisibility"
 ; USBip owns a filter whose install/removal restarts every USB hub. It is never
-; removed by the ApexSenseBridge uninstaller. Users can remove it separately
+; removed by the Beitong Sense Bridge uninstaller. Users can remove it separately
 ; from Windows Settings after they have restarted and prepared a recovery path.
 Filename: "{sys}\msiexec.exe"; Parameters: "/x {#HidHideProductCode} /quiet /norestart"; Flags: runhidden waituntilterminated; Check: ShouldRemoveHidHide; AfterInstall: AuditHidHideRemoval; RunOnceId: "RemoveHidHide"
 
@@ -266,11 +269,11 @@ begin
     MsgBox(
       UsbipMessage(
         'Une installation USBip endommagée ou incomplète a été détectée.'#13#10#13#10 +
-        'Pour éviter le blocage connu de son désinstalleur imbriqué, ApexSenseBridge ' +
+        'Pour éviter le blocage connu de son désinstalleur imbriqué, Beitong Sense Bridge ' +
         'ne tentera pas de la remplacer automatiquement. Désinstallez USBip depuis ' +
         'les Paramètres Windows, redémarrez, puis relancez ce programme.',
         'A damaged or incomplete USBip installation was detected.'#13#10#13#10 +
-        'To avoid the known nested-uninstaller hang, ApexSenseBridge will not ' +
+        'To avoid the known nested-uninstaller hang, Beitong Sense Bridge will not ' +
         'replace it automatically. Uninstall USBip in Windows Settings, restart ' +
         'Windows, then run this setup again.'),
       mbCriticalError, MB_OK);
@@ -287,12 +290,12 @@ begin
         'Son installateur officiel tente de désinstaller automatiquement toute ' +
         'autre version et peut rester bloqué sur « Uninstalling USBip… ».'#13#10#13#10 +
         'Désinstallez d''abord USBip depuis les Paramètres Windows, redémarrez, ' +
-        'puis relancez ApexSenseBridge. La version signée {#UsbipVersion} est incluse hors ligne.',
+        'puis relancez BeitongSenseBridge. La version signée {#UsbipVersion} est incluse hors ligne.',
         'USBip ' + UsbipVersionBefore + ' is already installed.'#13#10#13#10 +
         'Its official setup tries to uninstall every other version automatically ' +
         'and can hang on "Uninstalling USBip...".'#13#10#13#10 +
         'Uninstall USBip in Windows Settings first, restart Windows, then run ' +
-        'ApexSenseBridge setup again. The signed {#UsbipVersion} build is included offline.'),
+        'Beitong Sense Bridge setup again. The signed {#UsbipVersion} build is included offline.'),
       mbCriticalError, MB_OK);
     Result := False;
     Exit;
@@ -305,10 +308,10 @@ begin
       UsbipMessage(
         'USBip ' + UsbipVersionBefore + ' est enregistré, mais ses pilotes sont incomplets.'#13#10#13#10 +
         'Désinstallez USBip depuis les Paramètres Windows, redémarrez, puis ' +
-        'relancez ApexSenseBridge pour effectuer une installation propre.',
+        'relancez Beitong Sense Bridge pour effectuer une installation propre.',
         'USBip ' + UsbipVersionBefore + ' is registered, but its drivers are incomplete.'#13#10#13#10 +
         'Uninstall USBip in Windows Settings, restart Windows, then run ' +
-        'ApexSenseBridge setup again for a clean installation.'),
+        'Beitong Sense Bridge setup again for a clean installation.'),
       mbCriticalError, MB_OK);
     Result := False;
     Exit;
@@ -322,9 +325,9 @@ begin
         'Des restes de pilotes USBip ont été détectés sans installation ' +
         'enregistrée.'#13#10#13#10 +
         'Nettoyez ou réparez USBip, redémarrez Windows, puis relancez ' +
-        'ApexSenseBridge. Cette protection évite une mise à niveau de pilote ambiguë.',
+        'BeitongSenseBridge. Cette protection évite une mise à niveau de pilote ambiguë.',
         'USBip driver remnants were found without a registered installation.'#13#10#13#10 +
-        'Clean up or repair USBip, restart Windows, then run ApexSenseBridge ' +
+        'Clean up or repair USBip, restart Windows, then run Beitong Sense Bridge ' +
         'setup again. This protection avoids an ambiguous driver upgrade.'),
       mbCriticalError, MB_OK);
     Result := False;
@@ -337,11 +340,11 @@ begin
     MsgBox(
       UsbipMessage(
         'Une installation HidHide endommagee ou incomplete a ete detectee.'#13#10#13#10 +
-        'ApexSenseBridge ne tentera pas de la remplacer automatiquement. ' +
+        'Beitong Sense Bridge ne tentera pas de la remplacer automatiquement. ' +
         'Reparez ou desinstallez HidHide depuis les Parametres Windows, ' +
         'redemarrez, puis relancez ce programme.',
         'A damaged or incomplete HidHide installation was detected.'#13#10#13#10 +
-        'ApexSenseBridge will not replace it automatically. Repair or uninstall ' +
+        'Beitong Sense Bridge will not replace it automatically. Repair or uninstall ' +
         'HidHide from Windows Settings, restart Windows, then run setup again.'),
       mbCriticalError, MB_OK);
     Result := False;
@@ -355,12 +358,12 @@ begin
       UsbipMessage(
         'HidHide ' + HidHideVersionBefore + ' est deja installe.'#13#10#13#10 +
         'Pour eviter une mise a niveau ou retrogradation ambigue d''un pilote ' +
-        'partage, ApexSenseBridge ne le remplacera pas automatiquement. ' +
+        'partage, Beitong Sense Bridge ne le remplacera pas automatiquement. ' +
         'Installez la version 1.5.230 manuellement, redemarrez, puis relancez ' +
         'ce programme.',
         'HidHide ' + HidHideVersionBefore + ' is already installed.'#13#10#13#10 +
         'To avoid an ambiguous upgrade or downgrade of a shared driver, ' +
-        'ApexSenseBridge will not replace it automatically. Install version ' +
+        'Beitong Sense Bridge will not replace it automatically. Install version ' +
         '1.5.230 manually, restart Windows, then run setup again.'),
       mbCriticalError, MB_OK);
     Result := False;
@@ -385,10 +388,10 @@ begin
     MsgBox(
       UsbipMessage(
         'Un service HidHide existe sans installation enregistree. ' +
-        'ApexSenseBridge ne modifiera pas cet etat ambigu. Reparez ou supprimez ' +
+        'Beitong Sense Bridge ne modifiera pas cet etat ambigu. Reparez ou supprimez ' +
         'HidHide, redemarrez Windows, puis relancez ce programme.',
         'A HidHide service exists without a registered installation. ' +
-        'ApexSenseBridge will not modify this ambiguous state. Repair or remove ' +
+        'Beitong Sense Bridge will not modify this ambiguous state. Repair or remove ' +
         'HidHide, restart Windows, then run setup again.'),
       mbCriticalError, MB_OK);
     Result := False;
@@ -537,12 +540,12 @@ begin
   if HidHideOwned then
     RemoveHidHideApproved := MsgBox(
       UsbipMessage(
-        'HidHide 1.5.230 a ete installe par ApexSenseBridge et sa provenance ' +
+        'HidHide 1.5.230 a ete installe par Beitong Sense Bridge et sa provenance ' +
         'vient d''etre verifiee.'#13#10#13#10 +
         'Voulez-vous aussi supprimer ce pilote noyau partage ? Conserver ' +
         'HidHide est recommande si une autre application peut l''utiliser.'#13#10#13#10 +
         'USBip sera toujours conserve et ne sera jamais supprime par ce programme.',
-        'HidHide 1.5.230 was installed by ApexSenseBridge and its provenance ' +
+        'HidHide 1.5.230 was installed by Beitong Sense Bridge and its provenance ' +
         'was just verified.'#13#10#13#10 +
         'Do you also want to remove this shared kernel driver? Keeping HidHide ' +
         'is recommended if another application may use it.'#13#10#13#10 +

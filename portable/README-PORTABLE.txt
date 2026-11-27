@@ -1,17 +1,17 @@
-ApexSenseBridge portable package
+Beitong Sense Bridge portable package
 ================================
 
 The application files are portable: extract the whole folder anywhere and run
-Start-ApexSenseBridge.cmd (or ApexSenseBridgeTray.exe directly).
+Start-BeitongSenseBridge.cmd (or BeitongSenseBridgeTray.exe directly).
 This is the main application for game detection, settings and diagnostics.
-ApexSenseBridge.exe is the engine and command-line diagnostic tool. Opening it
+BeitongSenseBridge.exe is the engine and command-line diagnostic tool. Opening it
 without a command forwards to the main Tray application.
 
 Windows kernel drivers cannot be made portable. Before the first use:
 
 1. Run Install-Drivers.cmd and accept its single administrator prompt.
 2. Restart Windows.
-3. Run Start-ApexSenseBridge.cmd.
+3. Run Start-BeitongSenseBridge.cmd.
 
 The helper installs the pinned usbip-win2 0.9.8.0 and HidHide 1.5.230 drivers
 only when they are absent. An intact USBip 0.9.8.0 installation is preserved.
@@ -40,16 +40,16 @@ continues with HidHide only. In that case allow Drivers\HidHide_1.5.230_x64.exe
 in your security product, or right-click it and choose Run as administrator,
 then run Install-Drivers.cmd once more to verify it. If the helper reports that
 the -File argument does not exist, copy the whole folder to a local drive such
-as C:\ApexSenseBridge-Portable and run it from there.
+as C:\BeitongSenseBridge-Portable and run it from there.
 
 Keep every EXE and DLL, plus the Resources, Data, Drivers, and Licenses folders
 together. libVIIPER.dll is the default backend; viiper.exe is its automatic
 compatibility fallback.
 The portable build is intended for the standalone tray application. Use the
-regular ApexSenseBridge-Setup.exe when you want automatic Playnite integration,
+regular BeitongSenseBridge-Setup.exe when you want automatic Playnite integration,
 Start-menu shortcuts, startup registration, or normal Windows uninstallation.
 
-When Flydigi Space Station is installed, ApexSenseBridge keeps its verified
+When Flydigi Space Station is installed, Beitong Sense Bridge keeps its verified
 mapping service authorized while hiding its duplicate virtual gamepad proxies.
 M1-M4 must be assigned in Space Station to standard controller buttons or
 keyboard/mouse inputs; they are not independent buttons on a standard virtual

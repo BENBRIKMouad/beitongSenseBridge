@@ -521,7 +521,7 @@ namespace ApexSenseBridgeTray.Models
 
     internal static class UpdateLaunchPolicy
     {
-        internal const string UpdaterFileName = "ApexSenseBridgeUpdater.exe";
+        internal const string UpdaterFileName = "BeitongSenseBridgeUpdater.exe";
         internal const long MaxPackageBytes = 200L * 1024 * 1024;
 
         internal static string NormalizeVersion(string version)

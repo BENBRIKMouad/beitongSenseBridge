@@ -15,7 +15,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge signing: $Message"
+    throw "BeitongSenseBridge signing: $Message"
 }
 
 function Find-SignTool {
@@ -95,7 +95,7 @@ $temporaryCertificate = $null
 try {
     if ($hasBase64) {
         $temporaryCertificate = Join-Path ([System.IO.Path]::GetTempPath()) `
-            ("ApexSenseBridge-signing-{0}.pfx" -f [Guid]::NewGuid().ToString("N"))
+            ("BeitongSenseBridge-signing-{0}.pfx" -f [Guid]::NewGuid().ToString("N"))
         try {
             $certificateBytes = [Convert]::FromBase64String(($CertificateBase64 -replace '\s', ''))
             [System.IO.File]::WriteAllBytes($temporaryCertificate, $certificateBytes)
@@ -130,7 +130,7 @@ try {
         Write-Host "Signing and timestamping: $target"
         $signed = $false
         for ($attempt = 1; $attempt -le 3; $attempt++) {
-            & $signTool sign /fd SHA256 /tr $TimestampUrl /td SHA256 /d "ApexSenseBridge" `
+            & $signTool sign /fd SHA256 /tr $TimestampUrl /td SHA256 /d "BeitongSenseBridge" `
                 @identityArguments $target
             if ($LASTEXITCODE -eq 0) {
                 $signed = $true

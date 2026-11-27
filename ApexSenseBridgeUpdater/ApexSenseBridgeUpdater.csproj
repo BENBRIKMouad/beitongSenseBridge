@@ -7,7 +7,7 @@
     <ProjectGuid>{3C5E9D12-7A4B-4F68-9E21-D0B8A6F14C37}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>ApexSenseBridgeUpdater</RootNamespace>
-    <AssemblyName>ApexSenseBridgeUpdater</AssemblyName>
+    <AssemblyName>BeitongSenseBridgeUpdater</AssemblyName>
     <TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <WarningLevel>4</WarningLevel>

@@ -522,7 +522,7 @@ private:
         if (initialStatus == PingStatus::Incompatible) {
             error = "A server is listening on the configured local VIIPER API port but "
                     "it does not advertise the adaptive-trigger and audio-haptics "
-                    "extensions required by ApexSenseBridge.";
+                    "extensions required by BeitongSenseBridge.";
             return false;
         }
 
@@ -532,7 +532,7 @@ private:
         }
         if (!regularFileExists(viiperPath)) {
             error = "Patched viiper.exe was not found at: " + viiperPath.string() +
-                    ". Place v0.7.0-asb4 beside ApexSenseBridge.exe or pass --viiper PATH.";
+                    ". Place v0.7.0-asb4 beside BeitongSenseBridge.exe or pass --viiper PATH.";
             return false;
         }
         if (!spawnServer(viiperPath, error)) {

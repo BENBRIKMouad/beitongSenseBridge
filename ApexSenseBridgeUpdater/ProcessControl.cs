@@ -38,7 +38,7 @@ namespace ApexSenseBridgeUpdater
 
         public static void RunEngineCommand(string installDirectory, string command)
         {
-            var engine = Path.Combine(installDirectory, "ApexSenseBridge.exe");
+            var engine = Path.Combine(installDirectory, "BeitongSenseBridge.exe");
             if (!File.Exists(engine) || SafePaths.IsReparsePoint(engine)) return;
             try
             {
@@ -70,10 +70,10 @@ namespace ApexSenseBridgeUpdater
 
         public static void StopInstalledProcesses(string installDirectory)
         {
-            StopImage(installDirectory, "ApexSenseBridgeTray");
-            StopImage(installDirectory, "ApexSenseBridgeControl");
+            StopImage(installDirectory, "BeitongSenseBridgeTray");
+            StopImage(installDirectory, "BeitongSenseBridgeControl");
             RunEngineCommand(installDirectory, "stop-active-sessions");
-            StopImage(installDirectory, "ApexSenseBridge");
+            StopImage(installDirectory, "BeitongSenseBridge");
             StopImage(installDirectory, "viiper");
         }
 

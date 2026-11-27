@@ -1,5 +1,5 @@
 param(
-    [string]$TrayAssembly = (Join-Path (Split-Path -Parent $PSScriptRoot) "build-win\Release\ApexSenseBridgeTray.exe")
+    [string]$TrayAssembly = (Join-Path (Split-Path -Parent $PSScriptRoot) "build-win\Release\BeitongSenseBridgeTray.exe")
 )
 
 $ErrorActionPreference = "Stop"

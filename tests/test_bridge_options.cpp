@@ -22,7 +22,7 @@ struct ParseResult {
 ParseResult parse(std::initializer_list<std::string_view> arguments) {
     std::vector<std::string> storage;
     storage.reserve(arguments.size() + 2);
-    storage.emplace_back("ApexSenseBridge");
+    storage.emplace_back("BeitongSenseBridge");
     storage.emplace_back("bridge-triggers");
     for (const auto argument : arguments) {
         storage.emplace_back(argument);

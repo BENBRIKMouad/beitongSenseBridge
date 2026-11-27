@@ -17,20 +17,20 @@ if ([string]::IsNullOrWhiteSpace($ReleaseDir)) {
     $ReleaseDir = Join-Path $ProjectRoot "build-win\Release"
 }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path $ProjectRoot "dist\ApexSenseBridge-Update.zip"
+    $OutputPath = Join-Path $ProjectRoot "dist\BeitongSenseBridge-Update.zip"
 }
 $OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
 
 $installerDirectory = Join-Path $ProjectRoot "installer"
-$installerScript = Join-Path $installerDirectory "ApexSenseBridge.iss"
+$installerScript = Join-Path $installerDirectory "BeitongSenseBridge.iss"
 $driverManifestPath = Join-Path $installerDirectory "driver-manifest.json"
-$updaterName = "ApexSenseBridgeUpdater.exe"
+$updaterName = "BeitongSenseBridgeUpdater.exe"
 $maximumEntryBytes = 100MB
 $maximumPackageBytes = 200MB
 $entryTimestamp = New-Object System.DateTimeOffset(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge update package: $Message"
+    throw "BeitongSenseBridge update package: $Message"
 }
 
 function Get-CoreVersion([string]$Value) {
@@ -42,7 +42,7 @@ function Get-CoreVersion([string]$Value) {
 }
 
 function Test-ForbiddenPackageFile([string]$Leaf, [string]$SourcePath) {
-    if ($Leaf -match '^(USBip-.*\.exe|HidHide_.*\.exe|install-usbip\.ps1|ApexSenseBridge-Setup\.exe|ApexSenseBridge-Uninstaller\.exe|unins\d+\.(exe|dat|msg))$') {
+    if ($Leaf -match '^(USBip-.*\.exe|HidHide_.*\.exe|install-usbip\.ps1|BeitongSenseBridge-Setup\.exe|BeitongSenseBridge-Uninstaller\.exe|unins\d+\.(exe|dat|msg))$') {
         return $true
     }
     if ([System.IO.Path]::GetExtension($Leaf) -ieq ".e32") {
@@ -112,7 +112,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
         Fail "CMakeLists.txt is missing and -Version was not given"
     }
     $versionMatch = [Regex]::Match((Get-Content -LiteralPath $cmakePath -Raw),
-        '(?m)^project\(ApexSenseBridge VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)\r?$')
+        '(?m)^project\(BeitongSenseBridge VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)\r?$')
     if (-not $versionMatch.Success) {
         Fail "could not read the canonical project version from CMakeLists.txt"
     }
@@ -258,8 +258,8 @@ if (-not $seenDestinations.ContainsKey("app/" + $updaterName.ToLowerInvariant())
     }
 }
 
-foreach ($required in @("app/apexsensebridge.exe", "app/apexsensebridgetray.exe",
-                        "playnite/apexsensebridge.dll", "playnite/extension.yaml")) {
+foreach ($required in @("app/beitongsensebridge.exe", "app/beitongsensebridgetray.exe",
+                        "playnite/beitongsensebridge.dll", "playnite/extension.yaml")) {
     if (-not $seenDestinations.ContainsKey($required)) {
         Fail "the installer [Files] list did not yield the required file $required"
     }

@@ -9,7 +9,7 @@ using System.Text;
 
 internal static class UpdatePackageTests
 {
-    private const string Publisher = "CN=ApexSenseBridge Test Publisher";
+    private const string Publisher = "CN=BeitongSenseBridge Test Publisher";
 
     private static int assertions;
     private static string root;
@@ -97,10 +97,10 @@ internal static class UpdatePackageTests
     {
         return new List<Spec>
         {
-            new Spec("app", "ApexSenseBridgeTray.exe", "tray exe 1.1.0"),
-            new Spec("app", "ApexSenseBridge.exe", "engine exe 1.1.0"),
+            new Spec("app", "BeitongSenseBridgeTray.exe", "tray exe 1.1.0"),
+            new Spec("app", "BeitongSenseBridge.exe", "engine exe 1.1.0"),
             new Spec("app", "Data/supported_games.json", "{\"games\":[0]}"),
-            new Spec("playnite", "ApexSenseBridge.dll", "playnite dll 1.1.0"),
+            new Spec("playnite", "BeitongSenseBridge.dll", "playnite dll 1.1.0"),
             new Spec("playnite", "extension.yaml", "Id: test")
         };
     }
@@ -207,7 +207,7 @@ internal static class UpdatePackageTests
     private static bool Verify(string zip, string expectedVersion, out UpdatePackageManifest manifest,
         out string error)
     {
-        string engine = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(zip), "ApexSenseBridge.exe");
+        string engine = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(zip), "BeitongSenseBridge.exe");
         if (!File.Exists(engine)) File.WriteAllText(engine, "installed engine");
         return UpdatePackage.Verify(zip, expectedVersion, engine, out manifest, out error);
     }
@@ -233,32 +233,32 @@ internal static class UpdatePackageTests
     private static void TestAssetPolicy()
     {
         const string url =
-            "https://github.com/Example/BeitongSenseBridge/releases/download/v1.1.0/ApexSenseBridge-Update.zip";
+            "https://github.com/Example/BeitongSenseBridge/releases/download/v1.1.0/BeitongSenseBridge-Update.zip";
         string configured = ReleaseSecurity.ReleaseRepository;
         ReleaseSecurity.ReleaseRepository = "";
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip", url),
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip", url),
             "with no release repository configured, no download may be trusted");
         ReleaseSecurity.ReleaseRepository = "Example/BeitongSenseBridge";
         try
         {
-        Assert(UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip", url),
+        Assert(UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip", url),
             "official update asset must be accepted");
-        Assert(UpdatePackage.IsExpectedUpdateAsset("apexsensebridge-update.ZIP", url),
+        Assert(UpdatePackage.IsExpectedUpdateAsset("beitongsensebridge-update.ZIP", url),
             "asset name match ignores case");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Setup.exe", url),
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Setup.exe", url),
             "setup name must not match the update asset");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip.exe", url),
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip.exe", url),
             "name must match exactly");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip",
             url.Replace("https://", "http://")), "http must be rejected");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip",
             url.Replace("github.com", "example.com")), "other hosts must be rejected");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip",
             url.Replace("/Example/", "/Someone/")), "other repositories must be rejected");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip", null),
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip", null),
             "null url must be rejected");
         Assert(!UpdatePackage.IsExpectedUpdateAsset(null, url), "null name must be rejected");
-        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("BeitongSenseBridge-Update.zip",
             "https://github.com.evil.com/Example/BeitongSenseBridge/releases/download/v1/x"),
             "look-alike host must be rejected");
         }
@@ -301,7 +301,7 @@ internal static class UpdatePackageTests
         Assert(!UpdatePackage.ReadManifest(garbage, out quick, out missing) &&
                !string.IsNullOrEmpty(missing), "ReadManifest must fail on garbage");
         UpdatePackageManifest verified;
-        Assert(!UpdatePackage.Verify(garbage, "1.1.0", System.IO.Path.Combine(directory, "ApexSenseBridge.exe"),
+        Assert(!UpdatePackage.Verify(garbage, "1.1.0", System.IO.Path.Combine(directory, "BeitongSenseBridge.exe"),
             out verified, out missing) && verified == null, "Verify must fail on garbage");
     }
 
@@ -318,13 +318,13 @@ internal static class UpdatePackageTests
         Assert(UpdatePackage.Extract(zip, manifest, "app", appDirectory, out written, out error),
             "app extract failed: " + error);
         Assert(written.Count == 3, "app extract wrote the wrong number of files");
-        Assert(File.ReadAllText(System.IO.Path.Combine(appDirectory, "ApexSenseBridgeTray.exe")) == "tray exe 1.1.0",
+        Assert(File.ReadAllText(System.IO.Path.Combine(appDirectory, "BeitongSenseBridgeTray.exe")) == "tray exe 1.1.0",
             "app file content wrong");
         Assert(File.ReadAllText(System.IO.Path.Combine(appDirectory, "Data", "supported_games.json")) == "{\"games\":[0]}",
             "nested app file content wrong");
         Assert(written.Contains("Data\\supported_games.json"), "written paths must be relative with backslashes");
         Assert(!File.Exists(System.IO.Path.Combine(appDirectory, "extension.yaml")) &&
-               !File.Exists(System.IO.Path.Combine(appDirectory, "ApexSenseBridge.dll")),
+               !File.Exists(System.IO.Path.Combine(appDirectory, "BeitongSenseBridge.dll")),
             "playnite files leaked into the app section");
         Assert(!File.Exists(System.IO.Path.Combine(appDirectory, "manifest.json")),
             "manifest.json must never be extracted");
@@ -356,14 +356,14 @@ internal static class UpdatePackageTests
 
         string install = System.IO.Path.Combine(directory, "install");
         Directory.CreateDirectory(System.IO.Path.Combine(install, "Data"));
-        File.WriteAllText(System.IO.Path.Combine(install, "ApexSenseBridgeTray.exe"), "old tray");
+        File.WriteAllText(System.IO.Path.Combine(install, "BeitongSenseBridgeTray.exe"), "old tray");
         File.WriteAllText(System.IO.Path.Combine(install, "Unlisted.txt"), "keep me");
         File.WriteAllText(System.IO.Path.Combine(install, "Data", "user.json"), "user data");
 
         List<string> written;
         Assert(UpdatePackage.Extract(zip, manifest, "app", install, out written, out error),
             "extract over an existing install failed: " + error);
-        Assert(File.ReadAllText(System.IO.Path.Combine(install, "ApexSenseBridgeTray.exe")) == "tray exe 1.1.0",
+        Assert(File.ReadAllText(System.IO.Path.Combine(install, "BeitongSenseBridgeTray.exe")) == "tray exe 1.1.0",
             "existing file was not replaced");
         Assert(File.ReadAllText(System.IO.Path.Combine(install, "Unlisted.txt")) == "keep me",
             "unlisted file was modified");
@@ -374,7 +374,7 @@ internal static class UpdatePackageTests
 
         string locked = System.IO.Path.Combine(directory, "locked");
         Directory.CreateDirectory(locked);
-        string lockedFile = System.IO.Path.Combine(locked, "ApexSenseBridge.exe");
+        string lockedFile = System.IO.Path.Combine(locked, "BeitongSenseBridge.exe");
         File.WriteAllText(lockedFile, "in use");
         using (new FileStream(lockedFile, FileMode.Open, FileAccess.Read, FileShare.None))
         {
@@ -449,7 +449,7 @@ internal static class UpdatePackageTests
         using (var stream = new FileStream(noManifest, FileMode.Create, FileAccess.Write))
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
         {
-            var entry = archive.CreateEntry("app/ApexSenseBridgeTray.exe");
+            var entry = archive.CreateEntry("app/BeitongSenseBridgeTray.exe");
             using (var output = entry.Open()) output.WriteByte(1);
         }
 
@@ -611,7 +611,7 @@ internal static class UpdatePackageTests
         Assert(Verify(zip, "v1.2.0", out manifest, out error), "matching version rejected: " + error);
         Assert(Verify(zip, "1.2.0.0", out manifest, out error), "release tag with a 4th field rejected: " + error);
 
-        string engine = System.IO.Path.Combine(directory, "ApexSenseBridge.exe");
+        string engine = System.IO.Path.Combine(directory, "BeitongSenseBridge.exe");
         File.WriteAllText(engine, "installed engine");
 
         var installedVersion = UpdatePackage.InstalledVersionReader;
@@ -665,7 +665,7 @@ internal static class UpdatePackageTests
     {
         string directory = NewCaseDirectory("signers");
         string zip = BuildPackage(directory, StandardFiles());
-        string engine = System.IO.Path.Combine(directory, "ApexSenseBridge.exe");
+        string engine = System.IO.Path.Combine(directory, "BeitongSenseBridge.exe");
         File.WriteAllText(engine, "installed engine");
         UpdatePackageManifest manifest;
         string error;
@@ -739,7 +739,7 @@ internal static class UpdatePackageTests
             var installedTrust = UpdatePackage.InstalledTrustCheck;
             try
             {
-                const string SelfSigned = "CN=Test certificate for 'ApexSenseBridge [OSS]'";
+                const string SelfSigned = "CN=Test certificate for 'BeitongSenseBridge [OSS]'";
                 UpdatePackage.InstalledTrustCheck = path => false;
                 UpdatePackage.SignerSubjectReader = path => path == engine ? SelfSigned : Publisher;
                 Assert(UpdatePackage.Verify(zip, "1.1.0", engine, out manifest, out error),
@@ -948,7 +948,7 @@ internal static class UpdatePackageTests
         Assert(!UpdatePackage.Extract(badZip, badManifest, "app", badInstall, out written, out error) &&
                error.IndexOf("hash", StringComparison.OrdinalIgnoreCase) >= 0,
             "Extract must recheck sha256 while writing: " + error);
-        Assert(!File.Exists(System.IO.Path.Combine(badInstall, "ApexSenseBridgeTray.exe")),
+        Assert(!File.Exists(System.IO.Path.Combine(badInstall, "BeitongSenseBridgeTray.exe")),
             "a file failing the sha256 recheck must not be moved into place");
         Assert(Directory.GetFiles(badInstall, "*.tmp", SearchOption.AllDirectories).Length == 0,
             "a file failing the sha256 recheck left a temporary file");

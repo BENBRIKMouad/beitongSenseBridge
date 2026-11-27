@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$installerPath = Join-Path $projectRoot "installer\ApexSenseBridge.iss"
+$installerPath = Join-Path $projectRoot "installer\BeitongSenseBridge.iss"
 $manifestPath = Join-Path $projectRoot "installer\driver-manifest.json"
 $controlPanelPath = Join-Path $projectRoot "src\control\ControlPanel.cpp"
 $portableDriverPath = Join-Path $projectRoot "portable\Install-Drivers.ps1"
@@ -55,7 +55,7 @@ Assert-Contract ([Regex]::IsMatch(
     '\{#HidHideProductCodePascal\}.*?end;'
 )) "HidHideUninstallKey does not use the verbatim Pascal key"
 
-# USBip's filter installer/remover restarts the USB hubs. ApexSenseBridge must
+# USBip's filter installer/remover restarts the USB hubs. BeitongSenseBridge must
 # therefore never initiate USBip removal, including through a legacy switch or
 # the Control Panel launcher.
 Assert-Contract (-not $installer.Contains('UsbipOwnerProof')) `

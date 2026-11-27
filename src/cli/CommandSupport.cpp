@@ -236,7 +236,7 @@ std::string describeCandidateSelection(const asb::devices::ControllerSelection& 
            << " vendor interfaces); bridging candidate [" << selection.selected << "] "
            << controller.selectionSummary()
            << " at " << narrowAscii(controller.info().path)
-           << ". ApexSenseBridge bridges one controller at a time: the first "
+           << ". BeitongSenseBridge bridges one controller at a time: the first "
               "interface in 'list' order that answers the identity check.";
     return output.str();
 }

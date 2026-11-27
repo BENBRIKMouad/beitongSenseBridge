@@ -1,8 +1,8 @@
 @echo off
 setlocal
-set EXE=%~dp0..\build-win\Release\ApexSenseBridge.exe
+set EXE=%~dp0..\build-win\Release\BeitongSenseBridge.exe
 if not exist "%EXE%" (
-  echo ApexSenseBridge.exe not found.
+  echo BeitongSenseBridge.exe not found.
   echo Run scripts\build-windows.ps1 first.
   pause
   exit /b 1

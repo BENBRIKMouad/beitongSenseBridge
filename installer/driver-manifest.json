@@ -9,7 +9,7 @@
     "productCode": "{199505b0-b93d-4521-a8c7-897818e0205a}_is1",
     "originalInf": ["usbip2_ude.inf", "usbip2_filter.inf"],
     "services": ["usbip2_ude", "usbip2_filter"],
-    "certificatesAddedByApexSenseBridge": []
+    "certificatesAddedByBeitongSenseBridge": []
   },
   "HidHide": {
     "version": "1.5.230",
@@ -18,6 +18,6 @@
     "productCode": "{01E0AB21-D1CC-42B4-9DFF-84FFE4F26DAF}",
     "originalInf": ["HidHide.inf"],
     "services": ["HidHide"],
-    "certificatesAddedByApexSenseBridge": []
+    "certificatesAddedByBeitongSenseBridge": []
   }
 }

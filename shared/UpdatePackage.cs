@@ -31,7 +31,7 @@ namespace ApexSenseBridge.Security
 
     public static class UpdatePackage
     {
-        public const string AssetName = "ApexSenseBridge-Update.zip";
+        public const string AssetName = "BeitongSenseBridge-Update.zip";
         public const string SectionApp = "app";
         public const string SectionPlaynite = "playnite";
 
@@ -794,7 +794,7 @@ namespace ApexSenseBridge.Security
 
             if (!ReleaseSecurity.IsAcceptedPublisher(subject, expectedSubject))
             {
-                error = "The signer differs from the installed ApexSenseBridge publisher: " + name;
+                error = "The signer differs from the installed BeitongSenseBridge publisher: " + name;
                 return false;
             }
 
@@ -824,14 +824,14 @@ namespace ApexSenseBridge.Security
             }
             catch (Exception ex)
             {
-                error = "The installed ApexSenseBridge publisher could not be verified: " +
+                error = "The installed BeitongSenseBridge publisher could not be verified: " +
                         ex.Message;
                 return false;
             }
 
             if (subject == null)
             {
-                error = "The installed ApexSenseBridge publisher could not be verified.";
+                error = "The installed BeitongSenseBridge publisher could not be verified.";
                 return false;
             }
 

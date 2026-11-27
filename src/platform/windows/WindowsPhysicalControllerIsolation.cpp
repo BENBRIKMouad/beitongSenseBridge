@@ -612,7 +612,7 @@ std::wstring moduleFileName(std::string& error) {
     const auto length = GetModuleFileNameW(
         nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
     if (length == 0 || length >= buffer.size()) {
-        error = windowsError("Resolving the ApexSenseBridge executable", GetLastError());
+        error = windowsError("Resolving the BeitongSenseBridge executable", GetLastError());
         return {};
     }
     return std::wstring(buffer.data(), length);
@@ -871,7 +871,7 @@ bool startWatchdog(const std::wstring& executable, DWORD processId,
 std::wstring imageNtPath(const std::wstring& executable,
                          std::string& error) {
     if (executable.size() < 3 || executable[1] != L':') {
-        error = "HidHide isolation currently requires ApexSenseBridge to run "
+        error = "HidHide isolation currently requires BeitongSenseBridge to run "
                 "from a drive-letter path.";
         return {};
     }
@@ -1676,7 +1676,7 @@ bool TemporaryPhysicalControllerIsolation::activate(
     bool staleExists = false;
     if (!readRecoverySnapshot(stale, staleExists, error)) return false;
     if (staleExists && processIsRunning(stale.ownerProcessId)) {
-        error = "Another ApexSenseBridge process owns the active controller isolation.";
+        error = "Another BeitongSenseBridge process owns the active controller isolation.";
         return false;
     }
     ControllerRecoveryReport staleRecovery;
@@ -1730,7 +1730,7 @@ bool TemporaryPhysicalControllerIsolation::activate(
     }
     if (snapshot.originalActive || snapshot.originalInverse) {
         error = "HidHide already has a user-managed active or inverse configuration. "
-                "ApexSenseBridge will not overwrite it.";
+                "BeitongSenseBridge will not overwrite it.";
         return false;
     }
 
@@ -1912,7 +1912,7 @@ bool TemporaryPhysicalControllerIsolation::refreshTargets(
         }
         if (!hidHideActive || hidHideInverse) {
             error = "HidHide is no longer active or was switched to inverse mode "
-                    "during the session; ApexSenseBridge will not re-enable it to "
+                    "during the session; BeitongSenseBridge will not re-enable it to "
                     "hide the reconnected controller.";
             return false;
         }

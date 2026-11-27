@@ -390,7 +390,7 @@ bool parseBridgeOptions(int argc, char** argv, BridgeCommandOptions& options,
 }
 
 std::string_view bridgeCommandUsage() noexcept {
-    return "Usage: ApexSenseBridge bridge-triggers [index] [--seconds N] "
+    return "Usage: BeitongSenseBridge bridge-triggers [index] [--seconds N] "
            "[--reattach-seconds 0..3600] [--viiper PATH] [--virtual-backend auto|integrated|sidecar] "
            "[--telemetry-json PATH] [--xinput-index 0..3] [--rumble] "
            "[--no-zone-emulation] [--sync-lightbar] [--lightbar-brightness 0..100] "

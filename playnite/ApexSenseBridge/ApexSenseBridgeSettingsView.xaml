@@ -33,7 +33,7 @@
 
             <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,16"
                        TextWrapping="Wrap"
-                       Text="ApexSenseBridge détecte automatiquement les jeux disposant d'un profil vérifié. Il masque alors les interfaces physiques de l'APEX, puis attend que la DualSense virtuelle soit prête. Les titres inconnus et les jeux explicitement désactivés conservent le chemin XInput natif." />
+                       Text="BeitongSenseBridge détecte automatiquement les jeux disposant d'un profil vérifié. Il masque alors les interfaces physiques de l'APEX, puis attend que la DualSense virtuelle soit prête. Les titres inconnus et les jeux explicitement désactivés conservent le chemin XInput natif." />
 
             <!-- Installation Status -->
             <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,12,10"
@@ -51,7 +51,7 @@
                             Command="{Binding BrowseForExecutableCommand}" />
                     <TextBox VerticalContentAlignment="Center"
                              Text="{Binding ConfiguredExecutablePath, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Chemin facultatif vers ApexSenseBridge.exe pour une installation portable ou personnalisée" />
+                             ToolTip="Chemin facultatif vers BeitongSenseBridge.exe pour une installation portable ou personnalisée" />
                 </DockPanel>
             </StackPanel>
 
@@ -166,7 +166,7 @@
             <StackPanel Grid.Row="11" Grid.ColumnSpan="3" Margin="0,12,0,8">
                 <TextBlock FontWeight="SemiBold" Text="Overrides manuels" />
                 <TextBlock Margin="0,4,0,0" Opacity="0.75" TextWrapping="Wrap"
-                           Text="La liste reste vide quand tout est automatique. Clic droit sur un jeu → ApexSenseBridge pour régler séparément l’activation, le remapping tactile et le profil matériel APEX." />
+                           Text="La liste reste vide quand tout est automatique. Clic droit sur un jeu → BeitongSenseBridge pour régler séparément l’activation, le remapping tactile et le profil matériel APEX." />
             </StackPanel>
 
             <!-- Profiles Grid -->

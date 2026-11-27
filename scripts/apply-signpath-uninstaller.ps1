@@ -12,7 +12,7 @@ $cacheDirectory = Join-Path $signPathRoot "signed-uninstaller-cache"
 $cacheNameFile = Join-Path $signPathRoot "uninstaller-cache-name.txt"
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge SignPath uninstaller: $Message"
+    throw "BeitongSenseBridge SignPath uninstaller: $Message"
 }
 
 if (-not (Test-Path -LiteralPath $SignedDirectory -PathType Container)) {
@@ -23,7 +23,7 @@ if (-not (Test-Path -LiteralPath $cacheNameFile -PathType Leaf)) {
 }
 
 $matches = @(Get-ChildItem -LiteralPath $SignedDirectory -Recurse -File `
-    -Filter "ApexSenseBridge-Uninstaller.exe")
+    -Filter "BeitongSenseBridge-Uninstaller.exe")
 if ($matches.Count -ne 1) {
     Fail "expected exactly one signed uninstaller, found $($matches.Count)"
 }

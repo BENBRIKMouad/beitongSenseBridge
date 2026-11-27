@@ -1,4 +1,4 @@
-name: Release ApexSenseBridge
+name: Release BeitongSenseBridge
 
 on:
   push:
@@ -120,7 +120,7 @@ jobs:
         id: upload-unsigned-payload
         uses: actions/upload-artifact@v7
         with:
-          name: ApexSenseBridge-unsigned-payload
+          name: BeitongSenseBridge-unsigned-payload
           path: build-signpath/unsigned-payload/*
           if-no-files-found: error
           retention-days: 1
@@ -148,8 +148,8 @@ jobs:
         id: upload-unsigned-uninstaller
         uses: actions/upload-artifact@v7
         with:
-          name: ApexSenseBridge-unsigned-uninstaller
-          path: build-signpath/unsigned-uninstaller/ApexSenseBridge-Uninstaller.exe
+          name: BeitongSenseBridge-unsigned-uninstaller
+          path: build-signpath/unsigned-uninstaller/BeitongSenseBridge-Uninstaller.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -176,8 +176,8 @@ jobs:
         id: upload-unsigned-installer
         uses: actions/upload-artifact@v7
         with:
-          name: ApexSenseBridge-unsigned-installer
-          path: dist/ApexSenseBridge-Setup.exe
+          name: BeitongSenseBridge-unsigned-installer
+          path: dist/BeitongSenseBridge-Setup.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -198,12 +198,12 @@ jobs:
         shell: powershell
         run: |
           $matches = @(Get-ChildItem -LiteralPath "${{ runner.temp }}\signpath-signed-installer" `
-            -Recurse -File -Filter "ApexSenseBridge-Setup.exe")
+            -Recurse -File -Filter "BeitongSenseBridge-Setup.exe")
           if ($matches.Count -ne 1) {
             throw "Expected exactly one signed installer, found $($matches.Count)."
           }
           Copy-Item -LiteralPath $matches[0].FullName `
-            -Destination "dist\ApexSenseBridge-Setup.exe" -Force
+            -Destination "dist\BeitongSenseBridge-Setup.exe" -Force
           .\scripts\finalize-release-artifacts.ps1
 
       - name: Test and verify signed release artifacts
@@ -274,9 +274,9 @@ jobs:
           target_commitish: ${{ github.sha }}
           body_path: dist/release-notes.md
           files: |
-            dist/ApexSenseBridge-Setup.exe
-            dist/ApexSenseBridge-Portable.zip
-            dist/ApexSenseBridge-Update.zip
+            dist/BeitongSenseBridge-Setup.exe
+            dist/BeitongSenseBridge-Portable.zip
+            dist/BeitongSenseBridge-Update.zip
             dist/*.pext
             dist/SHA256SUMS.txt
           generate_release_notes: false

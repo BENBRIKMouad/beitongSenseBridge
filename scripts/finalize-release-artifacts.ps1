@@ -7,13 +7,13 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $distDirectory = Join-Path $projectRoot "dist"
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge release artifacts: $Message"
+    throw "BeitongSenseBridge release artifacts: $Message"
 }
 
-$setup = Join-Path $distDirectory "ApexSenseBridge-Setup.exe"
-$portable = Join-Path $distDirectory "ApexSenseBridge-Portable.zip"
-$updatePackage = Join-Path $distDirectory "ApexSenseBridge-Update.zip"
-$playnitePackages = @(Get-ChildItem -LiteralPath $distDirectory -Filter "ApexSenseBridge-Playnite-*.pext" -File)
+$setup = Join-Path $distDirectory "BeitongSenseBridge-Setup.exe"
+$portable = Join-Path $distDirectory "BeitongSenseBridge-Portable.zip"
+$updatePackage = Join-Path $distDirectory "BeitongSenseBridge-Update.zip"
+$playnitePackages = @(Get-ChildItem -LiteralPath $distDirectory -Filter "BeitongSenseBridge-Playnite-*.pext" -File)
 if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
     Fail "installer is missing: $setup"
 }

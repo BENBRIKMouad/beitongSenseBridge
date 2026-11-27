@@ -38,7 +38,7 @@ namespace ApexSenseBridgeTray.Services
 
         public static string SuggestedBundleName(string reportId)
         {
-            return "ApexSenseBridge-" + (string.IsNullOrWhiteSpace(reportId) ? NewReportId() : reportId) + ".zip";
+            return "BeitongSenseBridge-" + (string.IsNullOrWhiteSpace(reportId) ? NewReportId() : reportId) + ".zip";
         }
 
         public static void CreateSupportBundle(

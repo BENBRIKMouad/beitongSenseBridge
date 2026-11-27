@@ -51,11 +51,11 @@ namespace ApexSenseBridge
 
                         if (result.IsUpdateAvailable && !string.IsNullOrWhiteSpace(result.SetupDownloadUrl))
                         {
-                            logger.Info($"ApexSenseBridge update available: {result.TagName}");
+                            logger.Info($"BeitongSenseBridge update available: {result.TagName}");
 
                             PlayniteApi.Notifications.Add(new NotificationMessage(
                                 UpdateNotificationId,
-                                $"Une mise à jour ApexSenseBridge ({result.TagName}) est disponible. Cliquez ici pour l'installer silencieusement.",
+                                $"Une mise à jour BeitongSenseBridge ({result.TagName}) est disponible. Cliquez ici pour l'installer silencieusement.",
                                 NotificationType.Info,
                                 () =>
                                 {
@@ -77,7 +77,7 @@ namespace ApexSenseBridge
                 progressArgs =>
                 {
                     progressArgs.CurrentProgressValue = 0;
-                    progressArgs.Text = "Téléchargement de la mise à jour ApexSenseBridge...";
+                    progressArgs.Text = "Téléchargement de la mise à jour BeitongSenseBridge...";
 
                     var progress = new Progress<double>(p =>
                     {
@@ -106,16 +106,16 @@ namespace ApexSenseBridge
                                 PlayniteApi.Notifications.Remove(UpdateNotificationId);
                                 PlayniteApi.Dialogs.ShowMessage(
                                     $"La mise à jour {result.TagName} a été installée avec succès.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.",
-                                    "ApexSenseBridge - Mise à jour");
+                                    "Beitong Sense Bridge - Mise à jour");
                                 break;
                             case UpdateInstallOutcome.InstalledRestartRequired:
                                 PlayniteApi.Notifications.Remove(UpdateNotificationId);
-                                PlayniteApi.Dialogs.ShowMessage(outcome.Message, "ApexSenseBridge - Mise à jour");
+                                PlayniteApi.Dialogs.ShowMessage(outcome.Message, "Beitong Sense Bridge - Mise à jour");
                                 break;
                             default:
                                 if (!string.IsNullOrWhiteSpace(outcome.Message))
                                 {
-                                    PlayniteApi.Dialogs.ShowErrorMessage(outcome.Message, "ApexSenseBridge");
+                                    PlayniteApi.Dialogs.ShowErrorMessage(outcome.Message, "Beitong Sense Bridge");
                                 }
                                 break;
                         }
@@ -123,10 +123,10 @@ namespace ApexSenseBridge
                     catch (Exception ex)
                     {
                         logger.Error(ex, "Failed to download and install update via notification.");
-                        PlayniteApi.Dialogs.ShowErrorMessage($"Erreur lors de la mise à jour : {ex.Message}", "ApexSenseBridge");
+                        PlayniteApi.Dialogs.ShowErrorMessage($"Erreur lors de la mise à jour : {ex.Message}", "Beitong Sense Bridge");
                     }
                 },
-                new GlobalProgressOptions("Mise à jour ApexSenseBridge", false) { IsIndeterminate = false });
+                new GlobalProgressOptions("Mise à jour Beitong Sense Bridge", false) { IsIndeterminate = false });
         }
 
         public override void OnGameStarting(OnGameStartingEventArgs args)
@@ -142,7 +142,7 @@ namespace ApexSenseBridge
 
             if (automatic)
             {
-                logger.Info($"ApexSenseBridge automatically selected {profile.ProfileType} for " +
+                logger.Info($"BeitongSenseBridge automatically selected {profile.ProfileType} for " +
                             $"{args.Game.Name} from {detectionReason}.");
             }
 
@@ -150,7 +150,7 @@ namespace ApexSenseBridge
             {
                 if (activeSession != null)
                 {
-                    CancelStartup(args, "Une autre session ApexSenseBridge est déjà active.");
+                    CancelStartup(args, "Une autre session BeitongSenseBridge est déjà active.");
                     return;
                 }
 
@@ -158,7 +158,7 @@ namespace ApexSenseBridge
                 if (string.IsNullOrWhiteSpace(bridgeExecutable))
                 {
                     CancelStartup(args,
-                        "ApexSenseBridge.exe est introuvable. Sélectionnez l'exécutable dans les réglages de l'extension Playnite.");
+                        "BeitongSenseBridge.exe est introuvable. Sélectionnez l'exécutable dans les réglages de l'extension Playnite.");
                     return;
                 }
 
@@ -179,7 +179,7 @@ namespace ApexSenseBridge
 
                 activeSession = session;
                 activeGameId = args.Game.Id;
-                logger.Info($"ApexSenseBridge ready for {args.Game.Name} ({args.Game.Id}).");
+                logger.Info($"BeitongSenseBridge ready for {args.Game.Name} ({args.Game.Id}).");
             }
         }
 
@@ -221,24 +221,24 @@ namespace ApexSenseBridge
             }
 
             yield return CreateMenuItem(
-                "ApexSenseBridge|Activation",
+                "Beitong Sense Bridge|Activation",
                 Mark(activation == BridgeActivationMode.Automatic) + automaticActivationLabel,
                 action => SetActivations(action.Games, BridgeActivationMode.Automatic));
             yield return CreateMenuItem(
-                "ApexSenseBridge|Activation",
+                "Beitong Sense Bridge|Activation",
                 Mark(activation == BridgeActivationMode.Enabled) + "Activé",
                 action => SetActivations(action.Games, BridgeActivationMode.Enabled));
             yield return CreateMenuItem(
-                "ApexSenseBridge|Activation",
+                "Beitong Sense Bridge|Activation",
                 Mark(activation == BridgeActivationMode.Disabled) + "Désactivé",
                 action => SetActivations(action.Games, BridgeActivationMode.Disabled));
 
             yield return CreateMenuItem(
-                "ApexSenseBridge|Remapping tactile",
+                "Beitong Sense Bridge|Remapping tactile",
                 Mark(remapping == TouchpadRemappingMode.Automatic) + automaticRemappingLabel,
                 action => SetRemappings(action.Games, TouchpadRemappingMode.Automatic));
             yield return CreateMenuItem(
-                "ApexSenseBridge|Remapping tactile",
+                "Beitong Sense Bridge|Remapping tactile",
                 Mark(remapping == TouchpadRemappingMode.None) + "Aucun",
                 action => SetRemappings(action.Games, TouchpadRemappingMode.None));
             foreach (var choice in new[]
@@ -253,21 +253,21 @@ namespace ApexSenseBridge
             {
                 var selectedChoice = choice;
                 yield return CreateMenuItem(
-                    "ApexSenseBridge|Remapping tactile",
+                    "Beitong Sense Bridge|Remapping tactile",
                     Mark(remapping == selectedChoice) +
                         GameBridgeProfile.GetRemappingDisplayName(selectedChoice),
                     action => SetRemappings(action.Games, selectedChoice));
             }
 
             yield return CreateMenuItem(
-                "ApexSenseBridge|Profil APEX",
+                "Beitong Sense Bridge|Profil APEX",
                 Mark(apexProfile == 0) + "Conserver le profil actuel",
                 action => SetApexProfiles(action.Games, 0));
             for (var slot = 1; slot <= 4; slot++)
             {
                 var selectedSlot = slot;
                 yield return CreateMenuItem(
-                    "ApexSenseBridge|Profil APEX",
+                    "Beitong Sense Bridge|Profil APEX",
                     Mark(apexProfile == selectedSlot) + "Profil " + selectedSlot,
                     action => SetApexProfiles(action.Games, selectedSlot));
             }
@@ -287,25 +287,25 @@ namespace ApexSenseBridge
 
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = (isStandard ? "✓ " : "   ") + "DualSense standard",
                     Action = action => SetProfiles(action.Games, BridgeProfileType.StandardDualSense)
                 };
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = (isSpiderMan2 ? "✓ " : "   ") + "Spider-Man 2",
                     Action = action => SetProfiles(action.Games, BridgeProfileType.SpiderMan2)
                 };
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = (isDisabled ? "✓ " : "   ") + "Désactiver pour ce jeu",
                     Action = action => DisableProfiles(action.Games)
                 };
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = (isAutomatic ? "✓ " : "   ") + "Utiliser la détection automatique",
                     Action = action => RestoreAutomaticProfiles(action.Games)
                 };
@@ -314,25 +314,25 @@ namespace ApexSenseBridge
             {
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = "Activer le profil DualSense standard",
                     Action = action => SetProfiles(action.Games, BridgeProfileType.StandardDualSense)
                 };
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = "Activer le profil Spider-Man 2",
                     Action = action => SetProfiles(action.Games, BridgeProfileType.SpiderMan2)
                 };
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = "Désactiver pour la sélection",
                     Action = action => DisableProfiles(action.Games)
                 };
                 yield return new GameMenuItem
                 {
-                    MenuSection = "ApexSenseBridge",
+                    MenuSection = "Beitong Sense Bridge",
                     Description = "Utiliser la détection automatique",
                     Action = action => RestoreAutomaticProfiles(action.Games)
                 };
@@ -447,7 +447,7 @@ namespace ApexSenseBridge
                 settings.Settings.SetActivation(game, activationMode);
             }
             settings.SaveNow();
-            logger.Info($"ApexSenseBridge activation set to {activationMode} for {list.Count} game(s).");
+            logger.Info($"BeitongSenseBridge activation set to {activationMode} for {list.Count} game(s).");
         }
 
         private void SetRemappings(
@@ -459,7 +459,7 @@ namespace ApexSenseBridge
                 settings.Settings.SetRemapping(game, remappingMode);
             }
             settings.SaveNow();
-            logger.Info($"ApexSenseBridge remapping set to {remappingMode} for {list.Count} game(s).");
+            logger.Info($"BeitongSenseBridge remapping set to {remappingMode} for {list.Count} game(s).");
         }
 
         private void SetApexProfiles(IEnumerable<Game> games, int slot)
@@ -470,7 +470,7 @@ namespace ApexSenseBridge
                 settings.Settings.SetApexProfile(game, slot);
             }
             settings.SaveNow();
-            logger.Info($"ApexSenseBridge onboard profile set to {slot} for {list.Count} game(s).");
+            logger.Info($"BeitongSenseBridge onboard profile set to {slot} for {list.Count} game(s).");
         }
 
         private void SetProfiles(IEnumerable<Game> games, BridgeProfileType profileType)
@@ -486,7 +486,7 @@ namespace ApexSenseBridge
                 var displayName = GameBridgeProfile.GetProfileDisplayName(profileType);
                 PlayniteApi.Dialogs.ShowMessage(
                     $"Profil « {displayName} » activé pour {list.Count} jeu(x).",
-                    "ApexSenseBridge");
+                    "Beitong Sense Bridge");
             }
         }
 
@@ -501,8 +501,8 @@ namespace ApexSenseBridge
             if (list.Count > 0)
             {
                 PlayniteApi.Dialogs.ShowMessage(
-                    $"ApexSenseBridge désactivé pour {list.Count} jeu(x).",
-                    "ApexSenseBridge");
+                    $"BeitongSenseBridge désactivé pour {list.Count} jeu(x).",
+                    "Beitong Sense Bridge");
             }
         }
 
@@ -518,7 +518,7 @@ namespace ApexSenseBridge
             {
                 PlayniteApi.Dialogs.ShowMessage(
                     $"Détection automatique restaurée pour {list.Count} jeu(x).",
-                    "ApexSenseBridge");
+                    "Beitong Sense Bridge");
             }
         }
 
@@ -536,10 +536,10 @@ namespace ApexSenseBridge
                 activeGameId = Guid.Empty;
             }
 
-            logger.Info($"Stopping ApexSenseBridge session: {reason}.");
+            logger.Info($"Stopping BeitongSenseBridge session: {reason}.");
             if (!session.StopAndEnsureExit(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(5)))
             {
-                logger.Error("ApexSenseBridge did not stop within 15 seconds after the stop signal.");
+                logger.Error("BeitongSenseBridge did not stop within 15 seconds after the stop signal.");
             }
             session.Dispose();
         }
@@ -547,8 +547,8 @@ namespace ApexSenseBridge
         private void CancelStartup(OnGameStartingEventArgs args, string message)
         {
             args.CancelStartup = true;
-            logger.Error($"Game startup cancelled by ApexSenseBridge: {message}");
-            PlayniteApi.Dialogs.ShowErrorMessage(message, "ApexSenseBridge");
+            logger.Error($"Game startup cancelled by BeitongSenseBridge: {message}");
+            PlayniteApi.Dialogs.ShowErrorMessage(message, "Beitong Sense Bridge");
         }
 
     }

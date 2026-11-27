@@ -6,14 +6,14 @@ param(
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$installerScript = Join-Path $projectRoot "installer\ApexSenseBridge.iss"
+$installerScript = Join-Path $projectRoot "installer\BeitongSenseBridge.iss"
 $signPathRoot = Join-Path $projectRoot "build-signpath"
 $cacheDirectory = Join-Path $signPathRoot "signed-uninstaller-cache"
 $stagingDirectory = Join-Path $signPathRoot "unsigned-uninstaller"
 $cacheNameFile = Join-Path $signPathRoot "uninstaller-cache-name.txt"
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge SignPath uninstaller: $Message"
+    throw "BeitongSenseBridge SignPath uninstaller: $Message"
 }
 
 if ([string]::IsNullOrWhiteSpace($IsccPath)) {
@@ -56,7 +56,7 @@ if ($signature.SignerCertificate) {
 }
 
 Copy-Item -LiteralPath $candidates[0].FullName `
-    -Destination (Join-Path $stagingDirectory "ApexSenseBridge-Uninstaller.exe") -Force
+    -Destination (Join-Path $stagingDirectory "BeitongSenseBridge-Uninstaller.exe") -Force
 [System.IO.File]::WriteAllText(
     $cacheNameFile,
     $candidates[0].Name,

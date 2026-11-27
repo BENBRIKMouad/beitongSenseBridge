@@ -332,7 +332,7 @@ namespace ApexSenseBridgeTray.Services
                 var result = new LatencyTestResult { IsBridge = true };
                 string telemetryPath = Path.Combine(
                     Path.GetTempPath(),
-                    "ApexSenseBridge-latency-" + Guid.NewGuid().ToString("N") + ".json");
+                    "BeitongSenseBridge-latency-" + Guid.NewGuid().ToString("N") + ".json");
                 BridgeSession session = null;
 
                 try
@@ -341,7 +341,7 @@ namespace ApexSenseBridgeTray.Services
                     var engine = InstallLocator.ResolveEngine();
                     if (string.IsNullOrWhiteSpace(engine) || !File.Exists(engine))
                     {
-                        result.Error = "ApexSenseBridge.exe was not found.";
+                        result.Error = "BeitongSenseBridge.exe was not found.";
                         return result;
                     }
 
@@ -603,7 +603,7 @@ namespace ApexSenseBridgeTray.Services
                         lock (outputLock)
                         {
                             LastCliError = lastStderr ?? lastStdout ??
-                                (exited ? null : "ApexSenseBridge did not respond in time and was stopped.");
+                                (exited ? null : "BeitongSenseBridge did not respond in time and was stopped.");
                         }
                     }
                     return succeeded;
@@ -634,7 +634,7 @@ namespace ApexSenseBridgeTray.Services
             var engine = InstallLocator.ResolveEngine();
             if (string.IsNullOrWhiteSpace(engine) || !File.Exists(engine))
             {
-                result.Error = "ApexSenseBridge.exe was not found.";
+                result.Error = "BeitongSenseBridge.exe was not found.";
                 return result;
             }
 
@@ -701,7 +701,7 @@ namespace ApexSenseBridgeTray.Services
             var engine = InstallLocator.ResolveEngine();
             if (string.IsNullOrWhiteSpace(engine) || !File.Exists(engine))
             {
-                if (onSample != null) onSample(new GyroMotionState { Error = "ApexSenseBridge.exe was not found." });
+                if (onSample != null) onSample(new GyroMotionState { Error = "BeitongSenseBridge.exe was not found." });
                 return;
             }
 

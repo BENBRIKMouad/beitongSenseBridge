@@ -60,11 +60,11 @@ std::wstring windowsError(DWORD code) {
 bool runEngineHidden(const std::wstring& arguments,
                      std::wstring& output,
                      DWORD& exitCode) {
-    const auto engine = moduleDirectory() / L"ApexSenseBridge.exe";
+    const auto engine = moduleDirectory() / L"BeitongSenseBridge.exe";
     if (!std::filesystem::exists(engine)) {
         output = isFrenchLocale()
-            ? L"ApexSenseBridge.exe est introuvable dans le dossier d'installation."
-            : L"ApexSenseBridge.exe was not found in the installation directory.";
+            ? L"BeitongSenseBridge.exe est introuvable dans le dossier d'installation."
+            : L"BeitongSenseBridge.exe was not found in the installation directory.";
         return false;
     }
 
@@ -177,8 +177,8 @@ void createControls(HWND window) {
         GetModuleHandleW(nullptr), nullptr);
     useDefaultGuiFont(edit);
 
-    std::wstring status = L"ApexSenseBridge " + readMachineString(L"Version") +
-                          (isFrenchLocale() ? L"\r\nMoteur : " : L"\r\nEngine: ") + (moduleDirectory() / L"ApexSenseBridge.exe").wstring() +
+    std::wstring status = L"Beitong Sense Bridge " + readMachineString(L"Version") +
+                          (isFrenchLocale() ? L"\r\nMoteur : " : L"\r\nEngine: ") + (moduleDirectory() / L"BeitongSenseBridge.exe").wstring() +
                           L"\r\nusbip-win2 : " + readMachineString(L"UsbipVersion") +
                           L"\r\nHidHide : " + readMachineString(L"HidHideVersion") +
                           (isFrenchLocale()
@@ -202,7 +202,7 @@ void openLogs(HWND window) {
         L"LOCALAPPDATA", localAppData.data(), static_cast<DWORD>(localAppData.size()));
     if (length == 0 || length >= localAppData.size()) {
         MessageBoxW(window, isFrenchLocale() ? L"LOCALAPPDATA est indisponible." : L"LOCALAPPDATA is unavailable.",
-                    L"ApexSenseBridge", MB_ICONERROR);
+                    L"Beitong Sense Bridge", MB_ICONERROR);
         return;
     }
     const auto logs = std::filesystem::path(localAppData.data()) / L"BeitongSenseBridge" / L"Logs";
@@ -212,7 +212,7 @@ void openLogs(HWND window) {
             window, L"open", logs.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32) {
         MessageBoxW(window, isFrenchLocale() ? L"Le dossier des journaux ne peut pas être ouvert."
                                             : L"The logs directory could not be opened.",
-                    L"ApexSenseBridge", MB_ICONERROR);
+                    L"Beitong Sense Bridge", MB_ICONERROR);
     }
 }
 
@@ -220,11 +220,11 @@ void startUninstall(HWND window) {
     const int confirmation = MessageBoxW(
         window,
         isFrenchLocale()
-            ? L"Désinstaller ApexSenseBridge ? Les pilotes et les données utilisateur "
+            ? L"Désinstaller Beitong Sense Bridge ? Les pilotes et les données utilisateur "
               L"seront conservés par défaut. Le désinstalleur proposera séparément les options sûres."
-            : L"Uninstall ApexSenseBridge? Drivers and user data are kept by default. "
+            : L"Uninstall Beitong Sense Bridge? Drivers and user data are kept by default. "
               L"The uninstaller will offer safe options separately.",
-        isFrenchLocale() ? L"Désinstaller ApexSenseBridge" : L"Uninstall ApexSenseBridge",
+        isFrenchLocale() ? L"Désinstaller Beitong Sense Bridge" : L"Uninstall Beitong Sense Bridge",
         MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2);
     if (confirmation != IDYES) return;
     const auto uninstaller = readMachineString(L"UninstallExecutable");
@@ -233,7 +233,7 @@ void startUninstall(HWND window) {
             moduleDirectory().c_str(), SW_SHOWNORMAL)) <= 32) {
         MessageBoxW(window, isFrenchLocale() ? L"Le programme de désinstallation est introuvable ou n'a pas été autorisé."
                                             : L"The uninstaller was not found or was not granted permission.",
-                    L"ApexSenseBridge", MB_ICONERROR);
+                    L"Beitong Sense Bridge", MB_ICONERROR);
     }
 }
 
@@ -306,7 +306,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
 
     HWND window = CreateWindowExW(
         0, kWindowClass,
-        isFrenchLocale() ? L"ApexSenseBridge — Contrôle et diagnostic" : L"ApexSenseBridge — Control & Diagnostics",
+        isFrenchLocale() ? L"Beitong Sense Bridge — Contrôle et diagnostic" : L"Beitong Sense Bridge — Control & Diagnostics",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 715, 470,
         nullptr, nullptr, instance, nullptr);
     if (!window) return 2;

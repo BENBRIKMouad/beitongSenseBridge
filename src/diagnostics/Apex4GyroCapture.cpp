@@ -175,7 +175,7 @@ std::string formatApex4GyroCaptureJson(
     std::ostringstream output;
     output << "{\n"
            << "  \"schema\": 1,\n"
-           << "  \"tool\": \"ApexSenseBridge apex4-gyro-capture\",\n"
+           << "  \"tool\": \"BeitongSenseBridge apex4-gyro-capture\",\n"
            << "  \"privacy\": \"Raw controller HID input only; no keyboard, mouse, process, path, or personal data.\",\n"
            << "  \"model\": \"" << jsonEscape(metadata.model) << "\",\n"
            << "  \"connection\": \"" << jsonEscape(metadata.connection) << "\",\n"

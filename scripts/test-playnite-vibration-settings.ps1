@@ -1,5 +1,5 @@
 param(
-    [string]$PluginAssembly = (Join-Path (Split-Path -Parent $PSScriptRoot) "playnite\ApexSenseBridge\bin\Release\ApexSenseBridge.dll"),
+    [string]$PluginAssembly = (Join-Path (Split-Path -Parent $PSScriptRoot) "playnite\ApexSenseBridge\bin\Release\BeitongSenseBridge.dll"),
     [string]$SdkAssembly = "G:\Program Files\Playnite\Playnite.SDK.dll"
 )
 

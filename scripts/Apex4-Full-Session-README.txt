@@ -1,4 +1,4 @@
-ApexSenseBridge - test de session complete APEX 4
+Beitong Sense Bridge - test de session complete APEX 4
 =================================================
 
 Ce petit paquet ne contient pas l'installation complete. Il exige toutefois
@@ -36,5 +36,5 @@ l'erreur dans un ZIP et garde la fenetre ouverte. Si le Bureau n'est pas
 accessible, le ZIP est place directement dans le dossier du testeur.
 
 Si le script annonce que les pilotes sont absents, utiliser une seule fois
-Install-Drivers.cmd du paquet ApexSenseBridge-Portable, redemarrer Windows,
+Install-Drivers.cmd du paquet BeitongSenseBridge-Portable, redemarrer Windows,
 puis revenir a ce petit paquet.

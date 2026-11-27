@@ -10,8 +10,8 @@ namespace ApexSenseBridge.Security
 {
     public static class ReleaseSecurity
     {
-        private const string ExpectedAssetName = "ApexSenseBridge-Setup.exe";
-        private const string ExpectedProductName = "ApexSenseBridge";
+        private const string ExpectedAssetName = "BeitongSenseBridge-Setup.exe";
+        private const string ExpectedProductName = "BeitongSenseBridge";
 
         // "<owner>/<repo>" whose GitHub release downloads are trusted. Empty
         // (the default, see NetworkFeatures) means no download is trusted.
@@ -92,7 +92,7 @@ namespace ApexSenseBridge.Security
             var versionInfo = FileVersionInfo.GetVersionInfo(installerPath);
             if (!IsExpectedProductName(versionInfo.ProductName))
             {
-                error = "The downloaded executable is not an ApexSenseBridge setup.";
+                error = "The downloaded executable is not an BeitongSenseBridge setup.";
                 return false;
             }
 
@@ -129,7 +129,7 @@ namespace ApexSenseBridge.Security
                         : IsSamePublisher(installerCertificate.Subject, currentSubject);
                     if (!accepted)
                     {
-                        error = "The setup signer differs from the installed ApexSenseBridge publisher.";
+                        error = "The setup signer differs from the installed BeitongSenseBridge publisher.";
                         return false;
                     }
                 }

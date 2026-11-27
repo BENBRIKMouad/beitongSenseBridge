@@ -28,7 +28,7 @@ internal static class TrayLearningTests
         }
         var testRoot = Path.Combine(
             Path.GetTempPath(),
-            "ApexSenseBridge-LearningTests-" + Guid.NewGuid().ToString("N"));
+            "BeitongSenseBridge-LearningTests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(testRoot);
 
         try
@@ -139,10 +139,10 @@ internal static class TrayLearningTests
     private static void TestReleaseAssetPolicy()
     {
         const string officialUrl =
-            "https://github.com/Example/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe";
+            "https://github.com/Example/BeitongSenseBridge/releases/download/v0.6.3/BeitongSenseBridge-Setup.exe";
         string configured = ReleaseSecurity.ReleaseRepository;
         ReleaseSecurity.ReleaseRepository = "";
-        Assert(!ReleaseSecurity.IsExpectedSetupAsset("ApexSenseBridge-Setup.exe", officialUrl),
+        Assert(!ReleaseSecurity.IsExpectedSetupAsset("BeitongSenseBridge-Setup.exe", officialUrl),
             "with no release repository configured, no setup download may be trusted");
         Assert(string.IsNullOrEmpty(configured),
             "this fork must not trust any release repository until it publishes its own releases");
@@ -150,22 +150,22 @@ internal static class TrayLearningTests
         try
         {
         Assert(ReleaseSecurity.IsExpectedSetupAsset(
-            "ApexSenseBridge-Setup.exe", officialUrl),
+            "BeitongSenseBridge-Setup.exe", officialUrl),
             "the exact official setup asset should be accepted");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
-            "ApexSenseBridgeTray.exe", officialUrl),
+            "BeitongSenseBridgeTray.exe", officialUrl),
             "a different release executable must be rejected");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
-            "ApexSenseBridge-Setup.exe",
-            "https://github.com/SomeoneElse/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
+            "BeitongSenseBridge-Setup.exe",
+            "https://github.com/SomeoneElse/BeitongSenseBridge/releases/download/v0.6.3/BeitongSenseBridge-Setup.exe"),
             "a setup asset from another repository must be rejected");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
-            "ApexSenseBridge-Setup.exe",
-            "http://github.com/Example/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
+            "BeitongSenseBridge-Setup.exe",
+            "http://github.com/Example/BeitongSenseBridge/releases/download/v0.6.3/BeitongSenseBridge-Setup.exe"),
             "an insecure download URL must be rejected");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
-            "ApexSenseBridge-Setup.exe",
-            "https://github.com.evil.example/Example/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
+            "BeitongSenseBridge-Setup.exe",
+            "https://github.com.evil.example/Example/BeitongSenseBridge/releases/download/v0.6.3/BeitongSenseBridge-Setup.exe"),
             "a lookalike GitHub host must be rejected");
         }
         finally
@@ -192,7 +192,7 @@ internal static class TrayLearningTests
                !UpdateLaunchPolicy.IsSameOrNewer("garbage", "1.2.0"),
             "version ordering for the update marker is wrong");
 
-        const string url = "https://github.com/Example/BeitongSenseBridge/releases/download/v1.2.0/ApexSenseBridge-Update.zip";
+        const string url = "https://github.com/Example/BeitongSenseBridge/releases/download/v1.2.0/BeitongSenseBridge-Update.zip";
         Assert(UpdateLaunchPolicy.ShouldTryPackage(url, "1.2.0", null, true, true),
             "a usable package with the updater and engine present must be tried");
         Assert(!UpdateLaunchPolicy.ShouldTryPackage(null, "1.2.0", null, true, true) &&
@@ -210,17 +210,17 @@ internal static class TrayLearningTests
             "a failure on one version must not block the next release");
 
         Assert(UpdateLaunchPolicy.BuildUpdaterArguments(
-                   @"C:\Temp\ApexSenseBridge-Update-abc.zip", @"C:\Program Files\ApexSenseBridge", "v1.2.0", 4321) ==
-               "--package \"C:\\Temp\\ApexSenseBridge-Update-abc.zip\" --install-dir \"C:\\Program Files\\ApexSenseBridge\" " +
+                   @"C:\Temp\BeitongSenseBridge-Update-abc.zip", @"C:\Program Files\BeitongSenseBridge", "v1.2.0", 4321) ==
+               "--package \"C:\\Temp\\BeitongSenseBridge-Update-abc.zip\" --install-dir \"C:\\Program Files\\BeitongSenseBridge\" " +
                "--expected-version 1.2.0 --wait-pid 4321 --relaunch-tray",
             "the updater command line does not match the shared contract");
         var trailing = UpdateLaunchPolicy.BuildUpdaterArguments(
-            @"C:\Temp\u.zip", @"C:\Program Files\ApexSenseBridge\", "1.2.0", 7);
-        Assert(trailing != null && trailing.Contains("--install-dir \"C:\\Program Files\\ApexSenseBridge\" "),
+            @"C:\Temp\u.zip", @"C:\Program Files\BeitongSenseBridge\", "1.2.0", 7);
+        Assert(trailing != null && trailing.Contains("--install-dir \"C:\\Program Files\\BeitongSenseBridge\" "),
             "a trailing backslash would escape the closing quote of the install directory");
-        Assert(!UpdateLaunchPolicy.BuildUpdaterArguments(@"C:\Temp\u.zip", @"C:\Program Files\ApexSenseBridge", "1.2.0", 7)
+        Assert(!UpdateLaunchPolicy.BuildUpdaterArguments(@"C:\Temp\u.zip", @"C:\Program Files\BeitongSenseBridge", "1.2.0", 7)
                    .Contains("--force") &&
-               !UpdateLaunchPolicy.BuildUpdaterArguments(@"C:\Temp\u.zip", @"C:\Program Files\ApexSenseBridge", "1.2.0", 7)
+               !UpdateLaunchPolicy.BuildUpdaterArguments(@"C:\Temp\u.zip", @"C:\Program Files\BeitongSenseBridge", "1.2.0", 7)
                    .Contains("--silent"),
             "the Tray must never force the updater past an active session");
         Assert(UpdateLaunchPolicy.BuildUpdaterArguments(@"C:\Temp\u"".zip", @"C:\App", "1.2.0", 7) == null &&
@@ -314,7 +314,7 @@ internal static class TrayLearningTests
             }
             foreach (var key in new[] { "Loc_UpdateDownloadingPackage", "Loc_UpdateDownloadingSetup", "Loc_UpdateRestarting", "Loc_UpdateAttemptFailedBody" })
                 Assert(((string)entries[key]).Contains("{0}"), language + " dropped the version placeholder of " + key + ".");
-            Assert(((string)entries["Loc_UpdateRestarting"]).Contains("ApexSenseBridge"),
+            Assert(((string)entries["Loc_UpdateRestarting"]).Contains("Beitong Sense Bridge"),
                 language + " translated the product name in the restart text.");
         }
     }
@@ -451,7 +451,7 @@ internal static class TrayLearningTests
     private static void TestColocatedEngineTakesPriority()
     {
         var colocatedEngine = Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory, "ApexSenseBridge.exe");
+            AppDomain.CurrentDomain.BaseDirectory, "BeitongSenseBridge.exe");
         var existed = File.Exists(colocatedEngine);
         byte[] original = null;
         if (existed) original = File.ReadAllBytes(colocatedEngine);
@@ -1550,7 +1550,7 @@ internal static class TrayLearningTests
 
         int count;
         Assert(ControllerDetectionService.TryParseSeveralControllers(
-            "APEX identity check failed: Several APEX controllers are connected (2 vendor interfaces). ApexSenseBridge drives one controller at a time.", out count) && count == 2,
+            "APEX identity check failed: Several APEX controllers are connected (2 vendor interfaces). BeitongSenseBridge drives one controller at a time.", out count) && count == 2,
             "The engine's several-controllers failure was not recognised.");
         Assert(ControllerDetectionService.TryParseSeveralControllers(
             "Identity check failed: Several APEX controllers are connected (3 vendor interfaces).", out count) && count == 3,
@@ -1882,16 +1882,16 @@ internal static class TrayLearningTests
     private static void TestEngineMainEntry(string testRoot)
     {
         var root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", ".."));
-        var engine = Path.Combine(root, "build-win", "Release", "ApexSenseBridge.exe");
+        var engine = Path.Combine(root, "build-win", "Release", "BeitongSenseBridge.exe");
         if (!File.Exists(engine)) return; // Standalone C# test runs may precede the native build.
         var fixture = Path.Combine(testRoot, "main-entry");
         Directory.CreateDirectory(fixture);
-        File.Copy(engine, Path.Combine(fixture, "ApexSenseBridge.exe"));
-        File.Copy(Assembly.GetExecutingAssembly().Location, Path.Combine(fixture, "ApexSenseBridgeTray.exe"));
+        File.Copy(engine, Path.Combine(fixture, "BeitongSenseBridge.exe"));
+        File.Copy(Assembly.GetExecutingAssembly().Location, Path.Combine(fixture, "BeitongSenseBridgeTray.exe"));
         var eventName = "Local\\ASB.EntryTest." + Guid.NewGuid().ToString("N");
         using (var shown = new EventWaitHandle(false, EventResetMode.ManualReset, eventName))
         {
-            var start = new ProcessStartInfo { FileName = Path.Combine(fixture, "ApexSenseBridge.exe"), UseShellExecute = false, CreateNoWindow = true };
+            var start = new ProcessStartInfo { FileName = Path.Combine(fixture, "BeitongSenseBridge.exe"), UseShellExecute = false, CreateNoWindow = true };
             Environment.SetEnvironmentVariable("ASB_TEST_SHOW_EVENT", eventName);
             using (var process = Process.Start(start))
             {
@@ -3371,7 +3371,7 @@ internal static class TrayLearningTests
             "a missing version field should normalize to an empty string");
         Assert(ReleaseSecurity.NormalizeVersionField(new string(' ', 20)) == string.Empty,
             "an all-padding field such as the blank Inno FileVersion should normalize to empty");
-        Assert(ReleaseSecurity.NormalizeVersionField("ApexSenseBridge" + padding) == "ApexSenseBridge",
+        Assert(ReleaseSecurity.NormalizeVersionField("BeitongSenseBridge" + padding) == "BeitongSenseBridge",
             "trailing spaces added by Inno Setup should be removed");
         Assert(ReleaseSecurity.NormalizeVersionField("\0 \t1.0.2 \0\r\n \0") == "1.0.2",
             "mixed leading and trailing whitespace and NUL padding should be removed");
@@ -3382,15 +3382,15 @@ internal static class TrayLearningTests
 
         string[] acceptedProducts =
         {
-            "ApexSenseBridge",
-            "ApexSenseBridge" + padding,
-            "ApexSenseBridge\0\0",
-            "  apexsensebridge \0 "
+            "BeitongSenseBridge",
+            "BeitongSenseBridge" + padding,
+            "BeitongSenseBridge\0\0",
+            "  beitongsensebridge \0 "
         };
         foreach (string product in acceptedProducts)
         {
             Assert(ReleaseSecurity.IsExpectedProductName(product),
-                "a padded ApexSenseBridge product name should be accepted: [" + product + "]");
+                "a padded BeitongSenseBridge product name should be accepted: [" + product + "]");
         }
 
         string[] rejectedProducts =
@@ -3398,10 +3398,10 @@ internal static class TrayLearningTests
             null,
             string.Empty,
             padding,
-            "ApexSenseBridgeTray",
-            "ApexSenseBridge Setup" + padding,
+            "BeitongSenseBridgeTray",
+            "BeitongSenseBridge Setup" + padding,
             "Apex SenseBridge",
-            "ApexSenseBridge\0Tray",
+            "BeitongSenseBridge\0Tray",
             "USBip" + padding
         };
         foreach (string product in rejectedProducts)
@@ -3437,7 +3437,7 @@ internal static class TrayLearningTests
         Assert(!ReleaseSecurity.MatchesReleaseVersion("1.0.2", padding),
             "a blank release tag must be rejected");
 
-        const string subject = "CN=ApexSenseBridge contributors, O=ApexSenseBridge";
+        const string subject = "CN=BeitongSenseBridge contributors, O=BeitongSenseBridge";
         Assert(ReleaseSecurity.IsSamePublisher(subject, subject.ToLowerInvariant()),
             "the same signer subject should match regardless of case");
         Assert(!ReleaseSecurity.IsSamePublisher(subject, "CN=Someone Else, O=Someone Else"),
@@ -3469,8 +3469,8 @@ internal static class TrayLearningTests
             "a genuine Inno Setup binary pads its product version with trailing spaces");
 
         string paddedSetup = CompileVersionedExecutable(
-            root, "padded-setup.exe", "ApexSenseBridge" + padding, "1.0.2" + padding);
-        Assert(FileVersionInfo.GetVersionInfo(paddedSetup).ProductName.Length > "ApexSenseBridge".Length,
+            root, "padded-setup.exe", "BeitongSenseBridge" + padding, "1.0.2" + padding);
+        Assert(FileVersionInfo.GetVersionInfo(paddedSetup).ProductName.Length > "BeitongSenseBridge".Length,
             "the padded test executable should really carry a padded product name");
         string error;
         Assert(!ReleaseSecurity.VerifyInstaller(paddedSetup, "v1.0.2", paddedSetup, out error),
@@ -3488,11 +3488,11 @@ internal static class TrayLearningTests
         string otherProduct = CompileVersionedExecutable(
             root, "other-product.exe", "SomethingElse" + padding, "1.0.2" + padding);
         Assert(!ReleaseSecurity.VerifyInstaller(otherProduct, "v1.0.2", otherProduct, out error) &&
-               error != null && error.IndexOf("not an ApexSenseBridge setup", StringComparison.Ordinal) >= 0,
+               error != null && error.IndexOf("not an BeitongSenseBridge setup", StringComparison.Ordinal) >= 0,
             "a padded setup for another product must still be rejected by product name");
 
         string otherVersion = CompileVersionedExecutable(
-            root, "other-version.exe", "ApexSenseBridge" + padding, "9.9.9" + padding);
+            root, "other-version.exe", "BeitongSenseBridge" + padding, "9.9.9" + padding);
         Assert(!ReleaseSecurity.VerifyInstaller(otherVersion, "v1.0.2", otherVersion, out error) &&
                error != null && error.IndexOf("does not match", StringComparison.Ordinal) >= 0,
             "a padded setup with a different version must still be rejected by version");

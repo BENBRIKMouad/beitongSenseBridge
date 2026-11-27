@@ -50,10 +50,10 @@ if (-not $msbuild) {
     }
 }
 
-Write-Host "Building ApexSenseBridgeTray application..."
+Write-Host "Building BeitongSenseBridgeTray application..."
 & $msbuild $project /t:Rebuild /p:Configuration=Release
 if ($LASTEXITCODE -ne 0) {
-    Fail "ApexSenseBridgeTray compilation failed."
+    Fail "BeitongSenseBridgeTray compilation failed."
 }
 
 Write-Host "Running executable-learning regression tests..."
@@ -66,16 +66,16 @@ if ($LASTEXITCODE -ne 0) {
     Fail "Executable-learning regression tests failed."
 }
 
-$trayExe = Join-Path $outputDir "ApexSenseBridgeTray.exe"
+$trayExe = Join-Path $outputDir "BeitongSenseBridgeTray.exe"
 if (-not (Test-Path $trayExe)) {
-    Fail "ApexSenseBridgeTray.exe was not created."
+    Fail "BeitongSenseBridgeTray.exe was not created."
 }
 
 if (Test-Path -LiteralPath $legacyOutputDir) {
     Remove-Item -LiteralPath $legacyOutputDir -Recurse -Force
 }
 
-$running = Get-Process -Name "ApexSenseBridgeTray" -ErrorAction SilentlyContinue
+$running = Get-Process -Name "BeitongSenseBridgeTray" -ErrorAction SilentlyContinue
 if ($running) {
     $running | Stop-Process -Force -ErrorAction SilentlyContinue
     $running | Wait-Process -Timeout 3 -ErrorAction SilentlyContinue
@@ -83,5 +83,5 @@ if ($running) {
 Start-Sleep -Milliseconds 300
 
 Write-Host ""
-Write-Host "ApexSenseBridgeTray built successfully:" -ForegroundColor Green
-Write-Host "  Runtime: $(Join-Path $buildWinRelease 'ApexSenseBridgeTray.exe')"
+Write-Host "BeitongSenseBridgeTray built successfully:" -ForegroundColor Green
+Write-Host "  Runtime: $(Join-Path $buildWinRelease 'BeitongSenseBridgeTray.exe')"

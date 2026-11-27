@@ -10,7 +10,7 @@ $releaseDirectory = Join-Path $projectRoot "build-win\Release"
 $playniteDirectory = Join-Path $projectRoot "playnite\ApexSenseBridge\bin\Release"
 
 function Fail([string]$Message) {
-    throw "ApexSenseBridge SignPath payload: $Message"
+    throw "BeitongSenseBridge SignPath payload: $Message"
 }
 
 $projectFull = [System.IO.Path]::GetFullPath($projectRoot).TrimEnd('\')
@@ -24,13 +24,13 @@ if (Test-Path -LiteralPath $stagingFull) {
 New-Item -ItemType Directory -Path $stagingFull -Force | Out-Null
 
 $payloads = @(
-    @{ Source = Join-Path $releaseDirectory "ApexSenseBridge.exe"; Name = "ApexSenseBridge.exe" },
-    @{ Source = Join-Path $releaseDirectory "ApexSenseBridgeControl.exe"; Name = "ApexSenseBridgeControl.exe" },
-    @{ Source = Join-Path $releaseDirectory "ApexSenseBridgeTray.exe"; Name = "ApexSenseBridgeTray.exe" },
-    @{ Source = Join-Path $releaseDirectory "ApexSenseBridgeUpdater.exe"; Name = "ApexSenseBridgeUpdater.exe" },
+    @{ Source = Join-Path $releaseDirectory "BeitongSenseBridge.exe"; Name = "BeitongSenseBridge.exe" },
+    @{ Source = Join-Path $releaseDirectory "BeitongSenseBridgeControl.exe"; Name = "BeitongSenseBridgeControl.exe" },
+    @{ Source = Join-Path $releaseDirectory "BeitongSenseBridgeTray.exe"; Name = "BeitongSenseBridgeTray.exe" },
+    @{ Source = Join-Path $releaseDirectory "BeitongSenseBridgeUpdater.exe"; Name = "BeitongSenseBridgeUpdater.exe" },
     @{ Source = Join-Path $releaseDirectory "viiper.exe"; Name = "viiper.exe" },
     @{ Source = Join-Path $releaseDirectory "libVIIPER.dll"; Name = "libVIIPER.dll" },
-    @{ Source = Join-Path $playniteDirectory "ApexSenseBridge.dll"; Name = "ApexSenseBridge.Playnite.dll" }
+    @{ Source = Join-Path $playniteDirectory "BeitongSenseBridge.dll"; Name = "BeitongSenseBridge.Playnite.dll" }
 )
 
 foreach ($payload in $payloads) {

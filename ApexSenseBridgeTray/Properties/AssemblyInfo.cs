@@ -2,11 +2,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-[assembly: AssemblyTitle("ApexSenseBridge Tray")]
-[assembly: AssemblyDescription("Main application: game detection, controller settings and diagnostics for Flydigi APEX 4/5/6")]
+[assembly: AssemblyTitle("Beitong Sense Bridge Tray")]
+[assembly: AssemblyDescription("Main application: game detection, controller settings and diagnostics for Betop KP70 and Flydigi APEX 4/5/6")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("ReynArts")]
-[assembly: AssemblyProduct("ApexSenseBridge")]
+[assembly: AssemblyCompany("Beitong Sense Bridge contributors")]
+[assembly: AssemblyProduct("BeitongSenseBridge")]
 [assembly: AssemblyCopyright("Copyright © 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

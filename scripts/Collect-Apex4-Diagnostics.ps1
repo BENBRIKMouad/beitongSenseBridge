@@ -3,7 +3,7 @@
     Collects read-only Windows, HID, PnP, and XInput diagnostics for a Flydigi APEX 4.
 .DESCRIPTION
     This collector does not install a driver, change a controller setting, or send
-    vendor/output reports. If ApexSenseBridge.exe is available, it only invokes the
+    vendor/output reports. If BeitongSenseBridge.exe is available, it only invokes the
     read-only "diagnose --json" command to obtain HID capabilities.
 
     The resulting ZIP is intended to contain enough information to implement and
@@ -11,7 +11,7 @@
 .PARAMETER OutputDirectory
     Directory in which the diagnostic ZIP is created. Defaults to the Desktop.
 .PARAMETER BridgeExecutable
-    Optional explicit path to ApexSenseBridge.exe. When omitted, common portable,
+    Optional explicit path to BeitongSenseBridge.exe. When omitted, common portable,
     build, registry, and installed locations are checked.
 .PARAMETER InputSampleSeconds
     Number of seconds during which connected XInput devices are sampled. During
@@ -88,9 +88,9 @@ function Resolve-BridgeExecutable([string]$ExplicitPath) {
         $paths.Add($ExplicitPath)
     }
 
-    $paths.Add((Join-Path $PSScriptRoot "ApexSenseBridge.exe"))
-    $paths.Add((Join-Path $PSScriptRoot "..\build-win\Release\ApexSenseBridge.exe"))
-    $paths.Add((Join-Path $PSScriptRoot "..\build-verify\Release\ApexSenseBridge.exe"))
+    $paths.Add((Join-Path $PSScriptRoot "BeitongSenseBridge.exe"))
+    $paths.Add((Join-Path $PSScriptRoot "..\build-win\Release\BeitongSenseBridge.exe"))
+    $paths.Add((Join-Path $PSScriptRoot "..\build-verify\Release\BeitongSenseBridge.exe"))
 
     try {
         $install = Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\BeitongSenseBridge" `
@@ -99,7 +99,7 @@ function Resolve-BridgeExecutable([string]$ExplicitPath) {
             $paths.Add([string]$install.ExecutablePath)
         }
         if (-not [string]::IsNullOrWhiteSpace([string]$install.InstallPath)) {
-            $paths.Add((Join-Path ([string]$install.InstallPath) "ApexSenseBridge.exe"))
+            $paths.Add((Join-Path ([string]$install.InstallPath) "BeitongSenseBridge.exe"))
         }
     }
     catch {
@@ -107,7 +107,7 @@ function Resolve-BridgeExecutable([string]$ExplicitPath) {
     }
 
     if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
-        $paths.Add((Join-Path $env:ProgramFiles "ApexSenseBridge\ApexSenseBridge.exe"))
+        $paths.Add((Join-Path $env:ProgramFiles "BeitongSenseBridge\BeitongSenseBridge.exe"))
     }
 
     foreach ($path in $paths) {
@@ -116,7 +116,7 @@ function Resolve-BridgeExecutable([string]$ExplicitPath) {
         }
         try {
             $resolved = (Resolve-Path -LiteralPath $path -ErrorAction Stop).Path
-            if ([System.IO.Path]::GetFileName($resolved) -ieq "ApexSenseBridge.exe") {
+            if ([System.IO.Path]::GetFileName($resolved) -ieq "BeitongSenseBridge.exe") {
                 return $resolved
             }
         }
@@ -942,20 +942,20 @@ try {
             (Join-Path $workingDirectory "hid-relevant.json") `
             (Join-Path $workingDirectory "hid-relevant.stderr.txt")
         if ($bridgeInfo.diagnostic_exit_code -eq 0) {
-            Add-Step "hid" $true "Relevant HID interfaces collected with ApexSenseBridge.exe."
+            Add-Step "hid" $true "Relevant HID interfaces collected with BeitongSenseBridge.exe."
         }
         else {
-            Add-Warning ("ApexSenseBridge HID diagnostics exited with code " + $bridgeInfo.diagnostic_exit_code + ".")
-            Add-Step "hid" $false "ApexSenseBridge.exe returned a non-zero exit code."
+            Add-Warning ("BeitongSenseBridge HID diagnostics exited with code " + $bridgeInfo.diagnostic_exit_code + ".")
+            Add-Step "hid" $false "BeitongSenseBridge.exe returned a non-zero exit code."
         }
     }
     else {
         Write-Utf8File (Join-Path $workingDirectory "hid-relevant.json") `
             "{`n  `"count`": 0,`n  `"devices`": []`n}`n"
         Write-Utf8File (Join-Path $workingDirectory "hid-relevant.stderr.txt") `
-            "ApexSenseBridge.exe was not found. Place it next to this script and run again for HID report lengths and usage data.`n"
-        Add-Warning "ApexSenseBridge.exe was not found; HID report lengths and usage data may be missing."
-        Add-Step "hid" $false "ApexSenseBridge.exe unavailable."
+            "BeitongSenseBridge.exe was not found. Place it next to this script and run again for HID report lengths and usage data.`n"
+        Add-Warning "BeitongSenseBridge.exe was not found; HID report lengths and usage data may be missing."
+        Add-Step "hid" $false "BeitongSenseBridge.exe unavailable."
     }
     Write-JsonFile (Join-Path $workingDirectory "bridge.json") $bridgeInfo
 
@@ -1111,8 +1111,8 @@ $warningText
     Write-Host ""
     Write-Host "Diagnostic archive created successfully:" -ForegroundColor Green
     Write-Host $archivePath -ForegroundColor Green
-    Write-Host "Send this ZIP to the ApexSenseBridge developer after reviewing README.txt."
-    Write-Host "Envoyez ce ZIP au developpeur d'ApexSenseBridge apres avoir consulte README.txt."
+    Write-Host "Send this ZIP to the BeitongSenseBridge developer after reviewing README.txt."
+    Write-Host "Envoyez ce ZIP au developpeur d'BeitongSenseBridge apres avoir consulte README.txt."
 }
 catch {
     Write-Host ""

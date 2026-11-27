@@ -1542,13 +1542,13 @@ namespace ApexSenseBridgeTray
         private async void OnResumeSessionClick(object sender, RoutedEventArgs e)
         {
             if (sessionManager == null || settings == null) return;
-            if (MessageBox.Show(this, LocalizationManager.Get("Loc_RecoveryConfirm"), "ApexSenseBridge",
+            if (MessageBox.Show(this, LocalizationManager.Get("Loc_RecoveryConfirm"), "Beitong Sense Bridge",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             string error = null;
             BtnResumeSession.IsEnabled = false;
             bool success = await Task.Run(() => sessionManager.ResumeSession(settings, out error));
             if (!success) MessageBox.Show(this, error != null && error.StartsWith("Loc_") ? LocalizationManager.Get(error) : error,
-                "ApexSenseBridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
             UpdateDashboardStatus();
         }
 
@@ -1606,13 +1606,13 @@ namespace ApexSenseBridgeTray
             if (preparedLaunchPending || sessionManager.IsBusy)
             {
                 MessageBox.Show(this, LocalizationManager.Get("Loc_PreparedLaunchBusy"),
-                    "ApexSenseBridge", MessageBoxButton.OK, MessageBoxImage.Information);
+                    "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             bool replaceCurrent = sessionManager.IsSessionActive;
             if (replaceCurrent && MessageBox.Show(this,
                     LocalizationManager.Format("Loc_PreparedLaunchStopCurrent", sessionManager.ActiveGameTitle),
-                    "ApexSenseBridge", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    "Beitong Sense Bridge", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             var picker = new OpenFileDialog
@@ -1658,7 +1658,7 @@ namespace ApexSenseBridgeTray
             if (!started)
             {
                 settings.ForcedProfile = "none";
-                MessageBox.Show(this, error, "ApexSenseBridge",
+                MessageBox.Show(this, error, "Beitong Sense Bridge",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 UpdateManualBridgeTile();
                 return;
@@ -1685,7 +1685,7 @@ namespace ApexSenseBridgeTray
                 settings.ForcedProfile = "none";
                 MessageBox.Show(this,
                     LocalizationManager.Format("Loc_PreparedLaunchError", ex.Message),
-                    "ApexSenseBridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             UpdateManualBridgeTile();
             UpdateDashboardStatus();
@@ -1704,7 +1704,7 @@ namespace ApexSenseBridgeTray
                 if (sessionManager != null && sessionManager.IsSessionActive)
                 {
                     MessageBox.Show(this, LocalizationManager.Get("Loc_PreparedLaunchBusy"),
-                        "ApexSenseBridge", MessageBoxButton.OK,
+                        "Beitong Sense Bridge", MessageBoxButton.OK,
                         MessageBoxImage.Information);
                     return;
                 }
@@ -1717,7 +1717,7 @@ namespace ApexSenseBridgeTray
                     {
                         settings.ForcedProfile = "none";
                         settings.Save();
-                        MessageBox.Show(error, "ApexSenseBridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show(error, "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                 }
             }
@@ -2951,7 +2951,7 @@ namespace ApexSenseBridgeTray
 
             if (updateChecker != null && TxtVersionInfo != null)
             {
-                TxtVersionInfo.Text = string.Format("ApexSenseBridge v{0}", updateChecker.GetCurrentVersion());
+                TxtVersionInfo.Text = string.Format("Beitong Sense Bridge v{0}", updateChecker.GetCurrentVersion());
             }
         }
 

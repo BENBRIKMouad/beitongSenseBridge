@@ -8,8 +8,8 @@ namespace ApexSenseBridge.Common
     internal static class InstallLocator
     {
         private const string RegistryPath = @"SOFTWARE\BeitongSenseBridge";
-        private const string EngineFileName = "ApexSenseBridge.exe";
-        private const string ControlFileName = "ApexSenseBridgeControl.exe";
+        private const string EngineFileName = "BeitongSenseBridge.exe";
+        private const string ControlFileName = "BeitongSenseBridgeControl.exe";
 
         public static string ResolveEngine(string legacyPath = null)
         {

@@ -191,7 +191,7 @@ Assert-Test ($bareLineFeeds -eq 0) "Install-Drivers.cmd must keep CRLF line endi
 Assert-Test ($launcherText.Contains('if not exist "%script%" goto :missing')) `
     "the launcher does not detect a missing Install-Drivers.ps1"
 Assert-Test ($launcherText.Contains('-File "%script%"')) "the launcher does not use the checked path"
-Assert-Test ($launcherText.Contains("C:\ApexSenseBridge-Portable")) "the launcher gives no local-drive advice"
+Assert-Test ($launcherText.Contains("C:\BeitongSenseBridge-Portable")) "the launcher gives no local-drive advice"
 
 Assert-Test ($readmeText.Contains("1223")) "the portable README does not explain error 1223"
 Assert-Test ($readmeText.Contains("restarts every USB 3.0 hub")) "the portable README has no USB hub notice"
@@ -284,8 +284,8 @@ try {
     Assert-Test ((Get-EnvironmentSummary).Contains("administrator")) "the environment summary is empty"
 
     $cyrillic = -join ([char[]](0x041F, 0x0430, 0x043A, 0x0435, 0x0442))
-    $packageRoot = New-TestDirectory ("$cyrillic ApexSenseBridge [portable]")
-    $driversSource = New-TestDirectory ("$cyrillic ApexSenseBridge [portable]\Drivers")
+    $packageRoot = New-TestDirectory ("$cyrillic BeitongSenseBridge [portable]")
+    $driversSource = New-TestDirectory ("$cyrillic BeitongSenseBridge [portable]\Drivers")
     $sourceScript = Join-Path $packageRoot "Install-Drivers.ps1"
     Set-Content -LiteralPath $sourceScript -Value "exit 0" -Encoding ASCII
     $fakeInstaller = Join-Path $driversSource "Fake-Installer.exe"
@@ -303,7 +303,7 @@ try {
     $good = [pscustomobject]@{ Name = "Fake-Installer.exe"; Sha256 = $fakeHash; Label = "fake" }
     $stageRoot = New-DriverStage $sourceScript $driversSource @($good) $stageTemp
     Assert-Test ($stageRoot.StartsWith($stageTemp)) "the stage is not created under the requested temp folder"
-    Assert-Test ((Split-Path -Leaf $stageRoot).StartsWith("ApexSenseBridge-Drivers-")) "stage name changed"
+    Assert-Test ((Split-Path -Leaf $stageRoot).StartsWith("BeitongSenseBridge-Drivers-")) "stage name changed"
     Assert-Test (Test-Path -LiteralPath (Join-Path $stageRoot "Install-Drivers.ps1")) "the script was not staged"
     $stagedInstaller = Join-Path $stageRoot "Drivers\Fake-Installer.exe"
     Assert-Test (
@@ -330,8 +330,8 @@ try {
     Remove-StageDirectory $stageRoot
     Assert-Test (-not (Test-Path -LiteralPath $stageRoot)) "the stage was not removed"
     $staleTemp = New-TestDirectory "stale-temp"
-    $oldStage = New-TestDirectory "stale-temp\ApexSenseBridge-Drivers-old"
-    $newStage = New-TestDirectory "stale-temp\ApexSenseBridge-Drivers-new"
+    $oldStage = New-TestDirectory "stale-temp\BeitongSenseBridge-Drivers-old"
+    $newStage = New-TestDirectory "stale-temp\BeitongSenseBridge-Drivers-new"
     $unrelated = New-TestDirectory "stale-temp\Something-else"
     (Get-Item -LiteralPath $oldStage).LastWriteTime = (Get-Date).AddDays(-3)
     (Get-Item -LiteralPath $unrelated).LastWriteTime = (Get-Date).AddDays(-3)

@@ -14,7 +14,7 @@ $hidHideKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{01E0AB
 $hidHideService = "HKLM:\SYSTEM\CurrentControlSet\Services\HidHide"
 $usbipInstallerName = "USBip-0.9.8.0-x64.exe"
 $hidHideInstallerName = "HidHide_1.5.230_x64.exe"
-$stagePrefix = "ApexSenseBridge-Drivers-"
+$stagePrefix = "BeitongSenseBridge-Drivers-"
 $installerTimeoutSeconds = 600
 $elevatedTimeoutSeconds = 1500
 $logPath = Join-Path $PSScriptRoot "driver-install.log"
@@ -150,7 +150,7 @@ function Assert-PlanNotBlocked($Plan) {
 
 function Assert-InstallerHash([string]$Path, [string]$ExpectedSha256, [string]$Label) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "$Label installer is missing: $Path. Extract the whole ApexSenseBridge-Portable.zip and make sure antivirus did not quarantine files from the Drivers folder."
+        throw "$Label installer is missing: $Path. Extract the whole BeitongSenseBridge-Portable.zip and make sure antivirus did not quarantine files from the Drivers folder."
     }
     if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $ExpectedSha256) {
         throw "$Label installer failed its SHA-256 integrity check."
@@ -196,7 +196,7 @@ function New-DriverStage(
         foreach ($installer in $Installers) {
             $source = Join-Path $DriversSource $installer.Name
             if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-                throw "$($installer.Label) installer is missing: $source. Extract the whole ApexSenseBridge-Portable.zip and make sure antivirus did not quarantine files from the Drivers folder."
+                throw "$($installer.Label) installer is missing: $source. Extract the whole BeitongSenseBridge-Portable.zip and make sure antivirus did not quarantine files from the Drivers folder."
             }
             $staged = Join-Path $stageDrivers $installer.Name
             Copy-Item -LiteralPath $source -Destination $staged -Force
@@ -270,7 +270,7 @@ function Invoke-BoundedInstaller(
 }
 
 function Invoke-DriverInstallation([string]$DriversRoot) {
-    Write-DriverLog "Starting ApexSenseBridge portable driver setup."
+    Write-DriverLog "Starting BeitongSenseBridge portable driver setup."
     Write-DriverLog (Get-EnvironmentSummary)
 
     $plan = Resolve-PrerequisitePlan (Get-PrerequisiteSnapshot)
@@ -391,7 +391,7 @@ function Invoke-ElevatedStage([string]$StageRoot) {
 }
 
 function Start-DriverSetup {
-    Write-DriverLog "Preparing ApexSenseBridge portable driver setup."
+    Write-DriverLog "Preparing BeitongSenseBridge portable driver setup."
     Write-DriverLog (Get-EnvironmentSummary)
 
     $plan = Resolve-PrerequisitePlan (Get-PrerequisiteSnapshot)

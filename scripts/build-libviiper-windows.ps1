@@ -107,9 +107,9 @@ if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $expectedCommit) {
     throw "Unexpected VIIPER source commit: $actualCommit"
 }
 git -C $sourceDirectory apply --check --ignore-space-change --unidiff-zero $patchPath
-if ($LASTEXITCODE -ne 0) { throw "The ApexSenseBridge VIIPER patch no longer applies cleanly." }
+if ($LASTEXITCODE -ne 0) { throw "The BeitongSenseBridge VIIPER patch no longer applies cleanly." }
 git -C $sourceDirectory apply --ignore-space-change --unidiff-zero $patchPath
-if ($LASTEXITCODE -ne 0) { throw "Could not apply the ApexSenseBridge VIIPER patch." }
+if ($LASTEXITCODE -ne 0) { throw "Could not apply the BeitongSenseBridge VIIPER patch." }
 
 $previousPath = $env:PATH
 $previousCgo = $env:CGO_ENABLED
@@ -161,7 +161,7 @@ Copy-Item -LiteralPath (Join-Path $sourceDirectory "LICENSE.txt") `
 Copy-Item -LiteralPath $patchPath `
     -Destination (Join-Path $outputDirectory "VIIPER-v0.7.0-asb.patch") -Force
 @(
-    "These VIIPER release payloads were built reproducibly for ApexSenseBridge."
+    "These VIIPER release payloads were built reproducibly for BeitongSenseBridge."
     ""
     "Upstream: https://github.com/Alia5/VIIPER.git"
     "Base tag: v0.7.0"

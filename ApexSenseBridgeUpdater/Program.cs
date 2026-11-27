@@ -83,7 +83,7 @@ namespace ApexSenseBridgeUpdater
             if (!ValidateInstallation(options, registry, out error)) return Finish(options, ExitBadArguments, error);
             InstallTransaction.CleanupLeftovers(installDirectory, ownExecutable);
 
-            var trayWasRunning = ProcessControl.IsImageRunning(installDirectory, "ApexSenseBridgeTray") || options.WaitProcessId != 0;
+            var trayWasRunning = ProcessControl.IsImageRunning(installDirectory, "BeitongSenseBridgeTray") || options.WaitProcessId != 0;
             UpdaterLog.Info("Tray " + (trayWasRunning ? "expected (running or the waited-for caller)" : "not running") + " at start.");
 
             var relaunch = false;
@@ -118,7 +118,7 @@ namespace ApexSenseBridgeUpdater
                 }
 
                 UpdatePackageManifest manifest;
-                var engine = Path.Combine(installDirectory, "ApexSenseBridge.exe");
+                var engine = Path.Combine(installDirectory, "BeitongSenseBridge.exe");
                 if (!UpdatePackage.Verify(staging.PackageCopy, options.ExpectedVersion, engine, out manifest, out error))
                 {
                     return ExitPackageRejected;
@@ -224,10 +224,10 @@ namespace ApexSenseBridgeUpdater
                 return false;
             }
 
-            var engine = Path.Combine(installDirectory, "ApexSenseBridge.exe");
+            var engine = Path.Combine(installDirectory, "BeitongSenseBridge.exe");
             if (!File.Exists(engine) || SafePaths.IsReparsePoint(engine))
             {
-                error = "ApexSenseBridge.exe was not found in the install directory.";
+                error = "BeitongSenseBridge.exe was not found in the install directory.";
                 return false;
             }
 
@@ -246,7 +246,7 @@ namespace ApexSenseBridgeUpdater
             if (!SafePaths.TryNormalizeLocalPath(registered, out registeredFull) ||
                 !string.Equals(registeredFull.TrimEnd('\\'), installDirectory, StringComparison.OrdinalIgnoreCase))
             {
-                error = "The install directory is not the registered ApexSenseBridge installation.";
+                error = "The install directory is not the registered BeitongSenseBridge installation.";
                 return false;
             }
 
@@ -317,7 +317,7 @@ namespace ApexSenseBridgeUpdater
 
         private static void RelaunchTray(string installDirectory)
         {
-            var tray = Path.Combine(installDirectory, "ApexSenseBridgeTray.exe");
+            var tray = Path.Combine(installDirectory, "BeitongSenseBridgeTray.exe");
             if (!File.Exists(tray)) return;
             try
             {
@@ -338,9 +338,9 @@ namespace ApexSenseBridgeUpdater
             {
                 try
                 {
-                    MessageBox.Show("ApexSenseBridge could not be updated (code " + code + ").\n\n" + message +
+                    MessageBox.Show("BeitongSenseBridge could not be updated (code " + code + ").\n\n" + message +
                                     "\n\nLog file: %ProgramData%\\BeitongSenseBridge\\update.log",
-                        "ApexSenseBridge update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        "BeitongSenseBridge update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 catch (Exception)
                 {

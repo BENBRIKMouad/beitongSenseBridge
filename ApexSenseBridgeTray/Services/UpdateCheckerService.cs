@@ -290,7 +290,7 @@ namespace ApexSenseBridgeTray.Services
                 return false;
             }
             string updaterPath = Path.Combine(installDirectory, UpdateLaunchPolicy.UpdaterFileName);
-            string enginePath = Path.Combine(installDirectory, "ApexSenseBridge.exe");
+            string enginePath = Path.Combine(installDirectory, "BeitongSenseBridge.exe");
             string failedVersion = settings != null ? settings.UpdatePackageFailedVersion : null;
             if (!UpdateLaunchPolicy.ShouldTryPackage(
                 info.UpdatePackageUrl, info.LatestVersion, failedVersion,
@@ -312,7 +312,7 @@ namespace ApexSenseBridgeTray.Services
             DeleteStaleUpdateFiles();
             string packagePath = Path.Combine(
                 Path.GetTempPath(),
-                "ApexSenseBridge-Update-" + Guid.NewGuid().ToString("N") + ".zip");
+                "BeitongSenseBridge-Update-" + Guid.NewGuid().ToString("N") + ".zip");
             bool launched = false;
             try
             {
@@ -459,7 +459,7 @@ namespace ApexSenseBridgeTray.Services
         {
             try
             {
-                foreach (string file in Directory.GetFiles(Path.GetTempPath(), "ApexSenseBridge-Update-*.zip"))
+                foreach (string file in Directory.GetFiles(Path.GetTempPath(), "BeitongSenseBridge-Update-*.zip"))
                 {
                     try
                     {
@@ -486,7 +486,7 @@ namespace ApexSenseBridgeTray.Services
                 {
                     string tempPath = Path.Combine(
                         Path.GetTempPath(),
-                        "ApexSenseBridge-Setup-" + Guid.NewGuid().ToString("N") + ".exe");
+                        "BeitongSenseBridge-Setup-" + Guid.NewGuid().ToString("N") + ".exe");
                     RaiseStatus(LocalizationManager.Format("Loc_UpdateDownloadingSetup", info.LatestVersion));
                     using (WebClient wc = new WebClient())
                     {

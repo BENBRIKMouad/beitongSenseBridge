@@ -156,7 +156,7 @@ std::unique_ptr<GlobalSessionStop> createGlobalSessionStop(std::string& error) {
     bool expected = false;
     if (!gGlobalSessionOwnerClaimed.compare_exchange_strong(
             expected, true, std::memory_order_acq_rel)) {
-        error = "Another ApexSenseBridge session is already active. Close either "
+        error = "Another BeitongSenseBridge session is already active. Close either "
                 "the Tray session or the Playnite-managed session before starting another.";
         return {};
     }
@@ -176,7 +176,7 @@ std::unique_ptr<GlobalSessionStop> createGlobalSessionStop(std::string& error) {
     if (ownerWait == WAIT_TIMEOUT) {
         CloseHandle(ownerMutex);
         gGlobalSessionOwnerClaimed.store(false, std::memory_order_release);
-        error = "Another ApexSenseBridge session is already active. Close either "
+        error = "Another BeitongSenseBridge session is already active. Close either "
                 "the Tray session or the Playnite-managed session before starting another.";
         return {};
     }

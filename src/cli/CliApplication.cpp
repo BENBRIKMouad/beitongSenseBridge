@@ -46,11 +46,11 @@ namespace asb::cli {
 
 void printUsage() {
     std::cout
-        << "ApexSenseBridge 1.1.0\n\n"
+        << "BeitongSenseBridge 1.1.0\n\n"
 #ifdef ASB_RELEASE_LABEL
         << "Release: " ASB_RELEASE_LABEL "\n\n"
 #endif
-        << "Engine / command-line diagnostics. Main application: ApexSenseBridgeTray.exe\n\n"
+        << "Engine / command-line diagnostics. Main application: BeitongSenseBridgeTray.exe\n\n"
         << "Commands:\n"
         << "  list                         List APEX 4/5/6 vendor HID candidates\n"
         << "  diagnose [--all-hid] [--json]\n"
@@ -118,7 +118,7 @@ int run(int argc, char** argv) {
         wchar_t executablePath[32768]{};
         const auto length = GetModuleFileNameW(nullptr, executablePath, 32768);
         if (length > 0 && length < 32768) {
-            const auto tray = std::filesystem::path(executablePath).parent_path() / L"ApexSenseBridgeTray.exe";
+            const auto tray = std::filesystem::path(executablePath).parent_path() / L"BeitongSenseBridgeTray.exe";
             std::wstring commandLine = L"\"" + tray.wstring() + L"\" --show";
             STARTUPINFOW startup{};
             startup.cb = sizeof(startup);
@@ -130,7 +130,7 @@ int run(int argc, char** argv) {
                 return 0;
             }
         }
-        std::cerr << "Open ApexSenseBridgeTray.exe (main application). The engine accepts diagnostic commands only.\n";
+        std::cerr << "Open BeitongSenseBridgeTray.exe (main application). The engine accepts diagnostic commands only.\n";
 #endif
         printUsage();
         return 0;

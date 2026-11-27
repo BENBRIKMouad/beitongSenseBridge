@@ -77,14 +77,14 @@ std::string competingHapticsEnginesWarning(const std::vector<std::string>& engin
     if (!flydigi.empty()) {
         warning = "WARNING: Flydigi X-Haptics is running (" + flydigi +
                   "). It can send haptic frames to the same controller and compete with "
-                  "ApexSenseBridge. Close it before a bridge session if vibration or triggers "
+                  "BeitongSenseBridge. Close it before a bridge session if vibration or triggers "
                   "behave erratically.";
     }
     if (!betop.empty()) {
         if (!warning.empty()) warning += '\n';
         warning += "WARNING: BEITONG Betop app is running (" + betop +
                    "). It holds the controller and can send vibration to it while "
-                   "ApexSenseBridge runs, and it can write controller settings to flash. "
+                   "BeitongSenseBridge runs, and it can write controller settings to flash. "
                    "Close it before a bridge session.";
     }
     return warning;

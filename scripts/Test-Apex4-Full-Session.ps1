@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 $script:TestVersion = "1.5.1"
 
 if ([string]::IsNullOrWhiteSpace($BridgeExecutable)) {
-    $BridgeExecutable = Join-Path $PSScriptRoot "ApexSenseBridge.exe"
+    $BridgeExecutable = Join-Path $PSScriptRoot "BeitongSenseBridge.exe"
 }
 if ([string]::IsNullOrWhiteSpace($ViiperLibrary)) {
     $ViiperLibrary = Join-Path $PSScriptRoot "libVIIPER.dll"
@@ -259,7 +259,7 @@ namespace ApexSenseBridge {
             }
 
             IntPtr instance = GetModuleHandle(null);
-            string className = "ApexSenseBridgeRawInput_" + Guid.NewGuid().ToString("N");
+            string className = "BeitongSenseBridgeRawInput_" + Guid.NewGuid().ToString("N");
             WindowClass windowClass = new WindowClass {
                 Size = (uint)Marshal.SizeOf(typeof(WindowClass)),
                 WindowProcedure = Marshal.GetFunctionPointerForDelegate(EventWindowProcedure),
@@ -470,15 +470,15 @@ try {
     $script:LibraryPath =
         (Resolve-Path -LiteralPath $ViiperLibrary -ErrorAction Stop).Path
     Add-Result $resultLines "bridge" $script:BridgePath
-    if ([IO.Path]::GetFileName($script:BridgePath) -ine "ApexSenseBridge.exe") {
-        throw "BridgeExecutable doit pointer vers ApexSenseBridge.exe."
+    if ([IO.Path]::GetFileName($script:BridgePath) -ine "BeitongSenseBridge.exe") {
+        throw "BridgeExecutable doit pointer vers BeitongSenseBridge.exe."
     }
     if ([IO.Path]::GetFileName($script:LibraryPath) -ine "libVIIPER.dll") {
         throw "ViiperLibrary doit pointer vers libVIIPER.dll."
     }
     if ((Split-Path -Parent $script:BridgePath) -ine
         (Split-Path -Parent $script:LibraryPath)) {
-        throw "ApexSenseBridge.exe et libVIIPER.dll doivent etre dans le meme dossier."
+        throw "BeitongSenseBridge.exe et libVIIPER.dll doivent etre dans le meme dossier."
     }
 
     $usbipUdeService = "HKLM:\SYSTEM\CurrentControlSet\Services\usbip2_ude"
@@ -509,7 +509,7 @@ try {
     }
 
     Clear-Host
-    Write-Host "ApexSenseBridge - session complete APEX 4" -ForegroundColor Green
+    Write-Host "BeitongSenseBridge - session complete APEX 4" -ForegroundColor Green
     Write-Host ""
     Write-Host "Preparation :"
     Write-Host "  1. Utiliser le cable ou le dongle 2,4 GHz en mode DInput."

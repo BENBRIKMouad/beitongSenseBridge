@@ -1,5 +1,5 @@
 param(
-    [string]$TrayAssembly = (Join-Path (Split-Path -Parent $PSScriptRoot) "build-win\Release\ApexSenseBridgeTray.exe")
+    [string]$TrayAssembly = (Join-Path (Split-Path -Parent $PSScriptRoot) "build-win\Release\BeitongSenseBridgeTray.exe")
 )
 
 # Issue #29: the home shelf leads with the latest catalogue additions.

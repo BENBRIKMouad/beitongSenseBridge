@@ -1,4 +1,4 @@
-# ApexSenseBridge Release Checklist
+# Beitong Sense Bridge Release Checklist
 
 Use this checklist for every public installer release. Driver lifecycle tests
 must run in disposable Windows virtual machines with a snapshot and a recovery
@@ -6,7 +6,7 @@ input path; do not test USB filter removal on a development workstation.
 
 ## Self-signed release (1.1.0 only)
 
-- Run the "Release ApexSenseBridge" workflow manually from `dev` with the tag
+- Run the "Release Beitong Sense Bridge" workflow manually from `dev` with the tag
   (for example `v1.1.0`). Manual runs always use the self-signed
   `test-signing` policy. Run it once with "publish" unchecked, then again with
   "publish" checked to create the release.
@@ -52,7 +52,7 @@ input path; do not test USB filter removal on a development workstation.
 - `dist` contains exactly one versioned Playnite package, the setup, portable
   ZIP and checksum file—no loose executables or expanded portable directory.
 - The only local runnable Tray build is
-  `build-win\Release\ApexSenseBridgeTray.exe`; no copy remains in the project
+  `build-win\Release\BeitongSenseBridgeTray.exe`; no copy remains in the project
   `bin\Release` folder or as an executable under `obj\Release`.
 
 ## Clean-VM install and uninstall matrix
@@ -61,7 +61,7 @@ input path; do not test USB filter removal on a development workstation.
   verified HidHide provenance, and requests a restart.
 - Exact prerequisites already installed: setup reuses them and never claims
   ownership; uninstall leaves both untouched.
-- Upgrade from the previous ApexSenseBridge release: settings and Playnite
+- Upgrade from the previous Beitong Sense Bridge release: settings and Playnite
   profiles survive, and legacy ownership state cannot authorize driver removal.
 - Normal interactive uninstall, choose **No** for both prompts: application and
   extension code are removed; USBip, HidHide and user data remain.
@@ -78,7 +78,7 @@ input path; do not test USB filter removal on a development workstation.
 ## Update-path checks
 
 - Tray, Playnite and PowerShell updaters accept only
-  `ApexSenseBridge-Setup.exe` from the official repository release path.
+  `BeitongSenseBridge-Setup.exe` from the official repository release path.
 - Unsigned, untrusted, wrong-version, wrong-product and different-publisher
   installers are rejected before elevation or execution.
 - A valid signed installer for the new version launches successfully from each

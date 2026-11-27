@@ -351,7 +351,7 @@ namespace ApexSenseBridgeTray.Services
             {
                 if (externalSessionProbe())
                 {
-                    error = "Une session ApexSenseBridge gérée par Playnite ou une autre application est déjà active.";
+                    error = "Une session BeitongSenseBridge gérée par Playnite ou une autre application est déjà active.";
                     RaiseLogMessage(error + " Le Tray laisse cette session intacte.");
                     RaiseSessionError(error);
                     return false;
@@ -360,7 +360,7 @@ namespace ApexSenseBridgeTray.Services
                 var enginePath = engineLocator();
                 if (string.IsNullOrWhiteSpace(enginePath))
                 {
-                    error = "ApexSenseBridge.exe est introuvable. Veuillez installer ou réparer ApexSenseBridge.";
+                    error = "BeitongSenseBridge.exe est introuvable. Veuillez installer ou réparer BeitongSenseBridge.";
                     RaiseSessionError(error);
                     return false;
                 }

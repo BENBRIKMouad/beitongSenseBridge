@@ -219,7 +219,7 @@ namespace ApexSenseBridgeTray
                         {
                             UpdateTrayStatus();
                             if (sessionManager.Recovery.Pending && settings.EnableNotifications && notifyIcon != null)
-                                notifyIcon.ShowBalloonTip(4000, "ApexSenseBridge", LocalizationManager.Get("Loc_RecoveryNotification"), ToolTipIcon.Warning);
+                                notifyIcon.ShowBalloonTip(4000, "Beitong Sense Bridge", LocalizationManager.Get("Loc_RecoveryNotification"), ToolTipIcon.Warning);
                         }
                         catch { }
                     }));
@@ -358,7 +358,7 @@ namespace ApexSenseBridgeTray
                     AppLog.WriteLine("tray_startup_error.log", StartupDiagnostics.Describe());
                 }
                 catch { }
-                MessageBox.Show(LocalizationManager.Get("Loc_StartupError") + ex.Message, "ApexSenseBridge Tray", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(LocalizationManager.Get("Loc_StartupError") + ex.Message, "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown();
             }
         }
@@ -422,7 +422,7 @@ namespace ApexSenseBridgeTray
                 }
                 else
                 {
-                    var resourceUri = new Uri("pack://application:,,,/ApexSenseBridgeTray;component/Resources/app.ico");
+                    var resourceUri = new Uri("pack://application:,,,/BeitongSenseBridgeTray;component/Resources/app.ico");
                     var info = System.Windows.Application.GetResourceStream(resourceUri);
                     if (info != null && info.Stream != null)
                     {
