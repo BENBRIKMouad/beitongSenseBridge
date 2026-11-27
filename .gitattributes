@@ -1,0 +1,2 @@
+# Hashed byte-for-byte by tests/test_betop_protocol.cpp; keep LF on every checkout
+tests/data/betop_golden.json text eol=lf
