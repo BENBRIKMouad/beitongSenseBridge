@@ -14,6 +14,8 @@ namespace ApexSenseBridgeTray.Services
         public string Key { get; set; }
         public int Index { get; set; }
         public string Model { get; set; }
+        // Name the picker cannot derive from Model alone (Betop: "Betop KP70 6D (dongle)").
+        public string Detail { get; set; }
     }
 
     internal sealed class ControllerDetectionService : IDisposable
@@ -37,6 +39,7 @@ namespace ApexSenseBridgeTray.Services
         private readonly object publishGate = new object();
         private readonly Dictionary<string, ControllerRecord> records = new Dictionary<string, ControllerRecord>(StringComparer.Ordinal);
         private List<DetectedController> controllers = new List<DetectedController>();
+        private Dictionary<string, string> fingerprintsByKey = new Dictionary<string, string>(StringComparer.Ordinal);
         private string preferredKey = string.Empty;
         private string lastSignature = string.Empty;
         private int scanRunning;
@@ -204,6 +207,8 @@ namespace ApexSenseBridgeTray.Services
                 verifiedModel = null;
                 failures = 0;
                 PruneRecords(keys);
+                fingerprintsByKey = new Dictionary<string, string>(StringComparer.Ordinal);
+                for (int i = 0; i < keys.Length; i++) fingerprintsByKey[keys[i]] = fingerprints[i];
                 controllers = BuildControllers(keys);
             }
             if (inSession)
@@ -259,9 +264,14 @@ namespace ApexSenseBridgeTray.Services
             {
                 if (stateStatus == null && !string.IsNullOrEmpty(candidate))
                 {
+                    var model = ModelOfStatus(lastStatus);
                     controllers = new List<DetectedController>
                     {
-                        new DetectedController { Key = KeyOf(candidate), Index = 0, Model = ModelOfStatus(lastStatus) }
+                        new DetectedController
+                        {
+                            Key = KeyOf(candidate), Index = 0, Model = model,
+                            Detail = model == BetopControllers.Model ? BetopControllers.LabelFromFingerprint(candidate) : null
+                        }
                     };
                 }
                 else if (stateStatus == "disconnected") controllers = new List<DetectedController>();
@@ -333,7 +343,10 @@ namespace ApexSenseBridgeTray.Services
             {
                 ControllerRecord record;
                 string model = records.TryGetValue(keys[i], out record) && record.Model != null ? record.Model : "unavailable";
-                list.Add(new DetectedController { Key = keys[i], Index = i, Model = model });
+                string fingerprint;
+                string detail = model == BetopControllers.Model && fingerprintsByKey.TryGetValue(keys[i], out fingerprint)
+                    ? BetopControllers.LabelFromFingerprint(fingerprint) : null;
+                list.Add(new DetectedController { Key = keys[i], Index = i, Model = model, Detail = detail });
             }
             return list;
         }
@@ -345,7 +358,7 @@ namespace ApexSenseBridgeTray.Services
                 for (int i = 0; i < list.Count; i++)
                     if (string.Equals(list[i].Key, preferredKey, StringComparison.Ordinal)) return i;
             for (int i = 0; i < list.Count; i++)
-                if (IsApexModel(list[i].Model)) return i;
+                if (IsSupportedModel(list[i].Model)) return i;
             for (int i = 0; i < list.Count; i++)
                 if (IsVerifiedModel(list[i].Model)) return i;
             return 0;
@@ -360,7 +373,7 @@ namespace ApexSenseBridgeTray.Services
 
         private static DetectedController CopyController(DetectedController source)
         {
-            return new DetectedController { Key = source.Key, Index = source.Index, Model = source.Model };
+            return new DetectedController { Key = source.Key, Index = source.Index, Model = source.Model, Detail = source.Detail };
         }
 
         private void RaiseControllersChanged()
@@ -401,9 +414,15 @@ namespace ApexSenseBridgeTray.Services
             return model == "apex4" || model == "apex5" || model == "apex6";
         }
 
+        // Any pad the Tray can configure and bridge: APEX 4/5/6 Pro or a Betop KP70-family pad.
+        internal static bool IsSupportedModel(string model)
+        {
+            return IsApexModel(model) || model == BetopControllers.Model;
+        }
+
         private static bool IsVerifiedModel(string model)
         {
-            return IsApexModel(model) || model == "unsupported";
+            return IsSupportedModel(model) || model == "unsupported";
         }
 
         private static string ModelOfStatus(string status)
@@ -413,7 +432,8 @@ namespace ApexSenseBridgeTray.Services
 
         internal static string ModelName(string model)
         {
-            return model == "apex4" ? "Apex 4" : model == "apex5" ? "Apex 5" : model == "apex6" ? "Apex 6 Pro" : null;
+            return model == "apex4" ? "Apex 4" : model == "apex5" ? "Apex 5" : model == "apex6" ? "Apex 6 Pro"
+                : model == BetopControllers.Model ? "Betop KP70" : null;
         }
 
         // One missed list/identify reply must not flap a verified controller.
@@ -488,6 +508,16 @@ namespace ApexSenseBridgeTray.Services
             return fingerprints.Count == 1 ? null : Ambiguous;
         }
 
+        // Identifies the pad a new session would open: the user's selection, or the only pad.
+        internal static string IdentifyModel(string selectedKey)
+        {
+            int index;
+            var argument = ControllerSelection.DeviceIndexArgument(selectedKey).Trim();
+            if (int.TryParse(argument, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out index)) return DetectModel(index);
+            return DetectModel(null);
+        }
+
         private static string DetectModel(int? index)
         {
             string output;
@@ -502,7 +532,9 @@ namespace ApexSenseBridgeTray.Services
 
         internal static bool LocksOnboardProfile(string status)
         {
+            // Betop pads have no onboard profile slots the bridge may switch.
             return string.Equals(status, "apex4", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(status, BetopControllers.Model, StringComparison.OrdinalIgnoreCase) ||
                    string.Equals(status, "unsupported", StringComparison.OrdinalIgnoreCase);
         }
 
@@ -512,6 +544,8 @@ namespace ApexSenseBridgeTray.Services
             if (Regex.IsMatch(output, @"Verified:\s+Apex 4\b", RegexOptions.IgnoreCase)) return "apex4";
             if (Regex.IsMatch(output, @"Verified:\s+Apex 5\b", RegexOptions.IgnoreCase)) return "apex5";
             if (Regex.IsMatch(output, @"Verified:\s+Apex 6 Pro\b", RegexOptions.IgnoreCase)) return "apex6";
+            // Engine line: "Verified: Betop KP70C (dongle)" (BetopController::describe).
+            if (BetopControllers.TryParseIdentity(output) != null) return BetopControllers.Model;
             return "unsupported";
         }
 

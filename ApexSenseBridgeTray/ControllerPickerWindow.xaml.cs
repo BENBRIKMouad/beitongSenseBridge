@@ -33,18 +33,18 @@ namespace ApexSenseBridgeTray
             foreach (var controller in controllers)
             {
                 int total;
-                modelTotals.TryGetValue(controller.Model, out total);
-                modelTotals[controller.Model] = total + 1;
+                modelTotals.TryGetValue(NameKey(controller), out total);
+                modelTotals[NameKey(controller)] = total + 1;
             }
             var modelSeen = new Dictionary<string, int>();
             foreach (var controller in controllers)
             {
                 int seen;
-                modelSeen.TryGetValue(controller.Model, out seen);
-                modelSeen[controller.Model] = ++seen;
+                modelSeen.TryGetValue(NameKey(controller), out seen);
+                modelSeen[NameKey(controller)] = ++seen;
                 bool current = string.Equals(controller.Key, this.currentKey, StringComparison.Ordinal);
                 if (current) selectedIndex = rows.Count;
-                var row = CreateRow(controller, modelTotals[controller.Model] > 1 ? seen : 0, current);
+                var row = CreateRow(controller, modelTotals[NameKey(controller)] > 1 ? seen : 0, current);
                 rows.Add(row);
                 keys.Add(controller.Key);
                 PnlControllers.Children.Add(row);
@@ -59,6 +59,12 @@ namespace ApexSenseBridgeTray
             gamepadNav.DirectionNavigated += direction => { };
             PreviewKeyDown += OnPreviewKeyDown;
             Loaded += (s, e) => UpdateSelection();
+        }
+
+        // Pads with the same visible name share one "#n" numbering.
+        private static string NameKey(DetectedController controller)
+        {
+            return string.IsNullOrEmpty(controller.Detail) ? controller.Model : controller.Detail;
         }
 
         private Border CreateRow(DetectedController controller, int ordinal, bool current)
@@ -95,6 +101,7 @@ namespace ApexSenseBridgeTray
             }
 
             string name = ControllerDetectionService.ModelName(controller.Model);
+            if (!string.IsNullOrEmpty(controller.Detail)) name = controller.Detail; // e.g. "Betop KP70 6D (dongle)"
             string subtitle = null;
             if (name == null)
             {

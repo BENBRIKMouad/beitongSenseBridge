@@ -121,6 +121,7 @@
     <Compile Include="Models\SupportedGame.cs" />
     <Compile Include="Models\TraySettings.cs" />
     <Compile Include="Services\CloudGameListService.cs" />
+    <Compile Include="Services\BetopControllers.cs" />
     <Compile Include="Services\ControllerDetectionService.cs" />
     <Compile Include="Services\ControllerSelection.cs" />
     <Compile Include="Services\ControllerTestService.cs" />
