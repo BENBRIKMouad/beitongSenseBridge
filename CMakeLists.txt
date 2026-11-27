@@ -92,6 +92,7 @@ add_executable(BeitongSenseBridge
     src/cli/BridgeTelemetry.cpp
     src/cli/CliApplication.cpp
     src/cli/CommandSupport.cpp
+    src/cli/ControllerTestRunner.cpp
     src/cli/JsonSupport.cpp
     src/cli/DeviceCommands.cpp
     src/cli/VirtualDualSenseCommand.cpp
@@ -684,6 +685,7 @@ if(BUILD_TESTING)
     add_executable(ApexSenseBridgeBetopControllerTests
         tests/test_betop_controller.cpp
         src/betop/BetopController.cpp
+        src/cli/ControllerTestRunner.cpp
     )
     target_link_libraries(ApexSenseBridgeBetopControllerTests PRIVATE
         asb_core asb_betop_protocol asb_betop_feedback)

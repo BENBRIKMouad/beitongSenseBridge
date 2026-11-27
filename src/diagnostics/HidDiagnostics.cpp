@@ -1,5 +1,6 @@
 #include "diagnostics/HidDiagnostics.h"
 
+#include "betop/BetopProtocol.h"
 #include "flydigi/Apex5Protocol.h"
 
 #include <algorithm>
@@ -163,6 +164,7 @@ std::optional<std::size_t> firstVerifiedCandidate(
 bool isRelevantHidDevice(const HidDeviceInfo& info) {
     const bool vendorUsagePage = info.usagePage >= 0xFF00;
     return info.vendorId == flydigi::kVendorId ||
+           info.vendorId == betop::kVendorId ||
            contains(info.path, L"vid_37d7") ||
            contains(info.manufacturer, L"flydigi") ||
            contains(info.manufacturer, L"apex") ||

@@ -8,6 +8,7 @@
 
 #include "betop/BetopController.h"
 #include "betop/BetopProtocol.h"
+#include "cli/ControllerTestRunner.h"
 #include "devices/ControllerSelection.h"
 #include "dualsense/DualSenseInput.h"
 #include "platform/PhysicalInputSource.h"
@@ -898,6 +899,332 @@ void reportingStrings() {
     controller->releaseFeedback();
 }
 
+// ---- CLI commands (T4.1) -------------------------------------------------------
+
+std::vector<MotorFrame> vibrateFrames(const std::vector<RecordedWrite>& writes) {
+    std::vector<MotorFrame> frames;
+    for (const auto& write : writes) {
+        if (write.bytes.size() > 5 && write.bytes[1] == 0x16) {
+            frames.push_back({write.bytes[2], write.bytes[3], write.bytes[4], write.bytes[5]});
+        }
+    }
+    return frames;
+}
+
+bool anyFrame(const std::vector<MotorFrame>& frames,
+              const std::function<bool(const MotorFrame&)>& predicate) {
+    return std::any_of(frames.begin(), frames.end(), predicate);
+}
+
+struct CliRun {
+    int code = -1;
+    std::string out;
+    std::string err;
+    std::vector<RecordedWrite> writes;
+    std::vector<MotorFrame> frames;
+    std::chrono::milliseconds took{0};
+};
+
+using CliCommand = std::function<int(asb::devices::PhysicalController&,
+                                     const asb::cli::TestRunEnvironment&)>;
+
+// Runs one command on a fake KP70C. Whatever the command did, the pad only saw
+// allow-listed, paced writes and the motors end at zero.
+CliRun runCli(const CliCommand& command, std::function<bool()> stop = {}) {
+    auto recorder = std::make_shared<Recorder>();
+    auto controller = openController(recorder);
+    CliRun run;
+    std::ostringstream out;
+    std::ostringstream err;
+    const asb::cli::TestRunEnvironment environment{std::move(stop), &out, &err};
+    const auto started = Clock::now();
+    run.code = command(*controller, environment);
+    run.took = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - started);
+    run.out = out.str();
+    run.err = err.str();
+    controller.reset();
+    run.writes = recorder->snapshot();
+    run.frames = vibrateFrames(run.writes);
+    assertOnlyAllowListedWrites(run.writes);
+    assertPaced(run.writes);
+    assert(!run.frames.empty());
+    assert(run.frames.back() == MotorFrame{});
+    return run;
+}
+
+CliRun runRumble(const asb::cli::RumbleTestOptions& options, std::function<bool()> stop = {}) {
+    return runCli(
+        [&](asb::devices::PhysicalController& pad, const asb::cli::TestRunEnvironment& env) {
+            return asb::cli::runControllerRumbleTest(pad, options, env);
+        },
+        std::move(stop));
+}
+
+void cliRumbleDrivesTheGripsThroughThePipeline() {
+    asb::cli::RumbleTestOptions options;
+    options.gripLeft = 200;
+    options.gripRight = 90;
+    options.duration = 250ms;
+    const auto run = runRumble(options);
+    assert(run.code == 0);
+    assert(run.out.find("Using: Betop KP70C (wired) (20BC:5173)\n") == 0);
+    assert(run.out.find("Betop trigger and grip motors stopped.") != std::string::npos);
+    assert(anyFrame(run.frames, [](const MotorFrame& f) {
+        return f == MotorFrame{200, 90, 0, 0};
+    }));
+    // No trigger motor was asked for.
+    assert(!anyFrame(run.frames, [](const MotorFrame& f) {
+        return f.triggerLeft != 0 || f.triggerRight != 0;
+    }));
+    // The run ends with the stop pair.
+    assert(run.frames.size() >= 3);
+    assert(run.frames[run.frames.size() - 2] == MotorFrame{});
+}
+
+void cliRumblePinsOnlyTheRequestedTriggerMotors() {
+    asb::cli::RumbleTestOptions options;
+    options.gripLeft = 10;
+    options.gripRight = 20;
+    options.triggerLeft = std::uint8_t{120};
+    options.duration = 250ms;
+    const auto left = runRumble(options);
+    assert(left.code == 0);
+    assert(anyFrame(left.frames, [](const MotorFrame& f) {
+        return f == MotorFrame{10, 20, 120, 0};
+    }));
+    assert(!anyFrame(left.frames, [](const MotorFrame& f) { return f.triggerRight != 0; }));
+
+    options.triggerLeft = std::nullopt;
+    options.triggerRight = std::uint8_t{255};
+    const auto right = runRumble(options);
+    assert(right.code == 0);
+    assert(anyFrame(right.frames, [](const MotorFrame& f) {
+        return f == MotorFrame{10, 20, 0, 255};
+    }));
+    assert(!anyFrame(right.frames, [](const MotorFrame& f) { return f.triggerLeft != 0; }));
+}
+
+void cliRumbleStopsAtZeroOnCtrlC() {
+    asb::cli::RumbleTestOptions options;
+    options.gripLeft = 255;
+    options.gripRight = 255;
+    options.triggerLeft = std::uint8_t{255};
+    options.duration = 30s;
+    const auto begin = Clock::now();
+    const auto run = runRumble(options, [begin] { return Clock::now() - begin > 120ms; });
+    assert(run.code == 0);
+    assert(run.took < 3s);
+    assert(anyFrame(run.frames, [](const MotorFrame& f) { return f.gripLeft == 255; }));
+}
+
+void cliRumbleReportsABrokenPadAndNeedsABoundedRun() {
+    {
+        auto recorder = std::make_shared<Recorder>();
+        auto controller = openController(recorder);
+        recorder->set([](Recorder& r) { r.failWrites = true; });
+        std::ostringstream out;
+        std::ostringstream err;
+        const asb::cli::TestRunEnvironment environment{{}, &out, &err};
+        asb::cli::RumbleTestOptions options;
+        options.duration = 100ms;
+        assert(asb::cli::runControllerRumbleTest(*controller, options, environment) == 12);
+        assert(err.str().find("Could not establish a stopped motor baseline") !=
+               std::string::npos);
+    }
+    {
+        // --seconds 0 would hold the motors with no process left to stop them.
+        auto recorder = std::make_shared<Recorder>();
+        auto controller = openController(recorder);
+        std::ostringstream out;
+        std::ostringstream err;
+        const asb::cli::TestRunEnvironment environment{{}, &out, &err};
+        asb::cli::RumbleTestOptions options;
+        options.duration = 0ms;
+        assert(asb::cli::runControllerRumbleTest(*controller, options, environment) == 12);
+        assert(err.str().find("bounded --seconds") != std::string::npos);
+        for (const auto& frame : vibrateFrames(recorder->snapshot())) assert(frame == MotorFrame{});
+    }
+}
+
+asb::cli::TriggerTestOptions triggerOptions(std::string side, std::string mode,
+                                            std::chrono::milliseconds duration = 700ms) {
+    asb::cli::TriggerTestOptions options;
+    options.side = std::move(side);
+    options.mode = std::move(mode);
+    options.level = 4;
+    options.duration = duration;
+    return options;
+}
+
+CliRun runTrigger(const asb::cli::TriggerTestOptions& options) {
+    return runCli(
+        [&](asb::devices::PhysicalController& pad, const asb::cli::TestRunEnvironment& env) {
+            return asb::cli::runControllerTriggerTest(pad, options, env);
+        });
+}
+
+void cliTriggerSideSelectsTheTriggerMotor() {
+    const auto left = runTrigger(triggerOptions("lt", "vibration"));
+    assert(left.code == 0);
+    assert(anyFrame(left.frames, [](const MotorFrame& f) { return f.triggerLeft > 0; }));
+    assert(!anyFrame(left.frames, [](const MotorFrame& f) {
+        return f.triggerRight != 0 || f.gripLeft != 0 || f.gripRight != 0;
+    }));
+
+    const auto right = runTrigger(triggerOptions("rt", "vibration"));
+    assert(right.code == 0);
+    assert(anyFrame(right.frames, [](const MotorFrame& f) { return f.triggerRight > 0; }));
+    assert(!anyFrame(right.frames, [](const MotorFrame& f) {
+        return f.triggerLeft != 0 || f.gripLeft != 0 || f.gripRight != 0;
+    }));
+
+    const auto both = runTrigger(triggerOptions("both", "vibration"));
+    assert(both.code == 0);
+    assert(anyFrame(both.frames, [](const MotorFrame& f) {
+        return f.triggerLeft > 0 && f.triggerRight > 0;
+    }));
+    assert(!anyFrame(both.frames, [](const MotorFrame& f) {
+        return f.gripLeft != 0 || f.gripRight != 0;
+    }));
+}
+
+void cliTriggerRendersResistanceAndPresets() {
+    // The scripted sweep pulls the trigger, so position-dependent effects play.
+    const auto resistance = runTrigger(triggerOptions("lt", "resistance", 1500ms));
+    assert(resistance.code == 0);
+    assert(anyFrame(resistance.frames, [](const MotorFrame& f) { return f.triggerLeft > 0; }));
+    assert(!anyFrame(resistance.frames, [](const MotorFrame& f) { return f.triggerRight != 0; }));
+
+    // A weapon preset that is a rhythmic train becomes vibration, a one-shot a weapon break.
+    const auto train = runTrigger(triggerOptions("rt", "machinegun"));
+    assert(train.code == 0);
+    assert(anyFrame(train.frames, [](const MotorFrame& f) { return f.triggerRight > 0; }));
+    assert(!anyFrame(train.frames, [](const MotorFrame& f) { return f.triggerLeft != 0; }));
+
+    const auto shot = runTrigger(triggerOptions("lt", "pistol", 1500ms));
+    assert(shot.code == 0);
+    assert(anyFrame(shot.frames, [](const MotorFrame& f) { return f.triggerLeft >= 150; }));
+    assert(!anyFrame(shot.frames, [](const MotorFrame& f) { return f.triggerRight != 0; }));
+
+    // Normal clears: nothing but zero reaches the motors.
+    const auto normal = runTrigger(triggerOptions("both", "normal", 150ms));
+    assert(normal.code == 0);
+    assert(!anyFrame(normal.frames, [](const MotorFrame& f) { return f != MotorFrame{}; }));
+}
+
+void cliTriggerRejectsAnUnknownModeBeforeWriting() {
+    auto recorder = std::make_shared<Recorder>();
+    auto controller = openController(recorder);
+    const auto identityWrites = recorder->writeCount();
+    std::ostringstream out;
+    std::ostringstream err;
+    const asb::cli::TestRunEnvironment environment{{}, &out, &err};
+    assert(asb::cli::runControllerTriggerTest(*controller, triggerOptions("lt", "spider-feedback"),
+                                              environment) == 1);
+    assert(err.str().find("Unknown trigger mode") != std::string::npos);
+    assert(recorder->writeCount() == identityWrites);
+}
+
+void cliClearPutsEveryMotorAtZero() {
+    const auto run = runCli(
+        [](asb::devices::PhysicalController& pad, const asb::cli::TestRunEnvironment& env) {
+            return asb::cli::runControllerClear(pad, env);
+        });
+    assert(run.code == 0);
+    assert(run.out == "Betop trigger and grip motors stopped.\n");
+    assert(run.frames.size() == 1);
+
+    auto recorder = std::make_shared<Recorder>();
+    auto controller = openController(recorder);
+    recorder->set([](Recorder& r) { r.failWrites = true; });
+    std::ostringstream out;
+    std::ostringstream err;
+    const asb::cli::TestRunEnvironment environment{{}, &out, &err};
+    assert(asb::cli::runControllerClear(*controller, environment) == 4);
+    assert(err.str().find("Error while clearing betop outputs") != std::string::npos);
+}
+
+void apexOnlyCommandsRefuseABetopPad() {
+    auto recorder = std::make_shared<Recorder>();
+    const auto betopFamily = asb::betop::controllerFamily(
+        testEnvironment(recorder, fastTiming(), {}, {kp70cWired()}));
+    asb::devices::ControllerFamily apexFamily{};
+    apexFamily.name = "flydigi";
+    apexFamily.findCandidates = [](std::string&) {
+        return std::vector<HidDeviceInfo>{
+            interfaceInfo(0x37D7, 0x2401, 0xFFA0, 0x0001, L"apex-vendor")};
+    };
+    asb::devices::ControllerFamily emptyApex{};
+    emptyApex.name = "flydigi";
+    emptyApex.findCandidates = [](std::string&) { return std::vector<HidDeviceInfo>{}; };
+    auto emptyBetop = betopFamily;
+    emptyBetop.findCandidates = [](std::string&) { return std::vector<HidDeviceInfo>{}; };
+
+    const std::vector<asb::devices::ControllerFamily> betopOnly{emptyApex, betopFamily};
+    const std::vector<asb::devices::ControllerFamily> both{apexFamily, betopFamily};
+    const std::vector<asb::devices::ControllerFamily> apexOnly{apexFamily, emptyBetop};
+    const std::vector<asb::devices::ControllerFamily> nobody{emptyApex, emptyBetop};
+
+    std::string message;
+    const auto refuse = [&](const std::vector<asb::devices::ControllerFamily>& families,
+                            std::optional<std::size_t> index) {
+        std::ostringstream err;
+        const auto code = asb::cli::refuseOnBetop(families, index, "no resistance motor", err);
+        message = err.str();
+        return code;
+    };
+    // Only a Betop connected: one clear message, its own non-zero exit code.
+    auto code = refuse(betopOnly, std::nullopt);
+    assert(code == asb::cli::kExitUnsupportedOnBetop && *code != 0);
+    assert(message == "not supported on Betop KP70: no resistance motor\n");
+    assert(refuse(betopOnly, 0) == asb::cli::kExitUnsupportedOnBetop);
+    // APEX behaviour is untouched: APEX alone, APEX picked by index, or APEX plus
+    // Betop without an index (the APEX-only commands still find the one APEX).
+    assert(!refuse(apexOnly, std::nullopt) && message.empty());
+    assert(!refuse(apexOnly, 0));
+    assert(!refuse(both, std::nullopt) && message.empty());
+    assert(!refuse(both, 0));
+    assert(refuse(both, 1) == asb::cli::kExitUnsupportedOnBetop);
+    // Out of range or nothing connected: the command's own error stands.
+    assert(!refuse(both, 7));
+    assert(!refuse(nobody, std::nullopt));
+    // The refusal opens nothing and writes nothing.
+    assert(recorder->writeCount() == 0);
+}
+
+void triggerMotorOverrideReachesOnlyTheTriggerMotors() {
+    auto recorder = std::make_shared<Recorder>();
+    auto controller = openController(recorder);
+    assert(!controller->establishFeedbackBaseline(true));
+    asb::devices::FeedbackSettings settings{};
+    settings.routeRumble = true;
+    controller->createFeedback(settings, {});
+    assert(controller->setTriggerMotorOverride(asb::devices::TriggerMotorLevels{7, 9}));
+    std::string error;
+    assert(controller->startFeedback(error));
+    asb::dualsense::DualSenseFeedback rumble{};
+    rumble.enableBits1 = 0x01;
+    rumble.rumbleLeft = 33;
+    rumble.rumbleRight = 44;
+    controller->handleFeedback(rumble);
+    assert(waitFor(
+        [&] {
+            return anyFrame(vibrateFrames(recorder->snapshot()),
+                            [](const MotorFrame& f) { return f == MotorFrame{33, 44, 7, 9}; });
+        },
+        500ms));
+    // Clearing the override hands the motors back to the pipeline.
+    assert(controller->setTriggerMotorOverride(std::nullopt));
+    assert(waitFor(
+        [&] {
+            return anyFrame(vibrateFrames(recorder->snapshot()),
+                            [](const MotorFrame& f) { return f == MotorFrame{33, 44, 0, 0}; });
+        },
+        500ms));
+    controller->quiesceFeedback();
+    assertOnlyAllowListedWrites(recorder->snapshot());
+}
+
 } // namespace
 
 int main() {
@@ -918,6 +1245,16 @@ int main() {
     batteryPollFeedsTheInputSource();
     openInputUsesTheRequestedXInputSlot();
     reportingStrings();
+    cliRumbleDrivesTheGripsThroughThePipeline();
+    cliRumblePinsOnlyTheRequestedTriggerMotors();
+    cliRumbleStopsAtZeroOnCtrlC();
+    cliRumbleReportsABrokenPadAndNeedsABoundedRun();
+    cliTriggerSideSelectsTheTriggerMotor();
+    cliTriggerRendersResistanceAndPresets();
+    cliTriggerRejectsAnUnknownModeBeforeWriting();
+    cliClearPutsEveryMotorAtZero();
+    apexOnlyCommandsRefuseABetopPad();
+    triggerMotorOverrideReachesOnlyTheTriggerMotors();
     std::cout << "All Betop controller tests passed.\n";
     return 0;
 }

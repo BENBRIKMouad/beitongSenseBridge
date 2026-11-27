@@ -1,5 +1,6 @@
 #include "cli/Commands.h"
 #include "cli/CommandSupport.h"
+#include "cli/ControllerTestRunner.h"
 #include "core/TriggerResetGuard.h"
 #include "core/RumbleResetGuard.h"
 #include "core/ApexMotionDiagnosticGuard.h"
@@ -16,6 +17,7 @@
 #include "dualsense/RumbleBridge.h"
 #include "dualsense/TouchpadGestureProfile.h"
 #include "flydigi/Apex5Device.h"
+#include "flydigi/FlydigiController.h"
 #include "flydigi/Apex4Protocol.h"
 #include "flydigi/Apex5Protocol.h"
 #include "platform/HidTransport.h"
@@ -70,6 +72,30 @@ std::string dpadDescription(std::uint8_t dpad) {
     return description;
 }
 
+// Opens through the family registry, like identify: APEX and Betop share one index list.
+std::unique_ptr<asb::devices::PhysicalController> openRegisteredController(
+    std::optional<std::size_t> requested, std::string& error) {
+    auto failure = asb::devices::ControllerOpenFailure::Other;
+    return asb::devices::openControllerAt(
+        asb::devices::registeredControllerFamilies(), requested, {}, error, failure);
+}
+
+// Prefix of the existing APEX failure messages, kept verbatim for APEX pads.
+std::string familyLabel(const asb::devices::PhysicalController& controller) {
+    return controller.familyName() == "flydigi" ? "APEX" : std::string(controller.familyName());
+}
+
+TestRunEnvironment testRunEnvironment() {
+    return TestRunEnvironment{
+        [] { return g_stopRequested.load(std::memory_order_relaxed); }, &std::cout, &std::cerr};
+}
+
+// An APEX-only command: a Betop pad gets one clear message and its own exit code.
+std::optional<int> refuseBetop(std::optional<std::size_t> requested, std::string_view reason) {
+    return refuseOnBetop(asb::devices::registeredControllerFamilies(), requested, reason,
+                         std::cerr);
+}
+
 } // namespace
 
 int commandDiagnose(int argc, char** argv) {
@@ -110,17 +136,10 @@ int commandDiagnose(int argc, char** argv) {
 std::optional<asb::flydigi::Apex5Device> openSelectedIndex(
     std::optional<std::size_t> requested, std::string& error);
 
-int runInputStatus(asb::flydigi::Apex5Device& device,
-                   unsigned long seconds,
-                   bool json) {
+int reportInputStatus(std::unique_ptr<asb::platform::PhysicalInputSource> input,
+                      const std::string& warning, const std::string& label,
+                      unsigned long seconds, bool json) {
     std::string error;
-    auto input = asb::platform::openPhysicalInputSource(
-        device.info(), std::nullopt, error);
-    if (!input) {
-        std::cerr << "Complete APEX input source unavailable: " << error << '\n';
-        return 3;
-    }
-    const std::string warning = error;
 
     asb::dualsense::DualSenseInputState lastState{};
     std::uint64_t stateChanges = 0;
@@ -163,7 +182,7 @@ int runInputStatus(asb::flydigi::Apex5Device& device,
             receivedState = true;
         } else if (status == asb::platform::PhysicalInputStatus::Disconnected ||
                    status == asb::platform::PhysicalInputStatus::Error) {
-            std::cerr << "APEX input stream failed: " << error << '\n';
+            std::cerr << label << " input stream failed: " << error << '\n';
             return 4;
         }
     }
@@ -262,6 +281,32 @@ int runInputStatus(asb::flydigi::Apex5Device& device,
     return receivedState ? 0 : 5;
 }
 
+int runInputStatus(asb::devices::PhysicalController& controller,
+                   unsigned long seconds,
+                   bool json) {
+    const auto label = familyLabel(controller);
+    std::string error;
+    auto input = controller.openInput(std::nullopt, error);
+    if (!input) {
+        std::cerr << "Complete " << label << " input source unavailable: " << error << '\n';
+        return 3;
+    }
+    return reportInputStatus(std::move(input), error, label, seconds, json);
+}
+
+int runInputStatus(asb::flydigi::Apex5Device& device,
+                   unsigned long seconds,
+                   bool json) {
+    std::string error;
+    auto input = asb::platform::openPhysicalInputSource(
+        device.info(), std::nullopt, error);
+    if (!input) {
+        std::cerr << "Complete APEX input source unavailable: " << error << '\n';
+        return 3;
+    }
+    return reportInputStatus(std::move(input), error, "APEX", seconds, json);
+}
+
 int commandInputStatus(int argc, char** argv) {
     std::optional<std::size_t> deviceIndex;
     unsigned long seconds = 3;
@@ -303,12 +348,12 @@ int commandInputStatus(int argc, char** argv) {
     }
 
     std::string error;
-    auto device = openSelectedIndex(deviceIndex, error);
-    if (!device) {
+    auto controller = openRegisteredController(deviceIndex, error);
+    if (!controller) {
         std::cerr << "APEX identity verification failed: " << error << '\n';
         return 2;
     }
-    return runInputStatus(*device, seconds, json);
+    return runInputStatus(*controller, seconds, json);
 }
 
 int commandList() {
@@ -365,11 +410,14 @@ int commandIdentify(int argc, char** argv) {
 
 int commandClear(int argc, char** argv) {
     std::string error;
-    auto device = openSelected(argc, argv, error);
-    if (!device) {
+    auto controller = openRegisteredController(parseIndex(argc, argv), error);
+    if (!controller) {
         std::cerr << "Error: " << error << "\n";
         return 3;
     }
+    auto* const flydigi = asb::flydigi::asFlydigi(controller.get());
+    if (!flydigi) return runControllerClear(*controller, testRunEnvironment());
+    auto* const device = &flydigi->device();
     if (device->identity() && device->identity()->isApex6()) {
         if (!device->disableApex6Haptics(error)) {
             std::cerr << "Error while stopping Apex 6 haptics: " << error << '\n';
@@ -434,6 +482,12 @@ int runTestRt(asb::flydigi::Apex5Device& device) {
 }
 
 int commandTestRt(int argc, char** argv) {
+    if (const auto refused = refuseBetop(
+            parseIndex(argc, argv),
+            "test-rt drives APEX FORCEADAPT resistance; the KP70 has trigger vibration motors "
+            "only. Use test-trigger --side rt or test-rumble --rt.")) {
+        return *refused;
+    }
     std::string error;
     auto device = openSelected(argc, argv, error);
     if (!device) {
@@ -969,12 +1023,24 @@ int commandTestTrigger(int argc, char** argv) {
     }
 
     std::string error;
-    auto device = openSelectedIndex(deviceIndex, error);
-    if (!device) {
+    auto controller = openRegisteredController(deviceIndex, error);
+    if (!controller) {
         std::cerr << "Error: " << error << "\n";
         return 3;
     }
-    return runTestTrigger(*device, side, mode, level, customStart, customForce, seconds, forceSweep);
+    auto* const flydigi = asb::flydigi::asFlydigi(controller.get());
+    if (!flydigi) {
+        TriggerTestOptions options;
+        options.side = side;
+        options.mode = mode;
+        options.level = level;
+        options.start = customStart;
+        options.force = customForce;
+        options.duration = std::chrono::seconds(seconds);
+        return runControllerTriggerTest(*controller, options, testRunEnvironment());
+    }
+    return runTestTrigger(flydigi->device(), side, mode, level, customStart, customForce, seconds,
+                          forceSweep);
 }
 
 int runTestRumble(asb::flydigi::Apex5Device& device,
@@ -1062,6 +1128,8 @@ int commandTestRumble(int argc, char** argv) {
     std::uint8_t leftMotor = 48;
     std::uint8_t rightMotor = 32;
     unsigned long seconds = 1;
+    std::optional<std::uint8_t> triggerLeft;
+    std::optional<std::uint8_t> triggerRight;
 
     for (int i = 2; i < argc; ++i) {
         std::string_view opt = argv[i];
@@ -1072,6 +1140,14 @@ int commandTestRumble(int argc, char** argv) {
         } else if (opt == "--right" && i + 1 < argc) {
             try {
                 rightMotor = static_cast<std::uint8_t>(std::clamp(std::stoul(argv[++i]), 0UL, 255UL));
+            } catch (...) {}
+        } else if (opt == "--lt" && i + 1 < argc) {
+            try {
+                triggerLeft = static_cast<std::uint8_t>(std::clamp(std::stoul(argv[++i]), 0UL, 255UL));
+            } catch (...) {}
+        } else if (opt == "--rt" && i + 1 < argc) {
+            try {
+                triggerRight = static_cast<std::uint8_t>(std::clamp(std::stoul(argv[++i]), 0UL, 255UL));
             } catch (...) {}
         } else if (opt == "--seconds" && i + 1 < argc) {
             try {
@@ -1085,12 +1161,27 @@ int commandTestRumble(int argc, char** argv) {
     }
 
     std::string error;
-    auto device = openSelectedIndex(deviceIndex, error);
-    if (!device) {
+    auto controller = openRegisteredController(deviceIndex, error);
+    if (!controller) {
         std::cerr << "Error: " << error << "\n";
         return 3;
     }
-    return runTestRumble(*device, leftMotor, rightMotor, seconds);
+    auto* const flydigi = asb::flydigi::asFlydigi(controller.get());
+    if (!flydigi) {
+        RumbleTestOptions options;
+        options.gripLeft = leftMotor;
+        options.gripRight = rightMotor;
+        options.triggerLeft = triggerLeft;
+        options.triggerRight = triggerRight;
+        options.duration = std::chrono::seconds(seconds);
+        return runControllerRumbleTest(*controller, options, testRunEnvironment());
+    }
+    if (triggerLeft || triggerRight) {
+        std::cerr << "--lt/--rt drive trigger vibration motors, which APEX controllers do not have "
+                     "(Betop KP70 only).\n";
+        return 1;
+    }
+    return runTestRumble(flydigi->device(), leftMotor, rightMotor, seconds);
 }
 
 int commandTestProfileSwitch(int argc, char** argv) {
@@ -1132,6 +1223,7 @@ int commandTestProfileSwitch(int argc, char** argv) {
         }
     }
 
+    if (const auto refused = refuseBetop(deviceIndex, "test-profile-switch changes APEX onboard profile slots; the bridge never writes Betop profiles.")) return *refused;
     std::string error;
     auto device = openSelectedIndex(deviceIndex, error);
     if (!device) {
@@ -1346,6 +1438,7 @@ int commandApex4PortTest(int argc, char** argv) {
         }
     }
 
+    if (const auto refused = refuseBetop(deviceIndex, "apex4-port-test validates APEX 4 input and FORCEADAPT effects.")) return *refused;
     std::string error;
     auto device = openSelectedIndex(deviceIndex, error);
     if (!device) {
@@ -1444,6 +1537,7 @@ int commandApex4GyroCapture(int argc, char** argv) {
         }
     }
 
+    if (const auto refused = refuseBetop(deviceIndex, "apex4-gyro-capture reads APEX 4 motion reports.")) return *refused;
     std::string error;
     auto device = openSelectedIndex(deviceIndex, error);
     if (!device) {
@@ -1721,6 +1815,7 @@ int commandTestRgb(int argc, char** argv) {
         colorArgs.push_back(arg);
     }
 
+    if (const auto refused = refuseBetop(deviceIndex, "test-rgb: the KP70 has no controllable RGB lighting in this bridge.")) return *refused;
     std::string error;
     auto device = openSelectedIndex(deviceIndex, error);
     if (!device) {
@@ -1947,6 +2042,11 @@ int commandTestGyro(int argc, char** argv) {
         }
         return code;
     };
+    if (const auto refused = refuseBetop(
+            deviceIndex,
+            "test-gyro reads APEX motion reports; no Betop gyro read path is known yet.")) {
+        return *refused;
+    }
     // Serialize routing changes with the bridge and other diagnostics.
     auto sessionOwner = asb::platform::createGlobalSessionStop(error);
     if (!sessionOwner) return fail(6, error);
