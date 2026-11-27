@@ -1,0 +1,1855 @@
+# Changelog
+
+## 1.1.0
+
+### Highlights
+
+1.1.0 is a major update that keeps the 1.x numbering. The sections below are the
+detail; in short:
+
+- **2 kHz haptics on the APEX 6 Pro, on by default (flagship).** The grip voice
+  coils now receive the full 2000 samples per second, so native game haptics keep
+  their 500 to 1000 Hz content instead of folding down, a large step for
+  reproducing DualSense effects. **It has not been tested over the long term, so
+  the stability of the controller hardware under long sessions is not
+  validated.** Turn it off with the Tray switch or `--apex6-rate 1000`.
+- **Reworked trigger effects on the APEX 6 Pro and the APEX 5** (APEX 4
+  unchanged): effects follow what they mean, vibration on the APEX 6 Pro, per-zone
+  and rhythmic emulation on the APEX 5.
+- **APEX 6 Pro:** gyroscope and accelerometer, real battery level and charge
+  state, onboard profile slots, trigger effects translated into vibration by
+  meaning, twelve weapon presets, and no more trigger hum after a release.
+- **Several controllers:** the Tray lets you choose which APEX is bridged, and
+  sessions no longer fail when two or more are connected.
+- **Reliability:** the virtual DualSense is kept alive across an APEX 4/5 power
+  cycle (validated on hardware on the APEX 5, not yet on the APEX 4), and automatic activation
+  no longer loops on elevated, anti-cheat or repeatedly failing games.
+- **APEX 5/4:** per-zone and rhythmic trigger emulation on by default (APEX 5),
+  faster rumble cadence (APEX 4).
+- **Tray:** new report window, per-game tuning and reset buttons, manual-fix
+  notes in nine languages, `--force-always-on`.
+- **APEX 6 Pro lightbar sync** and an unlocked onboard profile selector, weapon
+  snaps that are no longer cut by a game's rapid effect resets, and an update
+  package with a signed updater (see below).
+
+### Anonymous version statistics (on by default, can be turned off)
+
+- The Tray and the Playnite extension now ask the project's Cloudflare relay
+  (`GET /v1/latest`) for the latest release instead of calling the GitHub API
+  directly. The relay caches the release for 15 minutes, which also removes the
+  60-requests-per-hour GitHub limit for shared IP addresses, and falls back to
+  GitHub when it is unreachable.
+- The request carries the component, its version and a random installation ID.
+  The relay stores a monthly salted hash of that ID with the version in
+  a D1 database, so distinct installations per version can be counted without
+  following an installation across months. No IP address is stored.
+- A switch in the Tray (**Settings** > **Anonymous version statistics**, nine
+  languages) and a checkbox in the Playnite settings turn it off. Turning it off
+  deletes the installation ID and checks GitHub directly.
+- Installers are still downloaded from GitHub Releases, so release download
+  counts are unchanged, and the installer identity checks are unchanged.
+
+### Updates without the setup
+
+- Each release now also publishes `ApexSenseBridge-Update.zip`: the application
+  files, a `manifest.json` (version, SHA-256 and size of every file, USBip and
+  HidHide versions) and the Playnite extension files. It is downloaded from
+  GitHub Releases like the setup, and has its own download counter.
+- The Tray and the Playnite extension use it when it is available and the
+  drivers are unchanged; otherwise they use the full setup exactly as before.
+  Every `.exe` and `.dll` in the package must carry a valid Authenticode
+  signature from the same publisher as the installed engine, every file must
+  match the manifest, and unsafe paths, unlisted files and older versions are
+  rejected.
+- New `ApexSenseBridgeUpdater.exe`, installed next to the Tray: it runs
+  elevated, copies the package into an administrator-only folder and verifies
+  that copy (not the downloaded file), refuses to run while a bridge session is
+  active, backs up the files it replaces, updates the version in the registry,
+  rolls everything back on any failure, logs to
+  `%ProgramData%\ApexSenseBridge\update.log` and restarts the Tray.
+- The Playnite extension swaps its own files by renaming the loaded DLL, then
+  asks for a Playnite restart. If an update attempt fails, the Tray offers the
+  setup for that version instead of retrying the package.
+- Release scripts: `build-update-package.ps1`, `build-updater.ps1`, and
+  `verify-version-consistency.ps1` checks the package, its hashes and signatures
+  and the updater version.
+
+### APEX 6 Pro: 2 kHz grip haptics (on by default)
+
+- **Not tested over the long term.** The stability of the controller hardware
+  under long sessions at 2 kHz is not validated; see the known limits below.
+
+- The APEX 6 Pro plays its haptic stream at 2000 samples per second, but the
+  bridge has always fed it 1000: eight samples per 8 ms report, doubled by the
+  controller's own interpolation. A new opt-in mode clears that interpolation
+  flag and sends two raw eight-sample reports per 8 ms block, 4 ms apart, so
+  native game haptics keep their 500 to 1000 Hz content.
+- It is on by default: `--apex6-rate 2000` (needs `--rumble`) selects it and
+  `--apex6-rate 1000` returns to the previous stream. The Tray has a matching
+  "2 kHz grip haptics" switch, shown for the APEX 6 Pro only and on by default.
+  With any other controller, or with
+  grip vibration off, the engine silently stays at 1000, so the switch can be
+  left on.
+- It needs the integrated libVIIPER `v0.7.0-asb14`. Its virtual DualSense now
+  filters the 48 kHz haptic channels with a proper low-pass FIR (within 0.25 dB
+  up to 800 Hz, at least 48 dB down from 1150 Hz) and decimates them to 2 kHz.
+  With an older libVIIPER or the sidecar backend the mode falls back to the
+  1 kHz data interpolated to 2 kHz; the session summary then shows
+  `apex6_waveform_upsampled_blocks` instead of `apex6_waveform_2k_blocks`.
+  Effects that the bridge synthesises itself (trigger effects, rumble) are
+  interpolated to 2 kHz the same way the controller did it, so they sound the
+  same as before.
+- Checked on one APEX 6 Pro through its 2.4 GHz receiver (firmware 9.0.6.8),
+  by ear: tones of 700 and 900 Hz sent this way were heard an octave above
+  their 350 and 450 Hz references in 5 trials out of 5, in both orders, and two
+  identical tones were judged identical. Nothing was measured with a sensor,
+  and wired mode was not tried. A pure 700 Hz tone and a short fanfare played
+  through the real bridge were judged clearly better at 2000 than at 1000: the
+  700 Hz tone kept its pitch instead of folding down to a low one.
+- Known limits: light stutters can appear during long continuous effects. In a
+  side-by-side test they were heard identically with the 1000 and the 2000
+  stream, so they are not specific to this mode; the cause is not isolated (the
+  controller's clock, the radio link and the PC are suspected; wired mode was not
+  tried). The controller's interpolation lowers the top of the band (about -3.6 dB at 700 Hz and -6 dB
+  at 900 Hz), the motors give little sensation above roughly 300 Hz, and the
+  two triggers still share one signal. Whether real games send enough energy
+  between 500 and 1000 Hz for this to be noticeable has not been measured yet.
+
+### Choosing between several APEX controllers
+
+- With two or more APEX controllers or receivers connected, the Tray no longer
+  locks the settings. It identifies each controller, and the top bar shows the
+  selected model followed by the number of the others, for example
+  "Apex 6 Pro + 1".
+- Click that badge (or press View on a gamepad, outside the Games tab) to open
+  the list and pick a controller. The home picture, the settings and the next
+  bridge session follow it: with an APEX 6 Pro and an APEX 5, choosing the
+  APEX 5 shows "Apex 5 + 1", its picture and its own settings. Two controllers
+  of the same model are listed as "Apex 5 #1" and "Apex 5 #2" and share that
+  model's settings.
+- The choice is saved by the controller's HID path and given to the engine as
+  the device index each time a session starts, including when the dashboard is
+  closed. The controller tests (triggers, rumble, RGB, gyro, reset) use the
+  same controller. While a bridge session is running the list stays visible
+  but the choice is locked: stop the bridge to switch. The engine still bridges
+  one controller at a time.
+- An unplugged chosen controller is forgotten only when several others remain;
+  with a single controller left it is used, and the choice comes back when the
+  chosen one returns. A momentary list failure no longer flaps the controller.
+- The onboard profile selector is no longer locked on an APEX 6 Pro (the engine
+  already supported its profile slot); it stays locked on an APEX 4.
+- Home picture: the three controller pictures are cropped to their visible
+  area, so an APEX 6 Pro or an APEX 4 is no longer drawn much smaller than an
+  APEX 5.
+
+### APEX 6 Pro: lightbar sync
+
+- `--sync-lightbar` and the "DualSense Lightbar sync (RGB)" setting now work on
+  an APEX 6 Pro, with the same behaviour as on the APEX 5: the color the game
+  sends to the virtual DualSense is shown as a solid color, capped by the
+  brightness saved in Space Station and the "Lightbar max brightness" slider,
+  and the original lighting is restored when the session ends. The setting is
+  off by default, and an old APEX 5 sync preference is not applied to an
+  APEX 6 Pro.
+- Measured on a real controller: the lighting block (RAM 4, `LGHT`) is written
+  with the generic `0xA4` RAM write (CRC32 checked) and it is kept after the
+  controller is switched off, so every color is a stored write. The bridge
+  therefore limits it: at most one color every 1.5 s (about 1 s of a write is
+  needed anyway), colors closer than 12 per channel are ignored, and at most
+  300 writes per session, after which the color stays as is until the end.
+- The original lighting is saved to `%LOCALAPPDATA%\ApexSenseBridge\apex6_led_backup.bin`
+  before the first change, restored (and read back) when the session ends or is
+  stopped, and restored by the next session if the bridge was killed. If the
+  lighting cannot be read, has an unknown format or the backup cannot be
+  saved, nothing is written and the session starts without lightbar sync.
+- New `Apex6Lighting` codec (`LGHT` v2: SOLID, BREATHING, GRADIENT, STREAMING,
+  DEFAULT; RAM information, block read and `0xA4` begin/chunk/commit/abort
+  frames) with `apex6_lighting` unit tests built from bytes captured on the
+  controller, and `Apex5Device::readApex6Ram` / `writeApex6Ram`.
+
+### APEX 6 Pro: trigger effects translated into vibration by meaning
+
+- The APEX 6 Pro triggers only vibrate, so each DualSense trigger effect is now
+  translated into a vibration that follows what the effect means, instead of a
+  flat buzz. The amplitudes and durations are tuned proposals that still need
+  to be judged by feel; nothing here is calibrated against a real DualSense.
+- **Weapon / break effects** (native Weapon, legacy break modes, Lock): one
+  strong vibration burst (about 50 ms) when the trigger crosses the break
+  point, then silence. Nothing is played before the break point, nothing is
+  repeated while the trigger is held, and the effect re-arms when the trigger
+  is released. The burst strength follows the effect strength (never above the
+  existing output limit).
+- **Bow**: the vibration grows with the draw, one strong burst at the release
+  point, then nothing until the trigger is released and drawn again.
+- **Progressive resistance (Feedback) and Vibration effects**: the amplitude now
+  moves smoothly between zones instead of jumping at each zone boundary, and
+  fades in and out where a zone starts and ends. Zone strengths and the
+  requested vibration frequency are still honoured as before.
+- **Machine and Galloping effects** are decoded and rendered as a rhythm
+  (amplitude swinging between the two levels, or two beats per cycle) over the
+  requested zones, instead of a constant vibration. Invalid combinations keep
+  the previous translation.
+- A game that refreshes a trigger effect while a burst is playing no longer cuts
+  the burst, and a burst now has priority over a sustained effect on the other
+  trigger so it is not lost.
+- Twelve weapon presets (machine gun, rifle, submachine gun, light machine gun,
+  pistol, shotgun, sniper rifle, sword, blade, dagger, axe, club) can be played
+  with `test-trigger --mode <preset>` and from the Tray trigger test. Except
+  for the sniper rifle, each preset reproduces the shape of the matching
+  weapon scene built into the controller, synthesised from a few damped
+  sinusoids: a low carrier (about 56 to 70 Hz) for the firearms, axe and club,
+  about 220 to 238 Hz for sword, blade and dagger, a short attack, full
+  amplitude, a natural decay and the scene's duration. The pistol and shotgun
+  keep the scene's three parts (hit, texture, recoil).
+- Rhythmic presets repeat at the scene's own rate, with no gap: about 10.6
+  shots per second for the machine gun and light machine gun, 11.9 for the
+  rifle and 16.7 for the submachine gun. One-shot presets fire once per press
+  and play to the end, as before.
+- Level 4 follows the scene's default strength; levels 1 to 3 play 50, 70 and
+  85 % of it. The sniper rifle keeps its previous rendering (a strong hit
+  followed by a tail of about one second), preferred by feel to the original.
+- The presets may now use the full trigger output range (127 instead of 96).
+  The controller halves real-time trigger samples, so this stays below the
+  level its own scenes drive. The submachine gun, sword, blade, dagger, axe and
+  club still cannot reach the scene's full strength over the real-time
+  channel. The native DualSense effects keep exactly their previous strength.
+- `test-trigger` on an APEX 6 Pro now plays the real native effect through the
+  bridge renderer and follows your trigger (press and release it during the
+  test), or a scripted travel with `--sweep`. It prints a short summary of the
+  frames and bursts it played. APEX 4/5 behaviour is unchanged.
+- In the Tray trigger test, the weapon and bow descriptions explain the new
+  behaviour in all nine languages, a status line asks you to press the trigger,
+  the test runs for 5 seconds, and the twelve presets are selectable.
+
+### APEX 6 Pro: weapon snaps survive a game's rapid effect resets
+
+- Games set and clear the trigger effect about sixteen times a second. A clear
+  used to cut the snap in progress, and setting the effect again forgot the
+  previous trigger position, so many presses never crossed the break point. A
+  clear no longer cuts a snap, and the position and armed state survive a new
+  effect.
+- A trigger clear is now held for 100 ms before it is applied, and the session
+  telemetry reports the peak game rumble (`apex6_rumble_left_peak`,
+  `apex6_rumble_right_peak`). The `test-trigger` summary counts the trigger
+  presses.
+
+### APEX 6 Pro: grip motors left alone when only the triggers are driven
+
+- When the bridge or `test-trigger` drives only the trigger vibration (grip
+  routing off), the grip motors are no longer switched to realtime mode: they
+  stay in the controller's own mode, as the official engine does in the same
+  situation. With grip routing on, nothing changes. Checked by feel on one
+  controller: it does not remove the grip vibration felt during long trigger
+  effects, so that vibration has another cause.
+
+### APEX 6 Pro: onboard profile slot
+
+- `test-profile-switch` and `bridge-triggers --apex-profile 1..4` now work on an
+  APEX 6 Pro as well as on an APEX 5. The vendor commands `0xA1` (read the slot
+  state) and `0xA2` (select a slot) were checked on a real APEX 6 Pro over the
+  dongle: both reply with the same 11-byte state (active slot, one checksum per
+  slot, one global checksum), the selection takes effect at once, and the
+  original slot is restored and verified when the session or the test ends.
+  A watchdog restore after a crash accepts the APEX 6 Pro too.
+- `test-profile-switch` prints the slot checksums before and after the test on
+  the APEX 6 Pro and fails if they changed, so it proves that nothing was saved
+  to the controller.
+- A `--controller-calibration` entry for the APEX 6 Pro no longer discards
+  `--apex-profile` (only the APEX 4 entry does). RGB lightbar synchronization
+  on the APEX 6 Pro is described under "APEX 6 Pro: lightbar sync".
+
+### APEX 6 Pro: gyroscope and accelerometer
+
+- A bridge session now forwards the APEX 6 Pro motion sensors to the virtual
+  DualSense. The controller only streams them after the vendor routing command
+  `0x11` is written, so the session enables the raw-data routing at start, waits
+  for a first motion report (1.5 s at most) and restores the routing when the
+  session ends. If another application owns the input transport, if the
+  controller does not advertise a motion sensor, or if no report arrives, the
+  session starts without motion input and prints a warning.
+- Checked on a real APEX 6 Pro over the dongle: about 170 reports per second, a
+  full turn flat on a table gives 16.4 to 16.7 units per degree per second, and
+  gravity reads 10 000 per g. The gyroscope words are stored in a different order
+  from the accelerometer words on this model: the axes and signs were fitted
+  against the accelerometer and confirmed with a full turn and two tilt poses
+  (front edge up, right side down). The scale comes from one controller.
+- `test-gyro` works on the APEX 6 Pro and prints the vendor motion report count.
+  `test-gyro --stream --seconds N` now stops after N seconds and restores the
+  routing, instead of running until it is interrupted.
+
+### APEX 6 Pro: battery level and charge state
+
+- The identity exchange now also decodes the battery level, the charge state and
+  the seven firmware versions. When the controller reports a level, the virtual
+  DualSense receives the real percentage and charge state, instead of a fixed
+  100 %. A level of 0 with no charge indication is
+  treated as "not reported", so a controller that does not fill the field keeps
+  showing 100 %. The 0-10 scale comes from the vendor protocol and still needs
+  confirmation on every firmware. The firmware versions are decoded and kept
+  internally, without being displayed. The battery is then refreshed every 15
+  seconds without waiting for the reply: one request, then short polls. The
+  refresh switches itself off for the session if a controller call takes more
+  than 5 ms twice, or if the controller fails to answer three times in a row.
+- The telemetry file gains `battery_known`, `battery_source`, `battery_refreshes`
+  and `battery_refresh_failures`, so a measured battery can be told apart from the
+  default 100 %, plus `battery_refresh_slow_calls`, `battery_refresh_max_call_us`
+  and `battery_refresh_disabled` to see what the refresh costs.
+
+### Warning when Flydigi X-Haptics is running
+
+- The bridge now prints a warning at startup when `XHaptics.exe` or
+  `x-haptic-engine-fusion.exe` is running, because that engine can send haptic
+  frames to the same controller. Nothing is stopped or blocked.
+
+### Alan Wake 2: touchpad remapping and a detailed remapping panel in the Tray
+
+- New `alan-wake-2` touchpad profile. On the Xbox layout, `View` opens the Mind
+  Place / Writer's Room and holding it goes straight to the map; the DualSense
+  version expects the right and left sides of the touchpad instead. A `View` tap
+  is now sent as a right-side click and a hold (400 ms) as a left-side click kept
+  down until release. Previously `View` was a centre click, which the game ignores.
+  (Issue #73)
+- The **Touchpad remapping** pill in the Tray game details now opens a panel,
+  like the manual-fix one, that lists for each profile the APEX control (Xbox
+  layout) and the DualSense input it becomes, with what it does in the game.
+  Available in all nine languages.
+
+### APEX 6 Pro: trigger vibration no longer rings after release on newer firmware
+
+- Newer controller firmware keeps playing the last trigger waveform when the
+  trigger channel is simply switched off. When a trigger effect ends, the bridge
+  now sends a few explicit zero-amplitude trigger frames (trigger channel still
+  enabled) before muting it, so the trigger and grip "hum" stops at release.
+  (Issue #74)
+
+### Report window: categories, full logs and saving without a GitHub account
+
+- **Settings → Send a report** opens a choice with an icon and a title for each
+  entry: **Bug**, **Feature or improvement**, **Unsupported game** and
+  **Download the logs**. The first three open the form for that category (matching
+  the GitHub automation; an unsupported game asks for the game name and an
+  optional executable or store link; feature requests carry no diagnostics). The
+  last one saves the logs as a ZIP straight away.
+- The report can attach the **full logs** as a ZIP (user name and personal
+  folders removed, last 8 MB of each log). The ZIP is copied like the screenshots
+  so it can be pasted into the issue with Ctrl+V.
+- Without a GitHub account, a small link next to the main button sends the report
+  anonymously: a relay (Cloudflare Worker, `tools/report-relay`) opens the issue
+  through the `apexsensebridge-reports` GitHub App, so the issue is public and
+  authored by the bot, without the reporter's name. Images are served through
+  unguessable links; attached full logs are readable only by the maintainer. If
+  the relay cannot be reached, the Tray offers to save the report, diagnostics,
+  logs and images as one file instead.
+- New `game-request` label and `[Unsupported game]` title rule for the issue
+  automation.
+
+### Catalogue: workaround notes for manual-fix games
+
+- The nightly catalogue update now reads each manual-fix game's PCGamingWiki
+  page and stores, per feature (adaptive triggers, haptic feedback), the
+  workaround note in `manualFixDetails`: a cleaned plain-text note (at most 600
+  characters), up to 6 links (external links and namespaced wiki pages such as
+  the DSX section) and the well-known helper tools it names (DSX, DSY,
+  RacingDSX, DualSenseAT, Special K, SimHub).
+- When a page cannot be read, the previous notes are kept, so a PCGamingWiki
+  outage never empties the catalogue. Games that no longer need a manual fix
+  lose the field.
+- `validate_supported_games.py` checks the new field (matching manual-fix
+  flag, HTTPS links, known tool names). The compatibility of each workaround
+  with the virtual DualSense is not known and is not inferred by the update.
+- The Tray shows these notes without adding permanent clutter: the **Manual
+  fix** badge of a game's detail pane (also **Manual fix applied**) is now
+  clickable and unfolds a panel right below the badges, collapsed by default and
+  closed again when another game is selected. The panel lists, per feature, the
+  PCGamingWiki note, the tools it names and its links (plain HTTPS addresses
+  only, opened in the default browser), a button to the game's PCGamingWiki page
+  and a warning that the workaround was not tested with the virtual DualSense.
+  The "Allow automatic activation" switch and its explanation moved into this
+  panel, so the pane keeps its former layout when it is folded. The panel is
+  mouse-only, like the per-game tuning controls.
+- The notes and the generic link labels ("Custom config", "Mod") are shown in
+  the interface language. The translations live in
+  `data/manual_fix_translations.json`, keyed by a hash of the English note, in
+  the 8 non-English languages; the nightly update attaches them to the
+  catalogue (`translations`). Nothing needs reviewing day to day: when
+  PCGamingWiki adds or rewrites a note its hash changes, the old translation is
+  dropped and the nightly update translates the new text with the free
+  MyMemory web service (no account, no key, nothing to install) and commits it
+  to `data/manual_fix_translations.json` together with the catalogue. The tool
+  names (DSX, RacingDSX, Special K…) are hidden from the service behind neutral
+  tokens and put back afterwards. Each language is checked on its own (one
+  line, no added web address, a reasonable length, every tool name of the
+  source) and only the good ones are kept; a rejected language, a service
+  failure or the daily free quota (about 5000 characters) just leaves the
+  English text in the Tray, and the note is retried the next night. The
+  validator enforces the same rules on the stored file. Optionally, the
+  environment variable `MANUAL_FIX_TRANSLATION_EMAIL` raises the free quota
+  tenfold. Machine translation is less polished than the hand-written one the
+  25 current notes have, and generic link labels are not translated
+  automatically.
+- The Tray downloaded its catalogue from a `main` branch that the repository
+  does not have; it now reads `stable`, the branch the nightly update keeps
+  current. That copy has no manual-fix notes until the updated script and data
+  reach `stable`. A manual-fix game whose downloaded entry carries no note now falls back
+  to the note embedded in the Tray's own catalogue (as already done for
+  profiles); notes present in the downloaded catalogue always win.
+
+### Reset buttons for controller tuning, per-game tuning and a lighter executable control
+
+- Each tuning slider (trigger strength, vibration strength, APEX 4 gyro and
+  haptic activation threshold) has a reset button that restores the default.
+- A game's detail pane has one "Customize settings for this game" button. It
+  reveals trigger strength, vibration strength and (APEX 4 and 5) the haptic
+  threshold for that game only; "Default settings" returns all three to the
+  global values. Applied when the game's session starts. The APEX 6 Pro keeps
+  its fixed threshold of 0 and its 100 % vibration limit.
+- The game executable is a single button: choose an .exe, then the same button
+  returns to automatic detection. The dropdown of learned executables is gone;
+  learned executables are still used automatically and managed in the learned
+  executables tab.
+- The Support button no longer has a white outline.
+
+### The virtual DualSense survives a controller power cycle (APEX 4 and APEX 5)
+
+- Switching the APEX off, letting it sleep (the 2.4 GHz receiver stays present
+  but goes silent for one second) or unplugging it during a session no longer
+  ends the engine. It keeps the virtual DualSense connected with a neutral input
+  and waits for the same controller, so a game that was running does not have
+  to be restarted and its button prompts do not flip. The wait lasts 10 minutes
+  by default; `--reattach-seconds N` (0 to 3600) changes it and `0` restores the
+  previous behaviour (the engine stops and the Tray offers its voluntary
+  recovery).
+- When the controller answers again the bridge verifies its identity, accepts
+  only the same model and, with several APEX connected, only the interface it
+  was using (same path, then serial number, then container). It then refreshes
+  the HidHide device list so a controller that came back under new device
+  identifiers (other USB port, cable instead of receiver) is hidden again,
+  re-applies the requested APEX profile and the input routing when the power
+  cycle reset them, re-establishes the neutral trigger and rumble baseline,
+  reopens the physical input with three fresh reports and, on an APEX 5, the
+  independent LT/RT stream, then recreates the trigger and rumble bridges. The
+  game's last trigger effect and RGB colour are replayed; rumble is never
+  replayed.
+- More than six losses within 10 minutes, no return within the window, an APEX
+  6 Pro, a different model or an isolation refresh that keeps failing fall back
+  to the previous behaviour. Stopping a session while the controller is off now
+  ends cleanly: restoring the original profile and input routing is deferred to
+  the next time that controller is awake (the same record as
+  [#44](https://github.com/ReynArts/ApexSenseBridge/issues/44)/[#45](https://github.com/ReynArts/ApexSenseBridge/issues/45))
+  instead of failing the session.
+- The session progress block gains the bit `PhysicalLost` (16) while the engine
+  waits; the phase stays Ready. The Tray shows "Waiting for controller" with an
+  explanation, offers no recovery and records no failure. Telemetry reports
+  `physical_reattaches` and `physical_lost_ms`.
+- New tests cover the controller matching, the loss budget, the reattach plan,
+  the feedback router that remembers the last effects, the new option, the
+  progress bit, closing the device transport and the Tray status. Not yet
+  validated on hardware: power-cycling an APEX 4/5 during a game, and a
+  controller returning on another USB port.
+
+### Home no longer covered by the running game's cover art
+
+- With a game running, a portrait cover (such as a Steam capsule) could stretch
+  the home banner to several thousand pixels: the blurred image filled the whole
+  home tab and pushed the status, title and controller out of the window. The
+  cover is now painted as a background brush, so it no longer takes part in the
+  layout.
+
+### Game detection: Grand Theft Auto V Enhanced was matched to the original game
+
+- `GTA5_Enhanced.exe` carries the product name "Grand Theft Auto V", and the
+  detection kept the first exact match, so the process was attached to the
+  original "Grand Theft Auto V" entry (which needs a manual fix) and skipped: the
+  bridge never started for the real game. When several clues give an exact match,
+  the most specific game now wins, so the install folder "Grand Theft Auto V
+  Enhanced" beats the product name.
+
+### Why keeping the Xbox prompts with adaptive triggers is not offered
+
+- Tried and removed: delaying the start of the bridge after the game is detected,
+  hoping a game that chooses its prompts at launch would keep the Xbox ones. On
+  Grand Theft Auto V Enhanced (Steam), one session with the bridge attached 26 s
+  after the game process appeared kept the Xbox prompts but the game sent no
+  adaptive-trigger effect (5 distinct blocks, all off or zero force); another
+  attached after 20 s showed PlayStation prompts with weapon and vibration
+  effects, as did the sessions without delay. The game seems to choose its
+  controller type once, between roughly 20 and 26 s after it starts, and that same
+  choice enables or disables the DualSense effects. Xbox prompts and adaptive
+  triggers did not come together with this method; each result is a single
+  session.
+- Flydigi Space Station has no such delay: its decompiled code enables its
+  DualSense as soon as the game process is seen (about 0.5 s on Grand Theft Auto V
+  Enhanced in its own log), and on this machine it showed PlayStation prompts
+  there as well. An earlier session where it showed Xbox prompts remains
+  unexplained.
+
+### Lightbar sync keeps the Space Station brightness, with a limit (APEX 5)
+
+- "DualSense Lightbar sync (RGB)" no longer forces the LEDs to full
+  brightness. Each synchronized color is written with the brightness saved in
+  the controller profile by Flydigi Space Station, so a dimmed controller stays
+  dimmed while its color follows the game.
+- A "Lightbar max brightness" slider (0 to 100%, default 100%) next to the
+  sync switch in the Tray settings, APEX 5 only and translated in every
+  language, caps that brightness further. The Playnite extension has the same
+  field. The engine takes it as `--lightbar-brightness 0..100` on
+  `bridge-triggers`, or as an optional ninth field of
+  `--controller-calibration` (`MODEL:...:YAW:RGBBRIGHTNESS`); older launchers
+  that pass eight fields keep the full brightness. The startup banner and the
+  end-of-session summary report the brightness used, the Space Station value
+  and the limit.
+
+### Per-zone and rhythmic trigger emulation (APEX 5, on by default)
+
+- The APEX 5 now follows DualSense trigger curves and rhythms from the PC. It
+  is on by default; `--no-zone-emulation` on `bridge-triggers` turns it off
+  (`--zone-emulation` is still accepted and does nothing). The Tray has a
+  "Trigger effect emulation" switch in its settings (APEX 5 only, on by
+  default, translated in every language), and the Playnite extension has the
+  same option in its settings. APEX 4 and APEX 6 are unchanged. A regression test feeds 3,400 varied effects to the bridge with and
+  without the emulation: the 3,239 that the emulation does not handle produce
+  exactly the same writes and counters as before, and only the 161 that the
+  old bridge flattened (graded or gapped `0x21`/`0x26` profiles, Galloping,
+  Machine) change.
+- Latency on an APEX 5: a zone update costs 4 microseconds on average inside the
+  bridge, and the rhythm clock is 0.33 ms late on average (0.91 ms at most). The
+  trigger actuator itself needs about 90 ms to react, which dominates. The
+  telemetry reports `zone_latency_*` and `periodic_lateness_*`.
+- A DualSense Feedback effect (`0x21`, including a slope/progressive
+  ramp) carries ten per-zone forces, but the APEX 4/5 command has a single
+  resistance. Until now the bridge collapsed such a profile into one constant
+  resistance at its peak force.
+- The forces now follow the scale measured on an APEX 5 (1, 16, 32, 64, 96, 128,
+  160, 192 for DualSense strengths 1 to 8, and amplitudes 1 to 80 for
+  vibration), still scaled by the trigger-strength setting. A profile that one resistance cannot represent
+  (graded forces, gaps between zones, or ending before the last zone) is
+  followed instead: the bridge re-sends the resistance each time the trigger
+  crosses a zone boundary, with a small hysteresis on the way back, and releases
+  the trigger after the last active zone. Uniform profiles keep the existing
+  translation and behaviour. The force scale (8 to 64) and the
+  trigger-strength setting are unchanged.
+- A vibration profile (`0x26`) with different amplitudes per zone is followed the
+  same way, with a constant start position and a wider hysteresis (30 axis
+  units) because the vibration itself moves the trigger axis. It is emulated only
+  when the requested frequency is 25 or more; slower vibrations keep the static
+  translation, because a 15 frequency produced rapid zone toggling on an APEX 5.
+- DualSense Galloping (`0x23`) and Machine (`0x27`) have a rhythm that the APEX
+  command cannot express, so with the option they are played from the PC over
+  time: Galloping as two beats per cycle at 1 to 8 Hz, Machine as an amplitude
+  modulated between its two levels over its period. They are interpretations of
+  the generator's documentation. On an APEX 5 a heartbeat (Galloping, 1 Hz)
+  was recognised and a gallop (2 Hz) was judged fine; very short beats are not
+  felt while the trigger is held mid-travel, so a beat lasts at least 150 ms there
+  (40 ms when fully pressed). A Machine burst was judged good once its faint
+  parts were raised to amplitude 40 away from the fully pressed position.
+- Telemetry reports `zone_profiles`, `zone_transitions`, `periodic_profiles` and
+  `periodic_transitions`.
+- The `Apex45TriggerCapture --zone-check` diagnostic compares the static
+  translation with the emulation for a progressive ramp and for a wall followed
+  by a free zone. On an APEX 5 over the 2.4 GHz receiver, one tester felt and
+  heard the ramp without jolts or delay and found the wall-then-free effect
+  working as intended; the ramp's contrast against a constant resistance was
+  small on the current 8 to 64 force scale. Single-user, subjective, not
+  calibrated.
+
+### Automatic activation loops and stuck sessions ([#53](https://github.com/ReynArts/ApexSenseBridge/issues/53), [#54](https://github.com/ReynArts/ApexSenseBridge/issues/54), [#55](https://github.com/ReynArts/ApexSenseBridge/issues/55), [#59](https://github.com/ReynArts/ApexSenseBridge/issues/59))
+
+- The Tray now counts start failures per game instead of per process: two
+  identical failures of the same game within 3 minutes pause automatic starts
+  even when a launcher or anti-cheat respawns the game with a new process ID.
+  An engine that stops unexpectedly after becoming ready is retried after 10 s
+  and paused the same way. The notification shows the engine error and opens the
+  dashboard, where Retry is available.
+- During the first 3 minutes of a session the bridge waits 10 s (instead of 2 s)
+  for a replacement game process, and a process from the active game's install
+  folder (such as `*-Win64-Shipping.exe`) is attached to the session instead of
+  ending it.
+- "Launch a game (.exe)" now ends its session about 15 s after the game closes
+  and returns the dashboard to idle (cover art and title included). If a session
+  is already active, the Tray offers to stop it first.
+- A runtime APEX feedback-writer or virtual-input failure now offers manual
+  recovery instead of restarting the bridge immediately, which looped the
+  virtual DualSense connecting and disconnecting.
+
+### Elevated and anti-cheat protected games no longer look closed ([#67](https://github.com/ReynArts/ApexSenseBridge/issues/67))
+
+- The Tray no longer treats a running game as exited when Windows denies full
+  process access (elevated games, anti-cheat protected games). It used to detach
+  the game about a second after the bridge was ready, restart the session, and
+  repeat every few seconds, which made the virtual DualSense reconnect
+  continuously and the game flip between Xbox and PlayStation glyphs. Liveness
+  now needs only limited query rights, falls back to a system process snapshot
+  when the process cannot be opened, compares the process creation time to guard
+  against reused process IDs, and never detaches on an unclassified error. The
+  same defect is fixed in executable learning (such games were never learned),
+  the Steam check, the engine start time and the active-session reader.
+### Two or more APEX controllers connected ([#70](https://github.com/ReynArts/ApexSenseBridge/issues/70))
+
+- With two or more APEX controllers or receivers connected, bridge sessions no
+  longer fail with "More than one Flydigi controller vendor interface was found.
+  Run 'list' and pass the wanted index", an error that the Tray retried every
+  10 s without ever starting a session. The interfaces are put in a stable order
+  (by HID path, the order `list` prints) and the first one that answers the
+  identity check is bridged; the choice is logged. Diagnostic commands
+  (`identify`, `test-*`, `clear`) stay strict and explain that several
+  controllers are present.
+- The Tray publishes the model the engine verified during a session and lets
+  you choose the controller (see "Choosing between several APEX controllers"
+  above). One controller is bridged at a time; bridging two controllers at once
+  (couch co-op) is not supported.
+### Virtual DualSense readiness
+
+- A HID path that existed before the session and later disappeared is treated
+  as new again. A virtual DualSense that reuses the path of the previous
+  session's device no longer fails both readiness attempts with "firmware was
+  not found".
+- The readiness probe waits adaptively (4 s, extended up to 6.5 s while the
+  interface is still being published), honours stop requests at every wait
+  (exit code 10) and logs one diagnostic line per attempt. Telemetry reports
+  `virtual_startup_probes`. The worst-case startup of this step is about 15 s.
+  `--verify-virtual-input` watches the interface that was verified, not the
+  first DualSense found.
+
+### APEX 4 identity, rumble stop and controller test ([#56](https://github.com/ReynArts/ApexSenseBridge/pull/56), [#62](https://github.com/ReynArts/ApexSenseBridge/issues/62), [#41](https://github.com/ReynArts/ApexSenseBridge/issues/41))
+
+- APEX 4 identity requests are sent at most three times, 1.5 s apart, also
+  across reopen retries, instead of up to 30 at 100 ms (contributed by
+  @MuhannadYT).
+- On an APEX 4 a rumble stop is written before pending trigger effects, and
+  audio-haptic rumble stops within about 100 ms when the haptic audio stream
+  ends, even if the game sends nothing else.
+- The controller test explains that its input preview reads XInput only (an
+  APEX 4 in DInput mode does not appear there) and refuses trigger, vibration
+  and RGB tests, and the reset on close, while a bridge session is active.
+
+### APEX 4 rumble cadence ([#68](https://github.com/ReynArts/ApexSenseBridge/issues/68))
+
+- On an APEX 4, rumble updates are now spaced 10 ms apart instead of 25 ms, so
+  short DualSense haptic bursts are no longer replaced by the following stop
+  before they are written. Any write next to a trigger effect keeps the 25 ms
+  spacing. `ASB_APEX4_RUMBLE_MS` (10 to 50) overrides the rumble spacing, and
+  `25` restores the previous cadence without rebuilding. Telemetry reports
+  `apex4_rumble_spacing_ms`, `apex4_rumble_spacing_source` and
+  `apex4_trigger_spacing_ms`. APEX 5 and APEX 6 are unchanged. Measured and
+  proposed by @CGl123; needs confirmation on an APEX 4.
+### APEX 5 Bow effect ([#51](https://github.com/ReynArts/ApexSenseBridge/issues/51), [#40](https://github.com/ReynArts/ApexSenseBridge/issues/40))
+
+- A DualSense Bow (`0x22`) now releases at its end zone. The break no longer
+  extends 40 strokes past it, or past the end of the travel when the bow ends
+  at zone 8, which kept resisting like a pedal. Bows spanning fewer than 4
+  zones (gun triggers such as Gears of War: E-Day and Battlefield 6) use the
+  native break: a short draw, a click at the end zone, then free. The draw
+  strength of the break is still not rendered. Needs confirmation on hardware.
+- `Apex45TriggerCapture --replay-check` replays the effects logged in #35, #40,
+  #51 and #58.
+
+### Portable driver helper and automatic updates ([#61](https://github.com/ReynArts/ApexSenseBridge/issues/61), [#49](https://github.com/ReynArts/ApexSenseBridge/pull/49))
+
+- `Install-Drivers.cmd` stages the helper and its two pinned installers in a
+  local temporary folder, checks both SHA-256 hashes before running anything,
+  and launches the installers directly instead of through the Windows shell.
+  A rerun skips what is already installed (for example HidHide alone after
+  USBip), a driver installer is never terminated mid-run, and Windows error 1223
+  ("operation cancelled") now explains what to check (Protection history,
+  antivirus quarantine, manual installation). The log is copied back to the
+  package folder.
+- Automatic updates no longer reject the genuine Inno Setup installer: its
+  version-resource strings are padded with spaces, which made the exact
+  comparison fail. The Tray, the Playnite extension and `update-app.ps1`
+  trim blanks and trailing NULs on both sides and still reject a wrong
+  product, version or publisher (reported and first fixed by @tenmo2003).
+### Documentation and Tray hints
+
+- The game detail pane shows a note under "Allow automatic activation" in nine
+  languages: a manual fix is a third-party mod or setting the user applies,
+  ApexSenseBridge neither installs nor checks it, and the switch only lets the
+  bridge start and hide the physical controller ([#52](https://github.com/ReynArts/ApexSenseBridge/issues/52)).
+- README and TROUBLESHOOTING gain "What does Manual fix mean?", a decision tree
+  for rear buttons in emulators and PC ports, a FACEIT and USBip entry, the
+  "start the bridge first, then restart Steam" recipe, a USB or driver trouble
+  note, a bug report checklist, and the executable-selection workaround for a
+  bridge that turns on and off at game launch ([#63](https://github.com/ReynArts/ApexSenseBridge/issues/63), [#53](https://github.com/ReynArts/ApexSenseBridge/issues/53), [#55](https://github.com/ReynArts/ApexSenseBridge/issues/55), [#32](https://github.com/ReynArts/ApexSenseBridge/issues/32), [#21](https://github.com/ReynArts/ApexSenseBridge/issues/21), [#61](https://github.com/ReynArts/ApexSenseBridge/issues/61)).
+
+### Tray start option `--force-always-on` and Alt+Tab report ([#71](https://github.com/ReynArts/ApexSenseBridge/issues/71))
+
+- `ApexSenseBridgeTray.exe --force-always-on` starts the Tray with Force
+  continuous activation already on: the bridge starts at once and automatic
+  detection no longer starts or stops it. The option lasts for that run only and
+  is never written to the settings file. It is read only by the launch that
+  becomes the running Tray (a second launch just shows the running Tray's
+  dashboard). If the bridge cannot start, the option is dropped and automatic
+  detection resumes.
+- Alt+Tab: the only focus-dependent check of the detection is the 1 s sighting
+  of the foreground window, which can only attach another process of the same
+  game or be ignored while a session is tracked; a new test covers it. Ending a
+  session depends only on process liveness. The loop reported on 1.0.2 (the game
+  re-detected and the bridge restarted, absent with continuous activation)
+  matches the inaccessible-process defect fixed under #67; it was not reproduced
+  and needs `tray_detection.log` from a 1.1.0 build to be confirmed.
+- Not done: a vibration intensity above 100 % on the APEX 6 Pro. The effective
+  ceiling is 100 % from the Tray to the haptic renderer, and the existing PCM
+  gain (`--apex6-haptic-gain`) is not exposed in the Tray; it needs a hardware
+  comparison first.
+
+### Tray: startup diagnostics for out-of-memory failures ([#84](https://github.com/ReynArts/ApexSenseBridge/issues/84))
+
+- When the Tray fails to start, `tray_startup_error.log` now also records each
+  startup phase with its time since launch, private and managed memory, the
+  phase that was running, GC counts, free address space and the largest free
+  block, to locate memory growth such as the startup `OutOfMemoryException`
+  reported on a Chinese-language Windows. The cause is not identified yet: the
+  startup code is bounded in 1.0.2 and in 1.1.0 and the failing allocation is a
+  victim of an address space already exhausted.
+
+### Troubleshooting: Windows 11 Smart App Control ([#82](https://github.com/ReynArts/ApexSenseBridge/issues/82))
+
+- TROUBLESHOOTING gains "Windows 11 Smart App Control blocks the app" and the
+  README installation tip points to it. It explains that Smart App Control only
+  runs apps that Microsoft's cloud predicts as safe or that are signed by a
+  trusted authority, that a Defender exclusion is not a way around it, that the
+  installers from 0.6.1 to 1.0.2 are not code-signed, how to turn the feature off
+  and what to include in a report.
+
+### Troubleshooting: Monster Hunter Wilds needs Steam Input ([#83](https://github.com/ReynArts/ApexSenseBridge/issues/83), [#85](https://github.com/ReynArts/ApexSenseBridge/issues/85))
+
+- Monster Hunter Wilds reads controllers only through Steam Input
+  (PCGamingWiki: "Steam Input API is required", for Xbox and PlayStation pads
+  alike), so with Steam Input disabled, as usually advised, it ignored the
+  virtual DualSense entirely. TROUBLESHOOTING gains an entry for such games with
+  a not-yet-validated recipe: start the bridge before Steam, then enable Steam
+  Input for the game. Whether its adaptive triggers and haptics reach the APEX
+  that way is still unconfirmed. Monster Hunter: World and Rise offer no
+  DualSense features and are best played without the bridge. The README points
+  to the entry.
+
+### Troubleshooting: APEX 5 routing error and manual-fix games with rumble only ([#75](https://github.com/ReynArts/ApexSenseBridge/issues/75), [#80](https://github.com/ReynArts/ApexSenseBridge/issues/80))
+
+- TROUBLESHOOTING gains an entry for the APEX 5 start error "did not retain the
+  requested physical-input routing" (cause not confirmed: another program such as
+  Space Station or X-Haptics rewriting the routing, or third-party control being
+  on), and a section for manual-fix games that only rumble or show no controller.
+- The Red Dead Redemption 2 attach/detach loop seen in #80's detection log (an
+  elevated game process reported as "Process inaccessible" every second) is the
+  defect already fixed under #67.
+
+### APEX 5: clearer error when the controller keeps its old input routing ([#75](https://github.com/ReynArts/ApexSenseBridge/issues/75))
+
+- When an APEX 5 acknowledges the input-routing command but reads back the old
+  routing, the error now shows the requested values and the values the
+  controller reported (controller data, raw data, keyboard, mouse and
+  third-party control). The cause of this failure is not confirmed yet; a failed
+  start already closes the virtual DualSense, makes the physical controller
+  visible again and restores the original routing.
+- The transport snapshot line printed at startup now comes from the same
+  formatter as this error.
+
+### APEX 6 Pro: rumble diagnostics for missing cutscene vibration ([#78](https://github.com/ReynArts/ApexSenseBridge/issues/78))
+
+- The telemetry file now counts DualSense output reports whose motor bytes are
+  non-zero but carry no compatible-vibration bit (`rumble_ignored_reports`, with
+  the last flag byte in `rumble_ignored_last_flags`) and the frames where
+  requested rumble was replaced by haptic audio on the same grip
+  (`grip_rumble_masked_frames`). It also gains `rumble_active_updates`,
+  `grip_rumble_frames` and `grip_envelope_frames`. Behaviour is unchanged. A new
+  test shows that the reports of the Onimusha DualSense mod (zeroed motors, no
+  compatible-vibration bit, silent haptic audio) do not erase the game's own
+  rumble, so the cause of the missing cutscene vibration is still open.
+- The end-of-session summary prints the same counters
+  (`apex6_rumble_ignored_reports`, `apex6_rumble_ignored_last_flags`,
+  `apex6_grip_rumble_masked_frames`).
+
+## 1.0.2
+
+### Automatic activation for manual fixes ([#36](https://github.com/ReynArts/ApexSenseBridge/issues/36), [#46](https://github.com/ReynArts/ApexSenseBridge/pull/46))
+
+- Games with a compatible manual fix can now be activated automatically. The
+  Tray shows the applied fix with a green badge (contributed by @tenmo2003).
+  Exclusions still take precedence.
+- The allowance can be toggled with A, Enter or Space on a manual-fix game;
+  the APEX profile stays on Left/Right. The toggle is disabled while the game
+  is excluded.
+
+### Pending APEX 5 restore no longer blocks sessions ([#44](https://github.com/ReynArts/ApexSenseBridge/issues/44), [#45](https://github.com/ReynArts/ApexSenseBridge/issues/45))
+
+- HidHide visibility is always restored first. When the APEX 5 whose profile
+  and input transport must be restored is off, asleep, connected another way
+  (USB cable vs 2.4 GHz receiver) or replaced, those settings are kept in a
+  separate deferred record and applied automatically the next time that
+  controller is awake and connected the same way.
+- A deferred restore never blocks or delays a session on another controller
+  (an APEX 6 Pro could no longer start, and the virtual DualSense connected and
+  disconnected in a loop). A session on that same controller restores the
+  original settings first, before reading its own starting state, and is
+  refused while they cannot be restored.
+- "Restore HidHide" (`restore-controller-visibility`) succeeds with a clear
+  message when visibility is restored and the APEX 5 settings are deferred; it
+  fails only when visibility itself cannot be restored. Recovery markers left
+  by 1.0.1 are converted automatically.
+- The Tray stops automatic engine restarts after two identical failures for the
+  same game process and shows a notification; it resumes when the game
+  restarts or Retry is clicked, or when the controller changes while the
+  dashboard is open. An "APEX identity check failed" start (exit code 3) gets
+  one quick retry after about 2 s and is never paused, so a controller woken
+  while the game runs is still picked up.
+
+### APEX 5 on the 2.4 GHz receiver, firmware REV_0800 ([#47](https://github.com/ReynArts/ApexSenseBridge/issues/47))
+
+- The input-transport status is no longer rejected as malformed when the
+  receiver reports a non-boolean byte at offset 10 (`0x16`). Only the
+  controller-data and raw-data routing bytes are validated strictly; keyboard,
+  mouse and third-party fields are kept as unknown when they are not 0 or 1, so
+  the bridge can snapshot and restore the original transport and the
+  independent LT/RT recovery works on that firmware.
+- The motion diagnostic refuses only when third-party control is known to be
+  active. The transport snapshot log shows unknown fields as `unknown(0xNN)`.
+
+### Bridge startup no longer hangs ([#15](https://github.com/ReynArts/ApexSenseBridge/issues/15))
+
+- Cancelling a HID read or write waits at most 500 ms. An interface that never
+  completes the cancellation fails with a clear error instead of blocking
+  startup and the Tray's stop request; virtual DualSense feature reads time out
+  after 1 s.
+- Engine output is flushed immediately, so the Tray log keeps the engine's
+  messages even when the process has to be terminated.
+- Startup logs each phase (`Startup phase: identity (+8 ms)`) and warns once,
+  naming the phase, if the bridge is still not ready after 12 s.
+- A stop request during startup, including the controller identity check and
+  isolation, is honoured between steps and exits cleanly (exit code 10).
+- HID enumeration reads string descriptors only from Flydigi and Sony devices;
+  `diagnose` still reports every device.
+
+### APEX 4 receiver identity and onboard profiles ([#41](https://github.com/ReynArts/ApexSenseBridge/issues/41))
+
+- When the controller streams input but does not answer the identity command
+  yet, the bridge keeps reopening and re-enumerating the vendor interface for
+  up to about 8–10 s instead of failing the first start. The retry stops
+  immediately on a stop request; other failures keep the 4 s window.
+- The per-game "APEX profile" selector is disabled with an "APEX 5 only" hint
+  while an APEX 4, APEX 6 Pro or other non-APEX 5 controller is identified.
+  The saved per-game profile is kept and applies again with an APEX 5.
+
+### Adaptive triggers ([#40](https://github.com/ReynArts/ApexSenseBridge/issues/40), [#35](https://github.com/ReynArts/ApexSenseBridge/issues/35))
+
+- DualSense Bow (`0x22`) is decoded with its start zone, end zone, draw
+  strength and snap force. It stays a progressive resistance by default (Neverness
+  to Everness throttle, Control Resonant LT); a strong snap (7–8) that ends
+  before the last zone becomes a resistance released at the end zone (Control
+  Resonant RT). Malformed Bow masks fall back to a resistance from the first
+  zone. Force strengths (8–64) are unchanged.
+- APEX 5: a Bow with a strong snap now plays as a draw tension followed by a
+  break. The bridge sends the draw resistance, follows the physical trigger
+  position, switches to the break near the end zone (85% of its position on the
+  0–255 axis) and brings the tension back when the trigger is released. A
+  break alone felt like a gun trigger click rather than a bow. APEX 4 keeps
+  the single break, and the DualSense snap-back force is not reproduced.
+- Legacy `0x11`/`0x12` effects: their 0–10 strength now maps onto the native
+  0–64 force scale instead of being sent raw, which made them up to six times
+  weaker than native effects. A strength above 10 is ignored like other invalid
+  blocks, and 0 releases the trigger. `0x02`/`0x12` now send their absolute end
+  position as the SniperBreak resistance length (end − start), so `{25, 90}`
+  resists from 25 to 90 instead of 25 to 115.
+
+### APEX 5 trigger reaches 100% when pressed alone ([#48](https://github.com/ReynArts/ApexSenseBridge/issues/48))
+
+- A single fully pressed LT or RT now reports 255 instead of 254. The mapped
+  HID axis carries LT and RT as `0x8000 ± trigger × 128`, so a full trigger is
+  `0xFF80`/`0x0080`, not the axis limit; scaling against the axis limit
+  capped it at about 99.6%, which games such as EA Skate treat as not fully
+  pressed. Pressing both triggers already reached 100% through the independent
+  LT/RT bytes.
+
+### APEX 5 triggers and rumble ([#22](https://github.com/ReynArts/ApexSenseBridge/issues/22), [#25](https://github.com/ReynArts/ApexSenseBridge/issues/25), [#40](https://github.com/ReynArts/ApexSenseBridge/issues/40), [#42](https://github.com/ReynArts/ApexSenseBridge/issues/42))
+
+- Over the 2.4 GHz receiver, adaptive-trigger and grip-rumble writes run on a
+  background writer instead of inside the game's feedback callback: trigger
+  effects go first, pending rumble keeps only the newest value, writes are
+  10 ms apart and rumble waits 30 ms after a trigger write (100 ms at most).
+  This targets triggers rattling or twitching while vibration is on, seen only
+  over the receiver. Battery and lightbar requests respect the same spacing.
+  Wired APEX 5 stays synchronous.
+- Pending rumble is written at most about 100 ms after it was first queued,
+  even while trigger effects keep changing (APEX 4 and the APEX 5 receiver);
+  continuous audio haptics could previously delay it indefinitely.
+- Switching between the mapped HID triggers and the independent LT/RT bytes
+  uses hysteresis (on when both are above 8, off when either drops below 4), so
+  a finger resting on one trigger no longer makes LT/RT flip between two values
+  on every report.
+- The vendor input queue is fully drained, so triggers and motion always use
+  the newest report instead of one queued during a stall. Independent LT/RT
+  bytes older than 50 ms are used only while the live mapped axis confirms
+  them, so a released trigger no longer looks held for up to 250 ms. Motion
+  keeps its 250 ms limit.
+- The bridge log names the connection (`connection: wired` or
+  `2.4 GHz receiver`). The session summary adds APEX 5 write durations
+  (`apex5_trigger_*`, `apex5_rumble_*`, `apex_feedback_writer`), per-field
+  input changes, trigger source switches, LT/RT oscillations, the longest
+  vendor stream gap and button bounces (`input_*`).
+
+### Automatic activation for manual-fix games ([#36](https://github.com/ReynArts/ApexSenseBridge/issues/36), [#46](https://github.com/ReynArts/ApexSenseBridge/pull/46))
+
+- A game marked "Manual fix" can be allowed to activate automatically once the
+  fix is applied, from its detail pane (contributed by @tenmo2003). Exclusions
+  still take precedence.
+- The allowance can be toggled with A, Enter or Space on a manual-fix game;
+  the APEX profile stays on Left/Right. The toggle is disabled while the game
+  is excluded.
+
+## 1.0.1
+
+### Adaptive triggers on APEX 4/5 ([#35](https://github.com/ReynArts/ApexSenseBridge/issues/35), [#38](https://github.com/ReynArts/ApexSenseBridge/issues/38), [#22](https://github.com/ReynArts/ApexSenseBridge/issues/22), [#23](https://github.com/ReynArts/ApexSenseBridge/issues/23))
+
+- New DualSense effect translations: `0x22` Bow as a draw resistance (Race;
+  a break felt like a gun click on the Neverness to Everness throttle),
+  `0x25` Weapon with one or three+ zones (SniperBreak), `0x23` Galloping and
+  `0x27` Machine (RecoilRattle), `0x11`/`0x12` limited variants
+  (Race/SniperBreak).
+- Empty blocks and unsupported effects (`0xFC`, unknown modes, invalid zones)
+  keep the current effect, like a DualSense. Call of Duty interleaves empty
+  blocks with its weapon effect; releasing on them made the trigger reset
+  several times per second.
+- `0x26` Vibration uses the averaged zone amplitude from where the effect
+  reaches half its peak, so a held bow (Horizon, 4 Hz) pulses gently instead of
+  rattling at full strength from the top of travel.
+- APEX 5: holding LT while starting to press RT (aiming and drawing a bow in
+  Horizon) no longer makes LT jump. The mapped HID axis cancels LT against RT,
+  so the independent LT/RT values are now used as soon as both triggers leave
+  the noise floor instead of only above 30/255.
+- Trigger writes are sent before pending grip rumble (rumble waits 100 ms at
+  most), reducing trigger latency over the 2.4 GHz receiver.
+- Bridge summary adds `last_unsupported_lt/rt_ds_type`, `unsupported_by_type`
+  and the first distinct raw trigger blocks (`trigger_block_lt/rt_N`).
+
+### Lower CPU and GPU load ([#39](https://github.com/ReynArts/ApexSenseBridge/issues/39), [#33](https://github.com/ReynArts/ApexSenseBridge/issues/33))
+
+- The Tray no longer re-renders continuously: the Support halo stops after three
+  pulses and the main, games and controller-test windows are no longer layered
+  (`AllowsTransparency`), which kept the GPU busy while a window was open.
+  Background timers pause while a window is hidden or minimized.
+- APEX 6 Pro haptics idle after silent frames (one neutral frame every 50 ms)
+  and wake instantly on audio, rumble or trigger effects.
+- Physical input is forwarded to the virtual DualSense only when it changes,
+  plus a 100 ms keepalive.
+
+### APEX 5 startup no longer hangs ([#15](https://github.com/ReynArts/ApexSenseBridge/issues/15))
+
+- A timed-out HID write no longer falls back to the unbounded
+  `HidD_SetOutputReport`, which could block startup indefinitely (seen in
+  XInput mode). The identity check honors the Tray's stop request and reports
+  an actionable error when the vendor interface does not answer.
+- The controller test window shows the engine's actual error instead of a
+  generic failure.
+
+### Stable controller status in the Tray ([#33](https://github.com/ReynArts/ApexSenseBridge/issues/33))
+
+- A verified APEX no longer appears and disappears every few seconds: the
+  verified model is cached per interface and re-checked every 30 s, the HID
+  product string no longer affects the fingerprint, and a status is downgraded
+  only after three consecutive failures (two for an unplug).
+
+### HidHide held by DSX ([#28](https://github.com/ReynArts/ApexSenseBridge/issues/28))
+
+- The bridge waits up to 10 s for another application to release HidHide,
+  then names it (DSX, DS4Windows...). The Tray shows a localized message with a
+  Retry button. Initialization timeout is at least 30 s to cover the wait.
+
+### Steam duplicate input notice ([#32](https://github.com/ReynArts/ApexSenseBridge/issues/32), [#21](https://github.com/ReynArts/ApexSenseBridge/issues/21))
+
+- When Steam was already running before the controller was hidden, the Tray
+  shows one notification per Steam instance explaining how to fix duplicate
+  input. Steam is never restarted automatically.
+
+### Grip vibration strength and haptic threshold ([#25](https://github.com/ReynArts/ApexSenseBridge/issues/25))
+
+- Above 100%, vibration strength lifts medium and strong rumble instead of
+  clipping at the maximum; 100% and below are unchanged.
+- The haptic activation threshold fades weak vibration with a soft knee
+  instead of cutting it off.
+
+### APEX 4 gyro setup warning ([#33](https://github.com/ReynArts/ApexSenseBridge/issues/33))
+
+- The bridge warns once when APEX 4 motion sensors stay at zero for 5 s: the
+  gyro must be enabled in the active Flydigi Space Station profile (Gyro tab),
+  and motion data is only sent while that gyro is active. Documented in README
+  and TROUBLESHOOTING.
+
+### Game covers ([#37](https://github.com/ReynArts/ApexSenseBridge/issues/37))
+
+- 178 game covers that returned 404 now use Steam's hashed asset paths. The
+  daily importer resolves covers through the Steam store API and repairs empty
+  or outdated URLs.
+- Restored the `addedAt` dates removed by the daily stable-to-dev sync.
+
+### Tray UI, gamepad navigation and Windows 11 polish
+
+- Enabled native Windows 11 rounded window corners across Tray windows via DWM API.
+- Polished gamepad navigation with calibrated analog stick deadzones, repeated navigation
+  support, improved scroll responsiveness, and reliable back button handling.
+- Refined Console theme styling, focus adorners, and controller test window gauges.
+
+## 1.0.0
+
+### HidHide in use by DSX or another application ([#28](https://github.com/ReynArts/ApexSenseBridge/issues/28))
+
+- HidHide's control device accepts one application at a time. When DSX (or
+  DS4Windows, the HidHide Configuration Client, BetterJoy...) keeps it open,
+  isolation failed with a misleading "restart Windows / repair HidHide" message.
+  On an access-denied open, ASB now lists the running applications known to use
+  HidHide and asks to close them completely before starting the bridge again.
+  The same message applies when restoring visibility at the end of a session.
+- No process is closed automatically, and isolation, restoration and retry
+  behavior are unchanged. When no known application is running, the message
+  still mentions these applications before suggesting a restart or repair.
+
+### APEX 5 bridge no longer stops while a game is loading
+
+- A short stall of the bridge loop (session start, CPU spike while Call of Duty
+  loads) delivered queued LT/RT vendor reports as one burst that was reported
+  as a lost stream; the second occurrence ended the session. The stream now
+  gets a 1.5 s grace (mapped input keeps flowing, independent bytes withheld)
+  and up to three routing restarts per 10 minutes instead of one per session.
+
+### Recently added DualSense games on the home screen ([#29](https://github.com/ReynArts/ApexSenseBridge/issues/29))
+
+- Each catalogue entry now records `addedAt`, the date it first entered the
+  supported-games list. Dates for the current 215 games were rebuilt from the
+  catalogue's git history (the initial import plus eight later additions).
+- The daily importer keeps every stored date and dates only games absent from
+  the previous catalogue; a missing or unreadable cache never marks the whole
+  list as new. The validator rejects malformed dates.
+- The Tray home shelf leads with the latest additions, newest first, and flags
+  those from the last 30 days with a "New" badge (also shown in the games list).
+  Older catalogues without dates keep the previous featured shelf.
+
+### Console interface refresh
+
+- Modern console UI for the main window, controller diagnostic and
+  language picker, fully usable with a gamepad and now with the keyboard
+  (arrows, Enter, Escape, Ctrl+Tab, Ctrl+F). The home shelf scrolls with the
+  mouse wheel and hover arrows.
+- Always-visible support button (also on the gamepad Menu button) with a
+  one-time introduction callout.
+- Controller feel settings are shown only for the identified model; the
+  diagnostic window draws clean thumbsticks with precise stick pads and
+  trigger travel gauges.
+
+### Expanded language localization
+
+- Added 5 new languages: Russian (`ru`), Korean (`ko`), Vietnamese (`vi`),
+  Japanese (`ja`), and Brazilian Portuguese (`pt`), bringing the total supported
+  languages to 9 (alongside English, French, Spanish, and Simplified Chinese).
+- Full 367-key dictionary parity across all 9 languages, covering session
+  recovery, controller diagnostics, adaptive triggers, rumble calibration,
+  and bug reporting.
+- Native system language auto-detection and dynamic language catalog discovery
+  in the system tray context menu and console language picker.
+
+## 1.0.0-beta.11
+
+### APEX 4/5 grip vibration gain ([#25](https://github.com/ReynArts/ApexSenseBridge/issues/25))
+
+- Extend conventional grip vibration strength to 0–200% in CLI, verified-model
+  Tray profiles and Playnite settings. Preserve the 100% default and the entire
+  previous 0–100% mapping. Amplify both HID rumble and audio-derived grip output
+  after mixing/gating, saturating at 255 rather than overflowing motor bytes.
+  Silence and explicit stop commands remain zero.
+- Keep trigger strength at 0–100%, with no changes to trigger resistance,
+  translation, travel, frequency or timing. The audio activation threshold still
+  filters only audio-derived grip output; it never gates standard HID rumble.
+  Amplification cannot recover a signal already removed by that threshold.
+- Preserve independent controller profiles and offline UI locking. APEX 6
+  profiles retain their 0–100% common-strength range; legacy CLI/Playnite strength
+  above 100% is capped only after verifying APEX 6 hardware. Its separate native
+  PCM gain/renderer remain unchanged.
+- Add localized guidance on moderate increases and the continuing influence of
+  Space Station motor intensity. No firmware/profile overwrite, automatic gain,
+  per-game intensity, new version or release package is introduced.
+- **Far Cry 6 resistance report remains unverified:** tests compare identical
+  LT/RT resistance, weapon/recoil and stop commands at audio thresholds 0% and
+  95%, including amplified grip output. Request the exact slider/version,
+  connection/firmware and a reproducible scene with `tray_bridge.log` before
+  claiming a fix for the reported loss of trigger resistance.
+
+### Controller-specific Tray calibration
+
+- Lock controller strength, grip vibration, threshold, gyroscope and RGB controls
+  until a single supported controller is connected and its identity is verified.
+  Keep general Tray preferences available offline. Relock on disconnect, changed
+  HID interface, failed identification or ambiguous multiple-controller detection.
+- Save separate APEX 4/5/6 calibration profiles in the existing settings file.
+  Migrate existing strength/rumble preferences without resetting them; restrict
+  gyro tuning to APEX 4, RGB to APEX 5 and retain fixed zero threshold on APEX 6.
+  Settings apply to the next Tray session, not a running bridge.
+- Select calibration in the engine **after hardware identity verification**,
+  before configuring output. Do not trust the last UI model during hot swaps;
+  never fall back to another model's supplied profile. Existing CLI/Playnite
+  launches without model profiles retain their previous behavior.
+- Fix the detection process timeout by draining stdout/stderr asynchronously;
+  fingerprint the single vendor HID interface to avoid retaining a replaced device.
+  Reverify idle receivers whose HID path stays present while the controller sleeps.
+  During a bridge, use its live verified IPC identity instead of competing HID reads.
+
+### APEX 4 delayed trigger feedback investigation ([#23](https://github.com/ReynArts/ApexSenseBridge/issues/23))
+
+- Fix a Tray dashboard initialization crash found in the reporter's logs:
+  ignore navigation/status updates raised while XAML controls are still being
+  created, and guard the game-title control during Starting/Failed phases.
+- Serialize the APEX 4 async writer's pacing check with synchronous vendor
+  writes. Keep the existing 25 ms pacing and latest-state LT/RT/rumble
+  coalescing; do not change trigger translation or APEX 5/6 output behavior.
+- Add shutdown diagnostics for async write attempts, replaced pending updates,
+  writes taking at least 100 ms, and maximum queue/HID-write durations in
+  microseconds. Successful writes may still be slow; zero write failures alone
+  does not establish low output latency.
+- Add a blocked-write regression with 200 trigger/rumble updates: feedback
+  capture remains non-blocking and only the latest pending states, including
+  recoil cancellation, are sent after the blocked write completes. Add 12 WPF
+  initialization/phase/tab regression scenarios.
+- **Still requires hardware validation:** the reporter confirms beta.10 fixes
+  detection and input lag, but delayed recoil in Cyberpunk is not yet reproduced
+  or confirmed fixed. Retest with the instrumented build, stop the bridge
+  cleanly, and collect `tray_bridge.log` to distinguish queue delay from slow HID
+  writes. No new release package or version change is included in this work.
+
+### APEX 6 Pro native grip intensity ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))
+
+- Automatically bypass the envelope activation threshold on APEX 6 Pro (effective
+  0), including launches from Tray/Playnite that pass the shared APEX 4/5 setting.
+  Preserve that saved setting, the conventional-motor filtering, HID rumble and
+  the remaining envelope mapping. Native PCM already bypasses gating since beta.10.
+  Diagnostics expose the effective zero threshold; UI hints clarify model scope.
+- Prepare experimental CLI-only `--apex6-haptic-gain 100..200` for quiet native
+  grip PCM. Default 100 remains bit-identical to beta.10. Higher settings use
+  continuous amplitude companding, preserving zero/sign and full-scale endpoints
+  without hard clipping, rather than multiplying every game by two. This changes
+  amplitude dynamics, not actuator calibration, and requires hardware comparison.
+- Restrict the gain option to a verified APEX 6 Pro with `--rumble`; ordinary
+  vibration strength/mute still applies afterwards. Gain does not affect trigger
+  rendering, envelope fallback, HID rumble, stereo routing or frame rate. APEX 4/5
+  behavior remains unchanged.
+  Startup and JSON diagnostics record the selected PCM gain. No UI preset,
+  automatic gain, frequency remapping or firmware/driver changes are added.
+- Beta.10 feedback confirms restored Endfield trigger consistency and good
+  PRAGMATA behavior on the reporting tester's setup, while ZZZ grip intensity
+  remains weak on another setup. Do not treat those results as universal
+  compatibility or as proof that lowering the threshold changes native PCM.
+  See the updated hardware comparison checklist. Existing beta.10 packages are
+  not replaced by this unreleased adjustment.
+
+## 1.0.0-beta.10
+
+### Open-issue fixes
+
+- **Apex 4 gyro completion ([#10](https://github.com/ReynArts/ApexSenseBridge/issues/10))**:
+  preserve the capture-derived calibration at 100% while exposing bounded
+  25–400% global sensitivity and a separate yaw correction in the engine,
+  Tray and Playnite. This addresses the hardware validation result that all
+  axes work in game but remain weak, especially yaw, without pretending the
+  available free-hand captures provide factory calibration.
+- **Stale external session after startup timeout ([#15](https://github.com/ReynArts/ApexSenseBridge/issues/15))**:
+  after a cooperative stop timeout, forcibly reap only the exact engine child
+  launched by Tray or Playnite. A failed initialization can no longer discard
+  its process handle while the orphan keeps the global session lock.
+- **Apex 4 degraded USB identity ([#26](https://github.com/ReynArts/ApexSenseBridge/issues/26))**:
+  classify the reported 32-byte output interface separately from the full
+  64-byte trigger interface. `identify` and bridge startup now state that HID
+  writes can succeed while RT remains unavailable, and advise reconnecting
+  instead of falsely reporting complete adaptive-trigger support.
+
+### APEX 6 Pro fixes ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))
+
+- **Known Pro variants**: accept the official `0x98` Phantom Blade Zero identity
+  alongside `0x96`, retaining checksum and grip/trigger capability checks.
+  Non-Pro `0x95` and unknown models remain refused before motor writes. A valid
+  but unsupported identity reply is reported explicitly instead of a timeout.
+- **Simultaneous trigger carriers**: continuous native feedback/vibration uses
+  a shared 1 kHz sample clock, including muted zones and independently installed
+  effects. Identical effects no longer remain phase-shifted after asymmetric
+  presses and unnecessarily fall back to alternating half-duty routing.
+  Different effects/strengths still require the protocol's alternating route.
+  This fixes a reproducible renderer defect; Endfield's reported progressive
+  weakening still needs an on-controller before/after comparison.
+- **Native Bow `0x22`**: decode the captured zones and independent draw/snap
+  strengths. Render a bounded draw-progress texture and a single 16 ms snap,
+  rearmed after release, including start zone zero. A held trigger does not
+  repeat the snap. This is a tactile approximation, not mechanical resistance.
+- **Quiet native grip haptics**: preserve native PCM at unity gain instead of
+  discarding each quiet 8 ms block below the global audio activation threshold.
+  The threshold still controls envelope fallback; strength/mute settings still
+  apply. No automatic boost, clipping, speaker-audio substitution or firmware
+  change is introduced. Historical PCM threshold-drop counters remain zero;
+  telemetry identifies the new `native-pcm-preserved` policy.
+- **Windows audio preflight**: inspect the newly observed virtual controller's
+  mix channels and speaker masks before announcing APEX 6 PCM-session readiness.
+  Stereo, unknown and missing endpoints produce actionable quadriphonic-setup
+  guidance and diagnostics. Inspection is read-only; ASB does not overwrite
+  Windows audio formats or select the virtual controller as the default output.
+  Automatic quadriphonic configuration and live game-audio reacquisition after
+  bridge recreation are not claimed fixed.
+
+### Release identification and validation
+
+- **Catalogue packaging regression**: restore the 29 manual-fix flags and
+  PCGamingWiki guidance URLs lost in the supported-games merge, from the last
+  pre-merge catalogue. Current games, capabilities, profiles, covers and
+  executable mappings are preserved; no new compatibility claim is invented.
+- Engine help, Windows product versions, Tray/Playnite informational versions
+  and setup display identify `1.0.0-beta.10`; numeric `1.0.0` versions, install
+  identity and user settings remain compatible. Release checks verify the full
+  candidate label as well as the numeric version. Setup and portable include
+  the updated APEX 6 validation checklist under `Docs`.
+- APEX 4/5 input, FORCEADAPT translation, rumble and audio timing paths remain
+  unchanged. The multichannel preflight is requested only for APEX 6 grip-PCM
+  sessions. Hardware/game validation and clean-VM installation remain release
+  gates; automated tests do not establish physical fidelity.
+
+## 1.0.0-beta.9
+
+### Touchpad & Motion
+
+- **Death Stranding 2 touchpad remapping ([#5](https://github.com/ReynArts/ApexSenseBridge/issues/5))**:
+  `View/Back` sends a right-side touchpad click immediately and preserves the
+  physical hold duration for Likes, communication and changing the Like icon.
+  `LB + Menu` sends a left-side click for Photo Mode, consuming the chord until
+  both buttons are released. Automatic Tray/Playnite selection and manual
+  profile selection are supported; older standard catalogue entries inherit
+  the embedded remapping. Other games remain unchanged. In-game validation
+  is still required.
+
+- **Experimental APEX 4 motion decoding**: use the native signed 16-bit gyro
+  fields found in the 2026-09-30 USB and dongle captures, including split yaw
+  bytes 18/20, instead of firmware mouse deltas. Correct accelerometer axis
+  orientation, add captured-report regression tests, and clarify diagnostic
+  yaw/roll instructions. Gyro gains are empirical estimates, not factory
+  calibration; on-device direction/sensitivity and in-game behavior still
+  require tester validation.
+
+### Tray application and shared features — APEX 4/5/6
+
+- **Guided disconnection recovery**: after a confirmed runtime controller or
+  virtual-stream disconnection, or physical-input stream loss (including sleep
+  with a dongle still connected), Tray pauses automatic activation and offers a
+  voluntary bridge restart with the original game, profile and APEX slot.
+  Controller identity, virtual DualSense readiness, HidHide isolation and final
+  runtime readiness are displayed from token-scoped structured IPC. A failed
+  retry remains paused; dismissing the notice does not silently restart it.
+  Games are never terminated or relaunched automatically and may need restarting
+  to reacquire the recreated DualSense. Playnite-owned interruptions remain
+  owned by Playnite and display guidance rather than a Tray takeover.
+
+- **Tray game settings and session status**: optional per-game executable path,
+  learned-path choices and exact configured-path detection; explicit session
+  phases, owner, controller, game/profile and refusal/stop reasons, including
+  sessions managed by the updated Playnite extension. Prepared `.exe` launching
+  is now in controller diagnostics rather than the dashboard.
+- **Controller feel**: global Tray trigger/vibration strength (0–100%) and
+  audio-haptic threshold (0–95%), applied at next session startup on APEX 4/5/6.
+  Output scaling preserves effect travel, timing and frequency; zero strength
+  stops the corresponding effect. APEX 6 PCM channels now honor the threshold.
+- **Clear main entry point**: launching the engine without arguments opens the
+  Tray application. Windows file descriptions, installer shortcuts and usage
+  distinguish the main Tray application from the command-line engine.
+
+### APEX 6-specific fixes
+
+- **APEX 6 trigger-vibration decoding ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))**:
+  reads native `0x26` frequency from effect byte 9, not reserved byte 10. Empty
+  native zone masks and zero-frequency vibration are valid stop requests rather
+  than rejected effects. This corrects a confirmed beta.8 decoding defect;
+  Endfield's zipline effect still needs an in-game hardware retest.
+- **APEX 6 feedback evidence**: keeps a bounded 64-transition trace with raw
+  trigger bytes, elapsed time, side, position and acceptance status, plus the
+  last active/rejected request for each side even after an off command. Reports
+  malformed parameters separately from unsupported types and rejection-induced
+  stops separately from explicit stops. Adds pre-filter 48 kHz audio peaks/RMS,
+  filtered active-block RMS, thresholded channels and active queue-drop counts.
+  The optional audio trailer is backward compatible; its collection is limited
+  to waveform-enabled sessions. The integrated backend identifies its actual
+  ASB patch version instead of printing a hard-coded label. No PCM gain, USB
+  descriptor, driver installation or APEX 4/5 motor routing is changed by these
+  fixes. The reported ZZZ freeze remains unconfirmed and is not marked fixed.
+
+### APEX 4/5-specific fixes
+
+- **APEX 5 simultaneous LT/RT stream guard**: combined-axis HID sessions now
+  verify a live independent operator stream before announcing readiness, even
+  when the requested onboard profile is already active. Missing or stalled
+  streams receive one temporary raw-routing restart at startup and one at
+  runtime; settings are snapshotted before changes and restored by the existing
+  session/watchdog recovery. Runtime recovery neutralizes virtual input first;
+  repeated loss stops cleanly instead of silently canceling aim while firing.
+  Cached vendor pairs expire, mapped Space Station controls remain authoritative,
+  and separate-axis, APEX 4/6 and explicit XInput sources are unchanged. Recovery
+  attempts are logged. Call of Duty hardware validation is still required.
+
+- **Adaptive-trigger translation fixes for Horizon reports on APEX 4/5 ([#22](https://github.com/ReynArts/ApexSenseBridge/issues/22))**:
+  corrects defects in the existing adaptive-trigger support identified while
+  investigating continuous left-trigger twitching in Horizon Zero Dawn
+  Remastered and missing left-trigger effects in Horizon Forbidden West on
+  APEX 5. Valid left-trigger vibration effects are no longer discarded or tied
+  to grip rumble; native effect zones and strengths are decoded consistently
+  for LT and RT, and empty native effects or zero-frequency vibration reset
+  the corresponding trigger to Normal. Native weapon effects use the length
+  of the resistance interval rather than its absolute end position, matching
+  Space Station's breakthrough parameter. These shared translation fixes apply
+  to all games using the affected effects on APEX 4/5, rather than a
+  Horizon-specific profile. The current APEX 4/5 mapping still approximates
+  multi-zone effects with a single start and peak strength. Resolution of the
+  reported Horizon symptoms remains pending hardware validation in both games.
+
+## 1.0.0-beta.8
+
+- **APEX 6 DualSense trigger fidelity ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))**:
+  decodes native feedback, weapon, and vibration effects using their packed
+  per-zone strengths. Frequency no longer raises trigger drive strength, weapon
+  break is a short retriggerable pulse, and explicit off commands stop the
+  corresponding actuator. The renderer remains specific to the APEX 6 voice
+  coils; APEX 4/5 FORCEADAPT translation is unchanged.
+- **APEX 6 haptic signal and session diagnostics**: reports actual trigger
+  requests, supported effects, rumble updates, non-silent left/right PCM blocks,
+  waveform peaks, output source, queue age, stale drops, route usage, and motor
+  enable/disable counts. APEX 6 summaries no longer present inapplicable APEX
+  4/5 effect and audio counters as zeros. The JSON telemetry gains an optional
+  `apex6` object without changing the existing schema for other controllers.
+- **APEX 6 grip routing**: a silent PCM channel no longer hides an active HID
+  rumble request on that side. Blocks older than 24 ms are discarded rather
+  than replayed after a transport stall.
+- **Prepared game launch**: the Tray dashboard can select a game executable,
+  wait for the bridge to become ready, then launch the game. Manual activation
+  remains in effect until the user turns it off, accommodating launchers that
+  exit before their child game process.
+- **Experimental APEX 4 motion decoding ([#10](https://github.com/ReynArts/ApexSenseBridge/issues/10))**:
+  decodes the legacy `04 FE` report's packed yaw/pitch rates, roll, and three
+  accelerometer axes into the virtual DualSense input path. The capture tool
+  now detects the firmware's all-zero IMU state and explains that gyro mapping
+  must be enabled in the active onboard profile before recording.
+- **APEX 5 Xbox Mode / AnyFSE trigger routing**: uses the controller's existing
+  NewXInput `0xEF` vendor stream to recover confirmed simultaneous LT+RT presses
+  in both Desktop and FSE. Mapped HID remains authoritative for profile-aware
+  controls and either trigger used alone, while ordinary XInput remains a
+  startup-only fallback and cannot collapse aim-and-fire input.
+
+## 1.0.0-beta.7
+
+- **APEX 5 simultaneous-trigger regression**:
+  keeps mapped HID authoritative for buttons, sticks, and the D-pad while
+  sourcing only LT and RT from the matching XInput device. Full-state XInput is
+  now limited to startup when mapped HID has not produced its first report,
+  preventing source alternation from releasing aim when fire is pressed.
+- **APEX 6 idle-input resilience ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))**:
+  polls the independent XInput trigger axes while mapped HID is quiet and
+  publishes a bounded heartbeat. This prevents an otherwise healthy stationary
+  controller from tripping the mandatory one-second input watchdog, as observed
+  during PRAGMATA testing.
+- **APEX 6 waveform continuity ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))**:
+  replaces the single pending waveform slot with a bounded three-block,
+  sequence-aware queue. Batched USB audio delivery can now be absorbed without
+  unbounded latency, while gaps, duplicates, reordering, underruns, and genuine
+  queue-overflow drops are reported separately.
+- **Simultaneous-trigger diagnostics**: bridge session summaries and telemetry
+  now record simultaneous LT/RT levels and report counts for both the physical
+  input and virtual DualSense paths, making trigger-concurrency regressions
+  directly observable in gameplay logs.
+- **Bridge runtime modularization**: separates command-line option parsing,
+  fixed-allocation runtime measurements, JSON support, and post-session
+  telemetry from the hardware bridge command. The input-forwarding loop and
+  its latency/button trackers remain allocation-free and inline, while new
+  contract tests cover option compatibility, malformed numeric values,
+  latency histograms, hold tracking, JSON escaping, and the telemetry schema.
+- **Launcher configuration consistency**: Tray and Playnite now share one
+  normalized bridge-argument builder, and manual forced-profile state is kept
+  transient instead of being serialized into user settings. Production engine
+  discovery no longer falls back to development build or distribution paths.
+- **Portable-driver verification**: pins the portable HidHide dependency to
+  the expected version and SHA-256 and verifies its product registration and
+  service state before accepting or completing installation.
+- **APEX 5 hardware regression validation**: an end-to-end dongle session
+  sustained roughly 800 physical and virtual reports per second with no lost
+  or coalesced reports. Simultaneous LT/RT reached 255 on both the physical and
+  virtual paths, forwarding latency remained below 30 microseconds at p99, and
+  virtual neutralization, trigger reset, profile recovery, and physical-device
+  restoration all completed successfully.
+
+## 1.0.0-beta.6
+
+- **APEX 5 physical-input startup ([#15](https://github.com/ReynArts/ApexSenseBridge/issues/15), [#6](https://github.com/ReynArts/ApexSenseBridge/issues/6))**:
+  standard controls now initialize from the mapped HID collection without
+  waiting for the optional vendor motion stream. Vendor reports are merged as
+  they arrive for gyro and accelerometer data, and the required raw-input
+  transport is enabled temporarily with crash-safe restoration.
+- **APEX 5 identity wake-retry resilience ([#17](https://github.com/ReynArts/ApexSenseBridge/issues/17))**:
+  retries read-only APEX 5 identity verification commands across controller
+  wake-up and benign detector races instead of aborting the session on the
+  first missing reply.
+- **APEX 5 mapped-HID XInput fallback ([#18](https://github.com/ReynArts/ApexSenseBridge/issues/18))**:
+  adds a seamless XInput polling fallback if the primary mapped-HID collection
+  times out, preventing input stalls while continuing to drain vendor motion
+  reports.
+- **APEX 6 independent trigger input ([#12](https://github.com/ReynArts/ApexSenseBridge/issues/12))**:
+  preserves the event-driven mapped-HID controls while sourcing only LT and RT
+  from the matching XInput device. This works around the controller's mapped HID
+  collection collapsing simultaneous trigger presses, without changing the
+  APEX 4 or APEX 5 input paths.
+- **APEX 6 haptic strength and cadence**: expands grip waveform samples to the
+  full safe signed 8-bit range, uses a high-resolution 125 Hz hardware deadline,
+  and keeps VIIPER isochronous completion pacing on an absolute timeline rather
+  than accumulating scheduler lateness. Integrated `libVIIPER v0.7.0-asb12`
+  and sidecar `v0.7.0-asb10` contain the corrected pacing.
+
+## 1.0.0-beta.5
+
+- **APEX 6 hardware-validation follow-up**: corrects the reversed Flydigi HID
+  LT/RT axis ordering shared with the APEX 5 mapped-HID path, drives the APEX 6
+  trigger voice coils with bipolar AC instead of a DC force level, and reports
+  the APEX 6 realtime routing state accurately in session diagnostics.
+- **APEX 6 realtime haptic pacing**: paces each virtual DualSense isochronous
+  audio transfer by its USB packet duration instead of completing every URB
+  after a fixed 2 ms. This prevents the 1 kHz waveform from being consumed
+  roughly six times too fast and losing most samples before the 125 Hz hardware
+  writer can render them. The behavior is gated by the APEX 6 waveform opt-in;
+  APEX 4/5 keep the original VIIPER path and timing. Diagnostics now report
+  rendered waveform blocks and average/maximum APEX 6 HID write duration.
+- **Upgraded VIIPER Sidecar & Library**: incorporates `libVIIPER v0.7.0-asb11`
+  and sidecar `v0.7.0-asb9` with packet-duration USB pacing and refined
+  decimated haptic stream delivery.
+
+## 1.0.0-beta.4
+
+- **In-app project support**: adds a dedicated, prominently placed Ko-fi card
+  to the Tray settings while keeping donations visually and functionally
+  separate from technical support.
+- **Consent-driven bug reports**: adds a localized report window requiring only
+  a title and explanation, with up to five optional screenshots, a previewable
+  anonymized installation diagnostic, and a prefilled GitHub issue draft. The
+  diagnostic reads only bounded local metadata when explicitly requested and
+  adds no timer, background scan, bridge activity, or idle network traffic. The
+  report entry uses the supplied vector bug icon and supports gamepad settings
+  navigation.
+- **Manual-fix game safety ([#14](https://github.com/ReynArts/ApexSenseBridge/issues/14))**:
+  the PCGamingWiki synchronizer now imports
+  `RequireManualFix` separately for adaptive triggers and haptic feedback.
+  Games whose selected features require an external modification no longer
+  activate the bridge and hide the working physical XInput controller. The
+  Tray identifies them with a localized badge and one-shot notification that
+  links to their PCGamingWiki instructions.
+- **Initial APEX 6 Pro realtime-haptics port**: recognizes the verified
+  `37D7:2502` / usage-page `FFA0` interface and its `0x96` identity without
+  routing it through the APEX 5 protocol. A dedicated 125 Hz writer performs
+  the `0x53` enable/disable handshake and streams `0x57` blocks containing
+  eight 1 kHz subframes for the two grip voice coils and the routed trigger
+  force channel. Independent LT/RT programs are position-gated and multiplexed
+  without starting any realtime worker on APEX 4 or APEX 5.
+- **Native APEX 6 haptic waveform transport**: VIIPER retains the existing
+  energy/peak/transient frame used by APEX 4/5 and additionally low-pass
+  decimates the virtual DualSense stereo haptic endpoint from 48 kHz to eight
+  signed 1 kHz samples. Integrated `libVIIPER v0.7.0-asb11` and sidecar
+  `v0.7.0-asb9` expose the new frame while preserving the existing format.
+- **Safe APEX 6 diagnostics and shutdown**: `identify`, `test-trigger`,
+  `test-rumble`, `clear`, and `bridge-triggers` select model-specific behavior.
+  Shutdown sends repeated neutral blocks followed by both motor-disable frames;
+  protocol, identity, waveform, and streamer tests ensure APEX 6 commands can
+  never be sent to APEX 4/5 transports. Real-hardware validation is still
+  required before marking APEX 6 support fully verified.
+- **Xbox Mode / AnyFSE input and Space Station compatibility**: the APEX 5
+  reader now combines the mapped game-controller HID collection with the
+  vendor motion stream instead of polling XInput. Full Screen Experience can
+  no longer neutralize the bridge's standard controls, and Space Station's
+  onboard mappings remain authoritative across Desktop ↔ FSE transitions.
+- **Stellar Blade ranged attacks ([#6](https://github.com/ReynArts/ApexSenseBridge/issues/6))**:
+  the virtual DualSense now mirrors host
+  timestamps and synthesizes the adaptive-trigger mechanism state reported by
+  real hardware. Weapon effects advance through ready, firing, and fired as RT
+  crosses the game-defined break points, so games that consume Sony's raw
+  trigger-status bytes no longer see an analog press with a permanently idle
+  trigger. Neutral trigger-arm, device-timestamp, and wired-connection metadata
+  now also match a physical USB DualSense.
+
+## 1.0.0-beta.3
+
+- **APEX 4 wireless stability**: avoids the trigger apply flag that stalls the
+  controller over its 2.4 GHz receiver, and paces/coalesces trigger and rumble
+  writes on a background writer so game input and haptics no longer queue
+  behind vendor commands.
+- **Game detection exclusions**: a removed game can be added again; both its
+  normalized identifier and display-title alias are now cleared together.
+- **Interactive Controller Diagnostic & Test suite (`ControllerTestWindow`)**:
+  - **6-axis Gyroscope & Accelerometer Suite (`TabGyro`)**: Real-time Artificial Horizon flight instrument with dynamic pitch elevation and roll banking; six telemetry gauges tracking angular velocity (DPS X/Y/Z) and gravitational acceleration (G-force X/Y/Z) at ~300 Hz; dynamic motion state detection (Stationary vs Moving) and interactive zero-calibration centering.
+  - **Adaptive Triggers Testing**: Real-time excitation of force feedback motors across multiple modes (Progressive Resistance, Weapon Break/Snap, Haptic Vibration, Elastic Bow Tension) and 4 resistance levels (Soft, Medium, Strong, Rigid/Ultra) with instant zero-reset.
+  - **Dual Rumble Motors Testing**: Independent and combined testing of heavy low-frequency and light high-frequency motors with 0-255 sliders, presets (20%, 50%, 100%), and 1-second pulse triggers.
+  - **LightSync RGB LED Testing**: Direct color customization and preset testing through the APEX 5 working LED configuration, with instant profile restoration and no flash commit.
+  - **Virtual DualSense Visualizer & Persistence Verifier**: Interactive real-time vector visualizer of a PlayStation 5 DualSense controller with pixel-perfect focus highlight overlays and verification of hardware NVRAM persistence and disk configuration integrity.
+  - **Zero-Cost Idle Architecture**: In tray/background mode, polling timers and test execution sub-processes are completely shut down (strictly 0% CPU and HID bus overhead).
+- **APEX 5 End-to-End Motion Support**: Decodes all three gyroscope and accelerometer axes from the event-driven vendor stream, converts accelerometer scale to virtual DualSense calibration, and forwards all six signed axes through VIIPER.
+- **Real Physical Battery & Charge Reporting**: Reports physical controller battery percentage and charging state via VIIPER report byte 53 (`kDischarging = 0`, `kCharging = 2`, `kFull = 4`), with periodic 15-second non-blocking refresh.
+- **Dynamic DualSense Lightbar (RGB) Synchronization**: Intercepts virtual DualSense lightbar packets and updates every APEX 5 working RGB frame to one uniform color in one continuous latched transfer, followed by a single unlock packet. Packet runs use protocol-relative indices and wait for the controller's acknowledgement after every report, preventing shifted frames and dropped colors with the smallest reliable transfer sequence. Shutdown restoration uses the same atomic path, avoiding a final half-profile/half-lightbar mixture. No flash commit is sent, and the non-functional factory `0xF5 TestLed` path is no longer used. Configurable via `--sync-lightbar` CLI switch, Tray dashboard, and Playnite extension.
+- **Faithful Lightbar Output Filtering**: `libVIIPER v0.7.0-asb8` now carries RGB bytes together with the DualSense `LIGHTBAR_CONTROL_ENABLE` bit in its raw feedback frame. Rumble-only and trigger-only reports are ignored by LightSync instead of being misread as black, eliminating invented color transitions and intermittent flashing.
+- **Call of Duty / Playnite Input Reliability**: Uses the APEX 5 vendor HID stream for motion and its matching XInput slot for sticks, triggers, D-Pad, and buttons, then forwards the merged state through the isolated virtual DualSense. Automatic onboard profile switching remains enabled; the bridge waits for the delayed firmware transition, restarts controller and raw-data routing, reopens the hybrid backend, requires three fresh reports, and resynchronizes the virtual controller before Playnite launches the game. Original routing is restored after normal exits and crashes.
+- **Physical Input Stall Protection**: Stops a bridge session after one second without a fresh event-driven physical report instead of indefinitely replaying a frozen neutral or cached state through an apparently connected virtual DualSense.
+- **LightSync RGB CPU Fix**: Replaces the RGB rate limiter's active wait with a blocking condition-variable wait. Enabled synchronization remains capped at 12.5 Hz without consuming a CPU core between writes; disabling RGB now creates no RGB worker, performs no RGB HID writes, and installs no RGB feedback branch.
+- **Gamepad-First Console UI**: Full 2D D-Pad / thumbstick navigation across Tray library and settings window (`GameListWindow`), featuring analog stick deadzone hysteresis, debounce protection, contextual HUD actions, and official Xbox Game Bar button glyphs (A, B, X, Y).
+- **Live Controller Hot-Plug Detection**: Polling connected Flydigi hardware every 2 seconds (`ControllerDetectionService`) to dynamically distinguish APEX 4, APEX 5, unsupported devices, or disconnected states with live status badges.
+- **Modernized Localization Architecture**: Embedded UTF-8 JSON language files (`en.json`, `fr.json`, `es.json`, `zh.json`) with strict key parity, supporting optional local folder overrides and automated English fallback.
+- **Dedicated Modal Language Picker (`LanguagePickerWindow`)**: Controller-friendly grid navigation replacing inline radio selectors.
+- **Hardened Virtual DualSense Startup & Recovery**: Preserves and concatenates pending recovery errors instead of overwriting diagnostic traces.
+- **Playnite Extension 1.0.0 Alignment**: Updated extension manifest, assembly metadata, settings view with Lightbar sync toggle, and streamlined session launching.
+
+## 0.6.3
+
+Full validation and uninstall-policy details are documented in the 0.6.3 release notes.
+
+- Never removes usbip-win2 from the ApexSenseBridge uninstaller. The Control
+  Panel and silent uninstall no longer expose the legacy dependency-removal
+  switch, so the upstream USB filter can only be removed separately by the user
+  through Windows Settings.
+- Preserves HidHide unless the user accepts a separate default-No prompt and a
+  fresh-install provenance marker, exact version, product registration and
+  service check all succeed. Incomplete or foreign HidHide installations are
+  rejected during setup instead of being overwritten.
+- Preserves settings, logs, learned bindings and Playnite profiles by default.
+  Their separate removal prompt defaults to No; silent deletion requires the
+  data-only `/REMOVEUSERDATA` switch.
+- Restricts automatic updates to the exact setup asset in the official GitHub
+  repository, validates product/version metadata and a trusted Authenticode
+  signature, and pins the signer to the installed ApexSenseBridge publisher.
+- Adds release contracts for source/tag version consistency, exact artifact
+  naming, checksums and publisher signatures, and runs the full CTest suite
+  before GitHub can publish a release.
+- Closes a narrow Tray shutdown race so a newly learned executable binding is
+  marked for synchronous persistence before it becomes visible to readers.
+
+## 0.6.2
+
+- Adds native usbip-win2 0.9.8.0 attach-ABI support to both integrated VIIPER
+  and its sidecar, while retaining the two older ABI fallbacks. The command
+  fallback now also resolves the standard USBip installation directory instead
+  of requiring `usbip.exe` to be present in `PATH`.
+- Replaces the vulnerable bundled usbip-win2 0.9.7.7 prerequisite with the
+  Microsoft-attestation-signed OSSign 0.9.8.0 x64 build from upstream commit
+  `83bd1f78`. This contains both the 0.9.7.7 send-spinlock fix and critical
+  memory-corruption fix `4139f44`; installer, portable helper and build-time
+  SHA-256 checks are pinned to the exact signed payload.
+- Refuses to preserve or upgrade older USBip packages in place. Users with a
+  0.9.7.x installation must uninstall it and restart first, avoiding the known
+  nested-uninstaller hang while preventing continued use of vulnerable drivers.
+- Fixes the installer's post-prerequisite registry checks using section-escaped
+  product IDs inside Pascal Script. A successful USBip installation is no
+  longer misreported as failed or as unregistered driver remnants; existing
+  HidHide installations are detected through their correct product key too.
+- Temporarily hides Space Station's verified GeniTech gamepad bus and its
+  DualSense/XInput proxies while a bridge session is active, preventing its
+  obsolete or duplicate controllers from appearing beside ApexSenseBridge's
+  current A-0630 DualSense.
+- Preserves Space Station keyboard and mouse remapping by keeping its service
+  whitelisted and leaving its distinct shortcut endpoints visible. The full
+  pre-session HidHide configuration is restored when the session ends or is
+  recovered after an unexpected exit.
+- Prevents Tray and Playnite sessions from terminating or replacing each
+  other's bridge/VIIPER processes. The engine now owns a machine-session mutex,
+  and the Tray stops only the child session it created.
+- Rejects weak fuzzy matches for short game names such as `Control`, preventing
+  utilities such as Controlify or controller-control panels from repeatedly
+  activating the bridge. Exact title, executable and Steam AppID matches remain
+  supported.
+- Improves game detection and executable learning with independent concurrent
+  process tracking, a stable 30-second observation window that is not restarted
+  by repeated sightings, limited-rights path resolution for most elevated game
+  processes, reliable persistence on shutdown, and detection diagnostics under
+  `%LocalAppData%\ApexSenseBridge\logs`.
+- Retries transient HidHide control-device access failures and reads the final
+  active/device/application lists back before reporting `Ready`. Windows error
+  5 now includes an actionable restart/repair message instead of a raw failure.
+- Gives the standalone Playnite package a readable release filename:
+  `ApexSenseBridge-Playnite-0.6.2.pext`.
+- Adds independent per-game controls for bridge activation, automatic touchpad
+  remapping, and APEX 5 onboard profiles 1-4 in Playnite. The standalone tray's
+  compatible-games list also stores an optional onboard profile per game.
+- Switches the selected APEX 5 onboard profile only for the game session and
+  restores the exact previous profile on exit. The crash watchdog and RunOnce
+  recovery marker now protect both HidHide visibility and profile restoration.
+
+## 0.6.1
+
+- Kept Flydigi Space Station keyboard and mouse shortcuts available during an
+  active DualSense bridge by granting its installed `SpaceStationService.exe`
+  targeted access through HidHide. The physical APEX game interfaces remain
+  hidden from games, preserving the existing double-input protection.
+- Replaced the virtual DualSense's mixed A-0356/0x0630 firmware identity with
+  the complete 64-byte report captured from current 0x0630 hardware.
+  PlayStation Accessories and native games no longer see an obsolete controller
+  while runtime telemetry reports the newer update word.
+
+## 0.6.0
+
+- Added Authenticode digital code signing support (`sign-windows-artifacts.ps1`)
+  for all release binaries (`ApexSenseBridge.exe`, `ApexSenseBridgeTray.exe`,
+  `ApexSenseBridgeControl.exe`, `viiper.exe`, `libVIIPER.dll`, and `ApexSenseBridge-Setup.exe`)
+  as well as the Playnite extension, ensuring release integrity and eliminating
+  Windows SmartScreen warnings.
+- Added full Flydigi APEX 4 hardware bridge support over wired USB and 2.4 GHz
+  receiver on retail DeviceTypes `84` and `103`, firmware `0x6830`/`0x6837`:
+  read-only identity verification, complete 32-byte `04 FE` event-driven input
+  decoding on vendor interface `MI_02`, grip rumble, and FORCEADAPT trigger resistance.
+- Implemented targeted HidHide isolation for APEX 4, hiding both the `MI_00`
+  gamepad and `MI_01` auxiliary HID mouse nodes while leaving the `MI_02/MI_03`
+  vendor transports accessible to prevent double-input or sticky aim.
+- Added dynamic game library learning and executable tracking to the Standalone
+  Tray application (`ExecutableLearningService.cs`, `LearnedExecutablesWindow.xaml`),
+  supporting exact executable resolution, launcher filtering (Steam/Epic/EA),
+  and cover caching without runtime external web requests.
+- Added clarification in documentation and troubleshooting on upstream `usbip-win2`
+  kernel driver instability (issue #172), confirming that BSOD risks occur strictly
+  within the third-party kernel driver and not in user-space ApexSenseBridge.
+- Hardened APEX 4 isolation so launch fails closed unless both HID and USB nodes
+  for the `MI_00` gamepad and `MI_01` auxiliary input have been identified.
+- Added last-active adaptive-trigger type and translated FORCEADAPT parameters
+  to session telemetry for diagnosable trigger effects.
+- Added a compact, no-install APEX 4 tester bundle and interactive validation
+  script (`scripts/Test-Apex4-Full-Session.ps1`, `scripts/Test-Apex4-Port.ps1`).
+
+## 0.5.0
+
+- Promoted the in-process `libVIIPER v0.7.0-asb5` backend to the official
+  default after complete Call of Duty and Spider-Man 2 hardware validation.
+  The release payload still contains the validated `asb3` sidecar and falls
+  back to it automatically when the DLL or its ASB exports are unavailable.
+- Added an advanced `--virtual-backend auto|integrated|sidecar` selector for
+  controlled A/B validation. `auto` prefers the integrated DLL and retains the
+  sidecar as its compatibility fallback.
+- Hardware-validated asb5 in Call of Duty with full-range sticks and triggers,
+  active adaptive-trigger and grip-rumble feedback, no lost input or write
+  failures, and 0.671-1.545 ms p99 forwarding latency. Spider-Man 2 additionally
+  validated touchpad taps plus up/down/left swipes and active audio haptics.
+- Added the integrated DLL to the installer, portable ZIP and release CI while
+  keeping `viiper.exe` beside it for automatic recovery.
+- Removed the integrated backend's roughly two-second USB/IP attach penalty.
+  Its private server now binds an ephemeral TCP port in the form expected by
+  usbip-win2, while an ASB-only accept guard rejects every non-loopback client
+  before any USB/IP payload is read. On the APEX 5 test system, a stabilized
+  hardware launch fell from about 2.33 s to 0.28 s total initialization, with
+  device attachment near 1 ms, roughly 800 Hz virtual HID input and no lost
+  physical reports.
+- Added per-stage virtual-backend initialization telemetry. Bootstrap, server,
+  bus, device, feedback and initial-input timings are now present in both the
+  console summary and telemetry JSON, making integrated/sidecar startup costs
+  directly comparable.
+- Fixed final telemetry for the automatic integrated/sidecar backend selector.
+  Closing a session no longer discards the backend name, input/output counters
+  or audio-haptics counters before the summary and JSON report are generated.
+  With virtual-input verification enabled, the virtual report rate now uses
+  the actual observed HID stream instead of only changed-state submissions.
+
+## 0.4.0
+
+- Removed the obsolete Spider-Man 2 WGI compatibility override completely:
+  the CLI switch, registry mutation, recovery marker and Steam-closed launch
+  requirement are gone. The profile keeps its verified touchpad gestures and
+  works through the same path in Playnite and automatic standalone detection.
+- Made Spider-Man 2's camera remapping behave like the original Xbox control:
+  successive long D-pad Up presses now alternate touchpad swipe up (open) and
+  swipe down (close), while short presses remain unchanged. The behavior is
+  automatic in both Playnite and the standalone detector.
+- Promoted the post-0.3.0 VIIPER `v0.7.0-asb3` backend to the official release
+  payload after Call of Duty and Spider-Man 2 validation. The reproducible build
+  kept the upstream libVIIPER output API intact, and isolated the complete
+  adaptive-trigger/audio-haptics stream behind an ASB extension. The port adds
+  composite USB audio, USB/IP isochronous transfers, old-wire input adaptation,
+  firmware `0x0630`, usbip-win2 ABI fallback and regression tests. Bare upstream
+  VIIPER builds are now rejected because they omit the required feedback fields.
+  The second prototype restores the exact 273-byte standard DualSense HID
+  descriptor instead of v0.7's shared 427-byte descriptor containing Edge-only
+  reports, after Call of Duty rejected the inconsistent standard-controller
+  identity.
+- Fixed COD's 48-byte HID `SET_REPORT` path in `asb3`. The preceding prototype
+  removed report ID `0x02` only from padded 64-byte writes, shifting flags,
+  motor values and both adaptive-trigger payloads by one byte for short writes.
+  Added an exact 48-byte regression fixture covering every routed field. The
+  resulting prototype is validated in Call of Duty with full virtual input and
+  feedback; the apparent right-stick regression was COD's in-game Aiming Input
+  Device left on Mouse, not an input-proxy defect.
+- Completed the VIIPER `v0.7.0-asb3` in-game regression pass in Spider-Man 2:
+  lossless full input, 94 active adaptive-trigger effects, peak-preserving
+  audio-haptics routing, clean motor/trigger shutdown and exact touchpad-click
+  hold preservation. The release builder, installer, portable ZIP and GitHub
+  workflow now all consume the promoted v0.7 backend.
+- Fixed near-continuous false grip rumble in Call of Duty by no longer treating
+  DualSense `HAPTICS_SELECT` alone as validation of the compatibility-motor
+  bytes. Only `COMPATIBLE_VIBRATION` or `COMPATIBLE_VIBRATION2` now updates the
+  APEX motors, matching Sony's Linux driver semantics.
+- Added automatic Playnite profile selection from normalized game titles and
+  installation-folder names. Only the four verified games are recognized;
+  unknown titles remain native XInput. Manual profiles take priority, explicit
+  per-game disable is now persistent, and both a global toggle and a
+  restore-automatic menu action are available.
+- Fixed the Playnite startup path so it actually resolves automatic profiles
+  instead of consulting only manually saved profiles. Playnite and the
+  standalone tray now pass the same explicit per-game touchpad profile into the
+  engine; this also removes the contradictory legacy Spider-Man arguments.
+- Replaced the global View-hold/up-swipe shortcut with conservative per-game
+  touchpad profiles for Spider-Man 2, Miles Morales, Ghost of Tsushima and
+  Warframe. The mapper now supports holds, modifier chords, four swipe
+  directions, source-input consumption, safe short-tap replay, per-direction
+  telemetry and an explicit `none` fallback. The legacy CLI switch remains
+  accepted, while Playnite exposes the four verified profiles.
+- Locked DualSense profiles to a mandatory full-input proxy: the physical APEX
+  is hidden before `Ready`, all controls transit through ApexSenseBridge, and a
+  proxy/isolation failure cancels the Playnite launch. Unconfigured games keep
+  native XInput and start no bridge process.
+- Added `PhysicalInputSource`, overlapped event-driven HID discovery and a
+  lossless internal XInput fallback associated by APEX VID/PID. Replaced the
+  fixed 4 ms loop with events/high-resolution waits and allocation-free mapping.
+- Added buffered VIIPER TCP feedback, 5 ms peak-preserving audio aggregation,
+  initialization-stage metrics and optional JSON latency/CPU/memory telemetry.
+- Removed the remaining Playnite launch pause by bounding the initial loopback
+  `connect()` itself; socket send/receive timeouts did not cover that call.
+  Also reduced the pre-VIIPER audio snapshot to endpoint IDs and resolves slow
+  topology properties only for newly-created endpoints in the background.
+- Added the single offline Inno Setup installer, pinned usbip-win2 0.9.7.7 and
+  HidHide 1.5.230 payloads, exact dependency ownership metadata, static MSVC
+  runtime, a non-resident Win32 control panel and full uninstall/recovery paths.
+- Prevented setup from entering usbip-win2's potentially hanging nested
+  uninstaller. Healthy ABI-compatible 0.9.7.5-0.9.7.7 drivers are preserved;
+  unsupported or damaged packages are rejected with repair instructions.
+  Fresh installs are bounded, logged and verified, and releases also include a
+  standalone portable ZIP with a one-time guarded driver helper.
+- Added an acknowledged global maintenance-stop event. Uninstall now waits for
+  virtual-input neutralization, VIIPER detach and controller-visibility/HidHide
+  restoration before
+  using `taskkill` only as a bounded fallback for a hung engine.
+- Kept HidHide fail-closed after an unexpected engine exit: the recovery
+  watchdog now waits for Playnite's game-stop signal before exposing the APEX
+  physical interfaces again.
+- Removed the engine path and XInput-index choices from the Playnite UI. The
+  engine is resolved from HKLM and legacy fields are accepted only for migration.
+- Fixed a Playnite Fullscreen race where residual `A/Cross` input could relaunch
+  a game after it stopped. Shutdown now publishes a neutral virtual state,
+  waits for physical release before restoring visibility, and debounces a
+  duplicate same-game startup for four seconds.
+- Made the Playnite release build independent of a local Playnite installation
+  by pinning/verifying PlayniteSDK 6.16.0 and packaging the official ZIP-based
+  `.pext` format in CI.
+- Completed the `0.3.0` virtual DualSense output-capture milestone.
+- Added an isolated `VirtualDualSense` interface and Windows VIIPER backend.
+- Added `virtual-ds [--seconds N] [--json] [--viiper PATH]` with a static neutral
+  input state and explicit `apex_routing=disabled` behavior.
+- Added compact DualSense HID-output/audio-haptics frame decoding and counters
+  for output, adaptive-trigger, rumble, audio, malformed, and unknown frames.
+- Added compatible patched-VIIPER version checks, usbip-win2 missing-driver
+  detection, sidecar launch, and clean stream/device/bus teardown.
+- Added platform-independent protocol tests and a Windows fake-VIIPER lifecycle
+  integration test. Real driver-backed enumeration remains to be validated.
+- Built and started the real `v0.6.1-steamless9` sidecar from its pinned source.
+- Updated the virtual DualSense firmware feature report from obsolete `0x0224`
+  to current `0x0630`, matching VIIPER v0.7.0, and added runtime verification
+  telemetry so native games can no longer silently reject adaptive feedback as
+  outdated controller firmware.
+- Installed the signed usbip-win2 `0.9.7.7` driver after creating a Windows
+  restore point; deliberately avoided the officially warned-against `0.9.7.8`.
+- Hardware-validated the virtual DualSense as Sony `VID 054C`, `PID 0CE6`,
+  `MI_03` and captured output reports with clean device/bus teardown.
+- Added the OpenFlydigi DualSense-to-FORCEADAPT trigger translation, guarded
+  APEX routing, effect deduplication, detailed telemetry and automatic reset.
+- Added the full-input proxy foundation so games associate actions and
+  adaptive-trigger output with the same virtual DualSense.
+- Hardware-validated that proxy mode makes Spider-Man 2 emit active type-33
+  trigger effects, translated to APEX command 81 with no write failures.
+- Initially used a 4 ms submission cadence to keep the emulated DualSense
+  counter and sensor timestamp advancing; the current implementation is
+  event-driven with keepalive only when physical reports stop.
+- Added explicit `--isolate-apex` routing through the official signed HidHide
+  driver. It targets only the selected controller's HID-game and XInput
+  interfaces, preserves the FORCEADAPT handle, and is implied by the
+  Spider-Man 2 profile.
+- Added exact HidHide configuration snapshot/restore, an independent crash
+  watchdog, an HKCU RunOnce power-loss fallback, and the manual
+  `restore-controller-visibility` recovery command.
+- Installed signed HidHide 1.5.230 after validating the Nefarius installer,
+  MSI, Microsoft-signed driver and catalog. Its broken optional updater action
+  was skipped with an external MSI transform; Windows uninstall registration
+  remains present.
+- Hardware-validated the complete Spider-Man 2 profile: all controls, adaptive
+  triggers and touchpad gestures work when Steam is already running.
+- Added optional standard DualSense rumble routing to the APEX grip motors via
+  Flydigi command `0x12`, preserving low/high-frequency motor ordering. The
+  route coalesces unchanged levels, reports detailed telemetry and always
+  attempts a zero-motor command during shutdown.
+- Added a gentle isolated `test-rumble` hardware command, extended `clear` to
+  stop grip rumble, and added a dedicated rumble bridge test (7/7 tests pass).
+- Hardware-validated Flydigi rumble command `0x12`, then added native DualSense
+  audio-haptics translation using VIIPER's 5 ms energy/peak/transient windows.
+  The route preserves stereo channels, mixes with standard rumble, coalesces
+  small changes, caps writes at 200 Hz, exposes signal telemetry and fails safe
+  to zero if the audio stream becomes stale.
+- Corrected `dualsense_rumble_reports` to count only reports whose DualSense
+  motor-enable flags request an update, excluding residual non-zero bytes.
+- Added the Playnite-ready session IPC foundation: a validated 128-bit token,
+  manual-reset Windows `Ready`/`Stop` events, a versioned 512-byte shared status
+  block, initialization failure signalling, graceful stop polling and stable
+  error messages. The Windows lifecycle test brings the suite to 9/9 tests.
+- Implemented the official Playnite GenericPlugin (`playnite/ApexSenseBridge`)
+  targeting .NET Framework 4.6.2 and the installed Playnite 10 SDK 6.16. It
+  hooks `OnGameStarting`, `OnGameStopped`, `OnGameStartupCancelled`, and
+  `OnApplicationStopped` to handle bridge launch, readiness verification, and clean
+  shutdown without killing processes.
+- Added per-game profile selection via Playnite context menu (DualSense standard,
+  Spider-Man 2, and Disabled), showing the active mode with selection
+  checkmarks and persistent configuration
+  storage in Playnite's user data directory.
+- Added a full WPF settings interface (`ApexSenseBridgeSettingsView.xaml`) with
+  automatic installation status, rumble toggle, haptic threshold slider,
+  timeout, and configured game profile overview.
+- Added the automated extension packaging script (`scripts/build-playnite-extension.ps1`)
+  producing `.pext` packages via Playnite `Toolbox.exe`.
+- Added a configurable audio-haptics activation gate after the first physical
+  Spider-Man 2 test showed that thousands of very short texture pulses feel
+  nearly continuous on conventional APEX motors. The 12% default suppresses
+  low-level texture and re-expands the remaining dynamic range; users can tune
+  `--haptic-threshold 0..95`. Added low/medium/high frame buckets, active duty
+  percentage and runtime telemetry.
+- Hardware-validated the 12% haptic gate in Spider-Man 2: active audio windows
+  fell from 35.65% to 5.07% while strong intensity variations remained.
+- Fixed the XInput View/Back mapping for native DualSense games: it now emits
+  touchpad click (`0x0002`) instead of Create/Share (`0x1000`), restoring the
+  Spider-Man map action. Added a complete pure mapping test (10/10 tests).
+- Added the read-only `xinput-view-test` diagnostic and bridge-side hold
+  telemetry. Hardware measurements confirmed that a 6.465-second View hold
+  reaches the virtual DualSense HID report without being shortened.
+- Initially added `--view-hold-swipe-up` gesture emulation for controllers with
+  no touch surface. It remains accepted for command-line compatibility, but the
+  per-game mapper above now supersedes it. The codec carries both VIIPER touch
+  contacts and the native suite now covers the profile state machines.
+- Made VIIPER logging optional when an existing log file is inaccessible, so
+  a logging ACL mismatch cannot prevent virtual-controller startup.
+- Added automatic Windows default-playback protection around virtual DualSense
+  creation. The bridge snapshots all playback roles, recognises only a new Sony
+  `054C:0CE6 MI_00` audio endpoint, and restores the previous output only when
+  Windows redirected a role to it. The DualSense endpoint remains enabled for
+  haptic audio, with explicit status telemetry and a pure identity-guard test
+  (11/11 tests pass).
+- Hardware-validated the audio guard on Windows: VIIPER created an active
+  `Wireless Controller` render endpoint, all three default playback roles were
+  restored, and haptic-audio frames continued to arrive.
+- Added strictly read-only `diagnose`, `diagnose --all-hid`, and `diagnose --json` commands.
+- Added extended SetupAPI diagnostics: serial, feature-report length, hardware and compatible IDs, instance and parent IDs, class, friendly name, and USB `MI_xx` interface number.
+- Added unit tests for HID relevance filtering and text/JSON formatting.
+- Build script now clears CMake caches that still reference a previous source directory.
+- Added Flydigi command `0x01` identity verification and an `identify` command.
+- FORCEADAPT writes are now refused until the open device reports an Apex 5 `k5` DeviceType.
+- Added bounded overlapped HID reads for reply handling without busy polling.
+- Hardware-validated the Windows dongle path on an Apex 5 DeviceType `128`.
+- Hardware-validated a gentle RT command `81` effect and automatic LT/RT reset.
+
+## 0.2.2
+- Fix MSVC build failure by including `<iterator>` for `std::back_inserter`.
+- Build script now auto-detects Visual Studio Build Tools 2026 or 2022.
+- Automatically clears a stale CMake generator cache when switching Visual Studio versions.
+
+## 0.2.0
+
+- Refactored the prototype into protocol / device / platform layers.
+- Corrected the vendor HID transport framing to the measured `0x03 0x5A 0xA5` interface used by the APEX 5 command collection.
+- Added strict APEX-family candidate filtering: VID `0x37D7`, PID family `0x2xxx`, usage page `0xFFA0`.
+- Added native Windows HID enumeration using SetupAPI + HID APIs; no third-party runtime dependency.
+- Added direct output-report transport with `WriteFile` and `HidD_SetOutputReport` fallback.
+- Added `list`, `test-rt`, `clear`, and `dry-run` commands.
+- Added a gentle physical RT test with automatic LT/RT reset.
+- Added Ctrl+C-aware test loop and RAII cleanup.
+- Expanded protocol tests.

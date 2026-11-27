@@ -1,0 +1,3968 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-26T13:36:04.903562+00:00",
+  "totalGames": 227,
+  "discordExecutableGames": 137,
+  "games": [
+    {
+      "title": "007 First Light",
+      "normalized": "007firstlight",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3768760,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3768760/1159a696d257cbeb3f4479be3466cfba2ae938a0/library_600x900_2x.jpg?t=1791285093",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "A Plague Tale: Requiem",
+      "normalized": "aplaguetalerequiem",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1182900,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1182900/library_600x900_2x.jpg?t=1784712272",
+      "executables": [
+        "aplaguetalerequiem_x64.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "A Quiet Place: The Road Ahead",
+      "normalized": "aquietplacetheroadahead",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2233120,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2233120/library_600x900.jpg?t=1790864553",
+      "executables": [
+        "aquietplace-win64-shipping.exe"
+      ],
+      "addedAt": "2026-11-04"
+    },
+    {
+      "title": "Ace Combat 8: Wings of Theve",
+      "normalized": "acecombat8wingsoftheve",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2288340,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2288340/a1fb5685d2c140309d5549af1ddc725a7114d889/library_capsule_2x.jpg?t=1791286652",
+      "addedAt": "2026-10-06"
+    },
+    {
+      "title": "Active Matter",
+      "normalized": "activematter",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2887580,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2887580/f856133f6f7d33f8a38d892a140171fe4c5698d4/library_capsule_2x.jpg?t=1792058040",
+      "addedAt": "2026-10-16"
+    },
+    {
+      "title": "Alan Wake II",
+      "normalized": "alanwakeii",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "alan-wake-2",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Animal Well",
+      "normalized": "animalwell",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 813230,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/813230/library_600x900_2x.jpg?t=1788379439",
+      "executables": [
+        "animal well.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Apex Legends",
+      "normalized": "apexlegends",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1172470,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1172470/f86ccfa6119d81a3072ab57886dd1843c0306f7a/library_capsule_2x.jpg?t=1790164440",
+      "executables": [
+        "r5apex.exe",
+        "r5apex_dx12.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "ARC Raiders",
+      "normalized": "arcraiders",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1808500,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/e33d26c3175e3f590a0153fdcf0f4863f6c84288/library_600x900_2x.jpg?t=1791401542",
+      "executables": [
+        "pioneergame.exe"
+      ],
+      "addedAt": "2026-10-09"
+    },
+    {
+      "title": "Arknights: Endfield",
+      "normalized": "arknightsendfield",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 4732690,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4732690/791911bc19f47ed3546d70fbce423026f7d846bc/library_capsule_2x.jpg?t=1791291076",
+      "executables": [
+        "endfield.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Assassin's Creed Mirage",
+      "normalized": "assassinscreedmirage",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3035570,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3035570/60f638c4278782727586f112f9ef2e927c1463f2/library_600x900_2x.jpg?t=1786637416",
+      "executables": [
+        "acmirage.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Assassin's Creed Shadows",
+      "normalized": "assassinscreedshadows",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3159330,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3159330/bdab6ed673aea5877d76e8c99c696ced92cf0d12/library_capsule_2x.jpg?t=1789746114",
+      "executables": [
+        "acshadows.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Assassin's Creed Valhalla",
+      "normalized": "assassinscreedvalhalla",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2208920,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2208920/header.jpg?t=1786637382",
+      "executables": [
+        "acvalhalla.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Assassin's Creed: Black Flag Resynced",
+      "normalized": "assassinscreedblackflagresynced",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3751950,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3751950/36a1644b03afce1a648ab90b232196609e827539/library_capsule_2x.jpg?t=1787915122",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Assetto Corsa",
+      "normalized": "assettocorsa",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Assetto_Corsa",
+      "profile": "standard",
+      "steamAppId": 244210,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/244210/library_600x900_2x.jpg?t=1782208838",
+      "executables": [
+        "acs.exe",
+        "assettocorsa.exe",
+        "jsgme.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX). Adaptive Triggers for tires slipping or locking.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://www.racedepartment.com/downloads/dualsensexlink-dualsense-adaptive-trigger-and-led-effects.48675/",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX). Gatillos adaptativos cuando los neumáticos patinan o se bloquean.",
+            "fr": "Configuration personnalisée (nécessite DSX). Gâchettes adaptatives lorsque les pneus patinent ou se bloquent.",
+            "ja": "カスタム設定（DSX が必要）。タイヤのスリップやロック時にアダプティブトリガーが作動します。",
+            "ko": "사용자 지정 설정(DSX 필요). 타이어가 미끄러지거나 잠길 때 적응형 트리거가 작동합니다.",
+            "pt": "Configuração personalizada (requer DSX). Gatilhos adaptativos quando os pneus derrapam ou travam.",
+            "ru": "Пользовательская конфигурация (требуется DSX). Адаптивные триггеры при пробуксовке или блокировке шин.",
+            "vi": "Cấu hình tùy chỉnh (cần DSX). Cò thích ứng khi lốp xe trượt hoặc bị khóa.",
+            "zh": "自定义配置（需要 DSX）。轮胎打滑或抱死时触发自适应扳机。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Avatar: Frontiers of Pandora",
+      "normalized": "avatarfrontiersofpandora",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2840770,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2840770/library_600x900_2x.jpg?t=1778598692",
+      "executables": [
+        "afop.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Banishers: Ghosts of New Eden",
+      "normalized": "banishersghostsofneweden",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1493640,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1493640/library_600x900_2x.jpg?t=1763044792",
+      "executables": [
+        "banishers-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Battlefield 6",
+      "normalized": "battlefield6",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2807960,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2807960/289b1c193f9730a0d4ea4dbf912219e46cd1a8a3/library_capsule_2x.jpg?t=1790375732",
+      "executables": [
+        "bf6.exe",
+        "bf6event.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "BeamNG.drive",
+      "normalized": "beamngdrive",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 284160,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/284160/5b9d29c96707cb4b3de0e75428255f7d7c319b7a/library_capsule_2x.jpg?t=1785357623",
+      "executables": [
+        "beamng.drive.exe",
+        "beamng.drive.x64.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Beast of Reincarnation",
+      "normalized": "beastofreincarnation",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2001760,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2001760/f257ca2dc23c5590ade297fca68f3cab2e4edb4e/library_capsule_2x.jpg?t=1788151394",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Black Myth: Wukong",
+      "normalized": "blackmythwukong",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2358720,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2358720/library_600x900_2x.jpg?t=1760601605",
+      "executables": [
+        "b1-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Borderlands 4",
+      "normalized": "borderlands4",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1285190,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1285190/e68c1eeacfc21e61e5a03ae81a20694856665af4/library_600x900_2x.jpg?t=1789422727",
+      "executables": [
+        "borderlands4.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Bramble: The Mountain King",
+      "normalized": "bramblethemountainking",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1623940,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1623940/library_600x900_2x.jpg?t=1787164429",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Bugsnax",
+      "normalized": "bugsnax",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 674140,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/674140/library_600x900_2x.jpg?t=1774978762",
+      "executables": [
+        "bugsnax.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Cairn",
+      "normalized": "cairn",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1588550,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1588550/library_600x900_2x.jpg?t=1782391789",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty",
+      "normalized": "callofduty",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1938090,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1938090/cdd2e375176da1f904a11940576790732d6ccbc0/library_capsule_2x.jpg?t=1794591176",
+      "executables": [
+        "cod.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Black Ops 6",
+      "normalized": "callofdutyblackops6",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 4384550,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4384550/e88de53b958760b68c081ec3e2ee1ddea2b5ceb7/library_capsule_2x.jpg?t=1783699904",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Black Ops 7",
+      "normalized": "callofdutyblackops7",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3606480,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3606480/d7041a15f572f7702d5f4bc97e498cd3e1cc62e2/header.jpg?t=1789747703",
+      "executables": [
+        "cod25-cod.exe",
+        "sp25-cod.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Black Ops Cold War",
+      "normalized": "callofdutyblackopscoldwar",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1985810,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1985810/library_600x900_2x.jpg?t=1780964053",
+      "executables": [
+        "blackopscoldwar.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Modern Warfare 4",
+      "normalized": "callofdutymodernwarfare4",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 4435490,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4435490/c71bc2cb60e440d1a0d2435d0c06c4d4a4050edf/library_capsule_2x.jpg?t=1791307351",
+      "executables": [
+        "cod26-cod.exe",
+        "sp26-cod.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Modern Warfare 4 Beta",
+      "normalized": "callofdutymodernwarfare4beta",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Modern Warfare II",
+      "normalized": "callofdutymodernwarfareii",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3595230,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3595230/89267cd5928eebbb7ec07562e912717eba09ebc2/library_capsule_2x.jpg?t=1778886532",
+      "executables": [
+        "cod22-cod.exe",
+        "sp22-cod.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Modern Warfare III",
+      "normalized": "callofdutymodernwarfareiii",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3595270,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3595270/a3070fe258d1e2a0232aad783d34f927629dbd21/library_capsule_2x.jpg?t=1778886604",
+      "executables": [
+        "cod23-cod.exe",
+        "mp23-cod.exe",
+        "sp23-cod.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of Duty: Warzone 2.0",
+      "normalized": "callofdutywarzone20",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Call of the Wild: The Angler",
+      "normalized": "callofthewildtheangler",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1408610,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1408610/library_600x900_2x.jpg?t=1737626002",
+      "executables": [
+        "cotwtheangler_steam.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Clive Barker's Hellraiser: Revival",
+      "normalized": "clivebarkershellraiserrevival",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1551980,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551980/07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900_2x.jpg?t=1791462446",
+      "executables": [
+        "hellraiser-win64-shipping.exe",
+        "hellraiser.exe"
+      ],
+      "addedAt": "2026-09-18"
+    },
+    {
+      "title": "Cloudheim",
+      "normalized": "cloudheim",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2070270,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2070270/327f237ed8884cc85a83a3fff165244c75944964/library_capsule_2x.jpg?t=1790750119",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Control",
+      "normalized": "control",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Control",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Mod",
+          "links": [
+            {
+              "label": "Mod",
+              "url": "https://github.com/tpetsas/control-dualsense-mod?tab=readme-ov-file",
+              "translations": {
+                "es": "Mod",
+                "fr": "Mod",
+                "ja": "MOD",
+                "ko": "모드",
+                "pt": "Mod",
+                "ru": "Мод",
+                "vi": "Bản mod",
+                "zh": "MOD"
+              }
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Mod",
+            "fr": "Mod",
+            "ja": "MOD",
+            "ko": "모드",
+            "pt": "Mod",
+            "ru": "Мод",
+            "vi": "Bản mod",
+            "zh": "MOD"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Control Resonant",
+      "normalized": "controlresonant",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3669870,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3669870/7d4b4f430dc4d07e6562eb445456f9615cb52f77/library_capsule_2x.jpg?t=1791013569",
+      "addedAt": "2026-09-24"
+    },
+    {
+      "title": "Crime Boss: Rockay City",
+      "normalized": "crimebossrockaycity",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2933080,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2933080/library_600x900_2x.jpg?t=1789486079",
+      "executables": [
+        "crimeboss-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Crimson Desert",
+      "normalized": "crimsondesert",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Cronos: The New Dawn",
+      "normalized": "cronosthenewdawn",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2101960,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2101960/e233a22183c1a7ecb277d5d947318cd8d584e0b4/library_capsule_2x.jpg?t=1791523179",
+      "executables": [
+        "cronos-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Cthulhu: The Cosmic Abyss",
+      "normalized": "cthulhuthecosmicabyss",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2760560,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2760560/6f465bdf26d906714713cbf06abfbef713b9ae3c/library_capsule_2x.jpg?t=1780562041",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Cyberpunk 2077",
+      "normalized": "cyberpunk2077",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1091500,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/6399de67cce3cecadce7900e03f6e09ff910a235/library_capsule_2x.jpg?t=1784714077",
+      "executables": [
+        "cyberpunk2077.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Dave the Diver",
+      "normalized": "davethediver",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1868140,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1868140/library_600x900_2x.jpg?t=1791478061",
+      "executables": [
+        "davethediver.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Days Gone",
+      "normalized": "daysgone",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1259420,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1259420/library_600x900_2x.jpg?t=1750947718",
+      "executables": [
+        "daysgone.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Deadzone: Rogue",
+      "normalized": "deadzonerogue",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3228590,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3228590/059e0f080bd9cf082c3fb7f115a44af2ba96c750/library_capsule_2x.jpg?t=1784756793",
+      "executables": [
+        "deadzonesteam.exe"
+      ],
+      "addedAt": "2026-10-10"
+    },
+    {
+      "title": "Deadzone: Rogue 2",
+      "normalized": "deadzonerogue2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 4465790,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4465790/5966d4466961f6ea7652886a31b2b7af7fc3012b/library_capsule_2x.jpg?t=1791485085",
+      "addedAt": "2026-10-11"
+    },
+    {
+      "title": "Death Stranding",
+      "normalized": "deathstranding",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Death_Stranding",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config. Requires DSX.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/josealissonbr/DualSenseAT",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "DualSenseAT"
+          ],
+          "translations": {
+            "es": "Configuración personalizada. Requiere DSX.",
+            "fr": "Configuration personnalisée. Nécessite DSX.",
+            "ja": "カスタム設定。DSX が必要です。",
+            "ko": "사용자 지정 설정. DSX가 필요합니다.",
+            "pt": "Configuração personalizada. Requer DSX.",
+            "ru": "Пользовательская конфигурация. Требуется DSX.",
+            "vi": "Cấu hình tùy chỉnh. Cần DSX.",
+            "zh": "自定义配置。需要 DSX。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Death Stranding 2: On the Beach",
+      "normalized": "deathstranding2onthebeach",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "death-stranding-2",
+      "steamAppId": 3280350,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3280350/9b523fd411eeaefe80f238489745325a1cd2317f/library_capsule_2x.jpg?t=1774022345",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Death Stranding Director's Cut",
+      "normalized": "deathstrandingdirectorscut",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1850570,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850570/library_600x900_2x.jpg?t=1773400635",
+      "executables": [
+        "ds.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Deathloop",
+      "normalized": "deathloop",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1252330,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1252330/library_600x900_2x.jpg?t=1750785409",
+      "executables": [
+        "deathloop.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Delta Force (2024)",
+      "normalized": "deltaforce2024",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-10-22"
+    },
+    {
+      "title": "Depersonalization",
+      "normalized": "depersonalization",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "DiRT 4",
+      "normalized": "dirt4",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/DiRT_4",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Use RacingDSX, follow same steps in readme as DiRT Rally, then add dirt4 to Executables to match.",
+          "links": [
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "RacingDSX"
+          ],
+          "translations": {
+            "es": "Usa RacingDSX, sigue los mismos pasos del readme que para DiRT Rally y luego añade dirt4 a Executables para que coincida.",
+            "fr": "Utilisez RacingDSX, suivez les mêmes étapes du readme que pour DiRT Rally, puis ajoutez dirt4 à Executables pour qu’il corresponde.",
+            "ja": "RacingDSX を使用し、DiRT Rally と同じ readme の手順に従ってから、dirt4 を Executables に追加して一致させてください。",
+            "ko": "RacingDSX를 사용하고 DiRT Rally와 같은 readme 절차를 따른 다음, 일치하도록 dirt4를 Executables에 추가하세요.",
+            "pt": "Use o RacingDSX, siga os mesmos passos do readme do DiRT Rally e depois adicione dirt4 a Executables para corresponder.",
+            "ru": "Используйте RacingDSX, выполните те же шаги из readme, что и для DiRT Rally, затем добавьте dirt4 в Executables для соответствия.",
+            "vi": "Dùng RacingDSX, làm theo các bước trong readme như với DiRT Rally, rồi thêm dirt4 vào Executables để khớp.",
+            "zh": "使用 RacingDSX，按照与 DiRT Rally 相同的 readme 步骤操作，然后将 dirt4 添加到 Executables 以进行匹配。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "DiRT Rally",
+      "normalized": "dirtrally",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/DiRT_Rally",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Use RacingDSX",
+          "links": [
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "RacingDSX"
+          ],
+          "translations": {
+            "es": "Usa RacingDSX",
+            "fr": "Utilisez RacingDSX",
+            "ja": "RacingDSX を使用してください",
+            "ko": "RacingDSX를 사용하세요",
+            "pt": "Use o RacingDSX",
+            "ru": "Используйте RacingDSX",
+            "vi": "Dùng RacingDSX",
+            "zh": "使用 RacingDSX"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "DiRT Rally 2.0",
+      "normalized": "dirtrally20",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/DiRT_Rally_2.0",
+      "profile": "standard",
+      "steamAppId": 690790,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/690790/library_600x900_2x.jpg?t=1789553676",
+      "executables": [
+        "dirtrally2.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Use RacingDSX",
+          "links": [
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "RacingDSX"
+          ],
+          "translations": {
+            "es": "Usa RacingDSX",
+            "fr": "Utilisez RacingDSX",
+            "ja": "RacingDSX を使用してください",
+            "ko": "RacingDSX를 사용하세요",
+            "pt": "Use o RacingDSX",
+            "ru": "Используйте RacingDSX",
+            "vi": "Dùng RacingDSX",
+            "zh": "使用 RacingDSX"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Dolmen",
+      "normalized": "dolmen",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 831050,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/831050/library_600x900_2x.jpg?t=1709552096",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Dragon Age: The Veilguard",
+      "normalized": "dragonagetheveilguard",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1845910,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1845910/library_600x900_2x.jpg?t=1777414790",
+      "executables": [
+        "dragon age the veilguard.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Duck Game",
+      "normalized": "duckgame",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Duck_Game",
+      "profile": "standard",
+      "steamAppId": 312530,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/312530/library_600x900_2x.jpg?t=1719772984",
+      "executables": [
+        "duckgame.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX). Adaptive Triggers for guns.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2654985616",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX). Gatillos adaptativos para las armas de fuego.",
+            "fr": "Configuration personnalisée (nécessite DSX). Gâchettes adaptatives pour les armes à feu.",
+            "ja": "カスタム設定（DSX が必要）。銃にアダプティブトリガーを適用します。",
+            "ko": "사용자 지정 설정(DSX 필요). 총기에 적응형 트리거를 적용합니다.",
+            "pt": "Configuração personalizada (requer DSX). Gatilhos adaptativos para as armas.",
+            "ru": "Пользовательская конфигурация (требуется DSX). Адаптивные триггеры для огнестрельного оружия.",
+            "vi": "Cấu hình tùy chỉnh (cần DSX). Cò thích ứng cho súng.",
+            "zh": "自定义配置（需要 DSX）。为枪械提供自适应扳机。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Dying Light",
+      "normalized": "dyinglight",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": true,
+      "hapticFeedbackManualFix": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Dying_Light",
+      "profile": "standard",
+      "steamAppId": 239140,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/239140/b962a5213054357b157b0fe45bf9db41b5739886/library_600x900_2x.jpg?t=1782913513",
+      "executables": [
+        "dyinglightgame.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Adaptive triggers for guns and melee weapons",
+          "links": [],
+          "tools": [],
+          "translations": {
+            "es": "Gatillos adaptativos para armas de fuego y armas cuerpo a cuerpo",
+            "fr": "Gâchettes adaptatives pour les armes à feu et les armes de mêlée",
+            "ja": "銃と近接武器のアダプティブトリガー",
+            "ko": "총기와 근접 무기용 적응형 트리거",
+            "pt": "Gatilhos adaptativos para armas de fogo e armas corpo a corpo",
+            "ru": "Адаптивные триггеры для огнестрельного и холодного оружия",
+            "vi": "Cò thích ứng cho súng và vũ khí cận chiến",
+            "zh": "枪械和近战武器的自适应扳机"
+          }
+        },
+        "hapticFeedback": {
+          "note": "Haptic feedback for weapon swinging, climbing, flashlight, trap remote etc.",
+          "links": [],
+          "tools": [],
+          "translations": {
+            "es": "Respuesta háptica al blandir armas, escalar, usar la linterna, el mando de trampas, etc.",
+            "fr": "Retour haptique pour les coups d’arme, l’escalade, la lampe torche, la télécommande de piège, etc.",
+            "ja": "武器を振る、登る、懐中電灯、トラップのリモコンなどでのハプティックフィードバック。",
+            "ko": "무기 휘두르기, 오르기, 손전등, 함정 리모컨 등에 대한 햅틱 피드백.",
+            "pt": "Retorno háptico ao balançar armas, escalar, usar a lanterna, o controle de armadilhas etc.",
+            "ru": "Тактильная отдача при взмахах оружием, лазании, использовании фонарика, пульта ловушек и т. д.",
+            "vi": "Phản hồi xúc giác khi vung vũ khí, leo trèo, dùng đèn pin, điều khiển bẫy, v.v.",
+            "zh": "挥动武器、攀爬、手电筒、陷阱遥控器等动作的触觉反馈。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Dying Light 2 Stay Human",
+      "normalized": "dyinglight2stayhuman",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Dying Light: The Beast",
+      "normalized": "dyinglightthebeast",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3008130,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3008130/66ecd6b5e71e85cd3e339ba9233979a23c5f0ec0/library_capsule_2x.jpg?t=1789646537",
+      "executables": [
+        "dyinglightgame_thebeast_x64_rwdi.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "EA Sports WRC",
+      "normalized": "easportswrc",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "hapticFeedbackManualFix": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/EA_Sports_WRC",
+      "profile": "standard",
+      "steamAppId": 1849250,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1849250/19f3ca9f3347a04c71b4cb82b8d255e3eee76635/library_600x900_2x.jpg?t=1779987212",
+      "executables": [
+        "wrc.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "hapticFeedback": {
+          "note": "Use the Shake-It Bass Shaker function of Simhub to emulate haptic feedback from the controller's VCA motors.",
+          "links": [
+            {
+              "label": "Simhub",
+              "url": "https://www.simhubdash.com/"
+            }
+          ],
+          "tools": [
+            "SimHub"
+          ],
+          "translations": {
+            "es": "Usa la función Shake-It Bass Shaker de Simhub para emular la respuesta háptica de los motores VCA del mando.",
+            "fr": "Utilisez la fonction Shake-It Bass Shaker de Simhub pour émuler le retour haptique des moteurs VCA de la manette.",
+            "ja": "Simhub の Shake-It Bass Shaker 機能を使って、コントローラーの VCA モーターのハプティックフィードバックをエミュレートします。",
+            "ko": "Simhub의 Shake-It Bass Shaker 기능으로 컨트롤러 VCA 모터의 햅틱 피드백을 에뮬레이션하세요.",
+            "pt": "Use a função Shake-It Bass Shaker do Simhub para emular o retorno háptico dos motores VCA do controle.",
+            "ru": "Используйте функцию Shake-It Bass Shaker в Simhub, чтобы имитировать тактильную отдачу VCA-моторов контроллера.",
+            "vi": "Dùng chức năng Shake-It Bass Shaker của Simhub để mô phỏng phản hồi xúc giác từ động cơ VCA của tay cầm.",
+            "zh": "使用 Simhub 的 Shake-It Bass Shaker 功能来模拟手柄 VCA 马达的触觉反馈。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Eriksholm: The Stolen Dream",
+      "normalized": "eriksholmthestolendream",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2377280,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2377280/f2ef400e17dbd8636c038ccb5a1329fba1af6502/library_600x900_2x.jpg?t=1788448539",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Euro Truck Simulator 2",
+      "normalized": "eurotrucksimulator2",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Euro_Truck_Simulator_2",
+      "profile": "standard",
+      "steamAppId": 227300,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/227300/library_600x900_2x.jpg?t=1790001194",
+      "executables": [
+        "eurotrucks2.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX and Steam).",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/josealissonbr/DualSenseAT/wiki/Tutorial-for-Euro-Truck-Simulator-2",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "DualSenseAT"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX y Steam).",
+            "fr": "Configuration personnalisée (nécessite DSX et Steam).",
+            "ja": "カスタム設定（DSX と Steam が必要）。",
+            "ko": "사용자 지정 설정(DSX와 Steam 필요).",
+            "pt": "Configuração personalizada (requer DSX e Steam).",
+            "ru": "Пользовательская конфигурация (требуются DSX и Steam).",
+            "vi": "Cấu hình tùy chỉnh (cần DSX và Steam).",
+            "zh": "自定义配置（需要 DSX 和 Steam）。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Everspace 2",
+      "normalized": "everspace2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1128920,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1128920/library_600x900_2x.jpg?t=1783351221",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "F1 2021",
+      "normalized": "f12021",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "F1 22",
+      "normalized": "f122",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "F1 23",
+      "normalized": "f123",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "F1 24",
+      "normalized": "f124",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2488620,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2488620/b7e8133a15cd2930c7b07618529b06f65f257dac/library_600x900_2x.jpg?t=1788548633",
+      "executables": [
+        "f1_24.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "F1 25",
+      "normalized": "f125",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3059520,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3059520/660d69e1717e93fcabc23f85100d123892ace85c/library_capsule_2x.jpg?t=1786646076",
+      "executables": [
+        "f1_25.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Fallout 4",
+      "normalized": "fallout4",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Fallout_4",
+      "profile": "standard",
+      "steamAppId": 377160,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/377160/library_600x900_2x.jpg?t=1786648137",
+      "executables": [
+        "fallout4.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX). The author includes tutorial to configure the behavior of triggers.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://www.nexusmods.com/fallout4/mods/62113?tab=description",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX). El autor incluye un tutorial para configurar el comportamiento de los gatillos.",
+            "fr": "Configuration personnalisée (nécessite DSX). L’auteur fournit un tutoriel pour configurer le comportement des gâchettes.",
+            "ja": "カスタム設定（DSX が必要）。作者がトリガーの動作を設定するためのチュートリアルを用意しています。",
+            "ko": "사용자 지정 설정(DSX 필요). 제작자가 트리거 동작을 설정하는 튜토리얼을 제공합니다.",
+            "pt": "Configuração personalizada (requer DSX). O autor inclui um tutorial para configurar o comportamento dos gatilhos.",
+            "ru": "Пользовательская конфигурация (требуется DSX). Автор приложил руководство по настройке поведения триггеров.",
+            "vi": "Cấu hình tùy chỉnh (cần DSX). Tác giả có kèm hướng dẫn cấu hình hành vi của cò.",
+            "zh": "自定义配置（需要 DSX）。作者附带了配置扳机行为的教程。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Fantasian Neo Dimension",
+      "normalized": "fantasianneodimension",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2844850,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2844850/66aad984d6259156a3411cbc4020aded3b03f352/library_600x900_2x.jpg?t=1751340059",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Far Cry 6",
+      "normalized": "farcry6",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2369390,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2369390/library_600x900_2x.jpg?t=1790173132",
+      "executables": [
+        "farcry6.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "FBC: Firebreak",
+      "normalized": "fbcfirebreak",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2272540,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2272540/ed1b211319f329db4c903b3e8aefb38cca04cb30/library_capsule_2x.jpg?t=1773771620",
+      "executables": [
+        "fbcfirebreak.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Final Fantasy VII Rebirth",
+      "normalized": "finalfantasyviirebirth",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2909400,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2909400/771d94cceea4bf97bd8afeee5e09e31f15bd0196/library_600x900_2x.jpg?t=1789446799",
+      "executables": [
+        "ff7rebirth_.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Final Fantasy VII Remake Intergrade",
+      "normalized": "finalfantasyviiremakeintergrade",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1462040,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1462040/library_600x900_2x.jpg?t=1789446715",
+      "executables": [
+        "ff7remake_.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Final Fantasy XIV: A Realm Reborn",
+      "normalized": "finalfantasyxivarealmreborn",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Final Fantasy XVI",
+      "normalized": "finalfantasyxvi",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2515020,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2515020/library_600x900_2x.jpg?t=1773294537",
+      "executables": [
+        "ffxvi.exe",
+        "ffxvi_demo.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Fobia: St. Dinfna Hotel",
+      "normalized": "fobiastdinfnahotel",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1298140,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1298140/library_600x900_2x.jpg?t=1725487910",
+      "executables": [
+        "fobia-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Forspoken",
+      "normalized": "forspoken",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1680880,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1680880/library_600x900_2x.jpg?t=1775104702",
+      "executables": [
+        "forspoken.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Forza Horizon 4",
+      "normalized": "forzahorizon4",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Forza_Horizon_4",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Requires DSX and RacingDSX. Alternatively, use of Special K can emulate support for Xbox Impulse Triggers.",
+          "links": [
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            },
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "RacingDSX",
+            "Special K"
+          ],
+          "translations": {
+            "es": "Requiere DSX y RacingDSX. Como alternativa, Special K puede emular la compatibilidad con los Impulse Triggers de Xbox.",
+            "fr": "Nécessite DSX et RacingDSX. Sinon, Special K peut émuler la prise en charge des Impulse Triggers de la Xbox.",
+            "ja": "DSX と RacingDSX が必要です。代わりに Special K を使うと、Xbox の Impulse Triggers への対応をエミュレートできます。",
+            "ko": "DSX와 RacingDSX가 필요합니다. 대안으로 Special K를 사용하면 Xbox Impulse Triggers 지원을 에뮬레이션할 수 있습니다.",
+            "pt": "Requer DSX e RacingDSX. Como alternativa, o Special K pode emular o suporte aos Impulse Triggers do Xbox.",
+            "ru": "Требуются DSX и RacingDSX. В качестве альтернативы Special K может эмулировать поддержку Xbox Impulse Triggers.",
+            "vi": "Cần DSX và RacingDSX. Ngoài ra, có thể dùng Special K để mô phỏng hỗ trợ Impulse Triggers của Xbox.",
+            "zh": "需要 DSX 和 RacingDSX。或者使用 Special K 来模拟对 Xbox Impulse Triggers 的支持。"
+          }
+        }
+      },
+      "addedAt": "2026-09-12"
+    },
+    {
+      "title": "Forza Horizon 5",
+      "normalized": "forzahorizon5",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Forza_Horizon_5",
+      "profile": "standard",
+      "steamAppId": 1551360,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551360/library_600x900_2x.jpg?t=1788546569",
+      "executables": [
+        "forzahorizon5.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Requires DSX and RacingDSX.",
+          "links": [
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            },
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "RacingDSX"
+          ],
+          "translations": {
+            "es": "Requiere DSX y RacingDSX.",
+            "fr": "Nécessite DSX et RacingDSX.",
+            "ja": "DSX と RacingDSX が必要です。",
+            "ko": "DSX와 RacingDSX가 필요합니다.",
+            "pt": "Requer DSX e RacingDSX.",
+            "ru": "Требуются DSX и RacingDSX.",
+            "vi": "Cần DSX và RacingDSX.",
+            "zh": "需要 DSX 和 RacingDSX。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Forza Horizon 6",
+      "normalized": "forzahorizon6",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Forza_Horizon_6",
+      "profile": "standard",
+      "steamAppId": 2483190,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/711e39803402def82a90e1f31578c64744f952f3/library_capsule_2x.jpg?t=1791312088",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Requires DSX and RacingDSX, or use Special K to translate Xbox Impulse Triggers signals to their DualSense equivalence.",
+          "links": [
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            },
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "RacingDSX",
+            "Special K"
+          ],
+          "translations": {
+            "es": "Requiere DSX y RacingDSX, o usa Special K para traducir las señales de los Impulse Triggers de Xbox a su equivalente en DualSense.",
+            "fr": "Nécessite DSX et RacingDSX, ou utilisez Special K pour traduire les signaux des Impulse Triggers de la Xbox en leur équivalent DualSense.",
+            "ja": "DSX と RacingDSX が必要です。または Special K を使って、Xbox の Impulse Triggers の信号を DualSense 相当に変換してください。",
+            "ko": "DSX와 RacingDSX가 필요합니다. 또는 Special K로 Xbox Impulse Triggers 신호를 DualSense 대응 신호로 변환하세요.",
+            "pt": "Requer DSX e RacingDSX, ou use o Special K para traduzir os sinais dos Impulse Triggers do Xbox para o equivalente no DualSense.",
+            "ru": "Требуются DSX и RacingDSX, либо используйте Special K, чтобы преобразовывать сигналы Xbox Impulse Triggers в их эквивалент для DualSense.",
+            "vi": "Cần DSX và RacingDSX, hoặc dùng Special K để chuyển tín hiệu Impulse Triggers của Xbox sang tín hiệu tương đương của DualSense.",
+            "zh": "需要 DSX 和 RacingDSX，或使用 Special K 将 Xbox Impulse Triggers 信号转换为对应的 DualSense 信号。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Forza Motorsport 7",
+      "normalized": "forzamotorsport7",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Forza_Motorsport_7",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Requires DSX and RacingDSX.",
+          "links": [
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            },
+            {
+              "label": "RacingDSX",
+              "url": "https://github.com/cosmii02/RacingDSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "RacingDSX"
+          ],
+          "translations": {
+            "es": "Requiere DSX y RacingDSX.",
+            "fr": "Nécessite DSX et RacingDSX.",
+            "ja": "DSX と RacingDSX が必要です。",
+            "ko": "DSX와 RacingDSX가 필요합니다.",
+            "pt": "Requer DSX e RacingDSX.",
+            "ru": "Требуются DSX и RacingDSX.",
+            "vi": "Cần DSX và RacingDSX.",
+            "zh": "需要 DSX 和 RacingDSX。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Gears of War: E-Day",
+      "normalized": "gearsofwareday",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3010850,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3010850/f81b268dd5cb697bb6fc73e718f3a57a70657211/library_capsule_2x.jpg?t=1791488050",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Genshin Impact",
+      "normalized": "genshinimpact",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "hapticFeedbackManualFix": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Genshin_Impact",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "hapticFeedback": {
+          "note": "Requires manual configuration on the controller's audio device. Wired only.",
+          "links": [],
+          "tools": [],
+          "translations": {
+            "es": "Requiere configuración manual en el dispositivo de audio del mando. Solo con cable.",
+            "fr": "Nécessite une configuration manuelle du périphérique audio de la manette. Filaire uniquement.",
+            "ja": "コントローラーのオーディオデバイスの手動設定が必要です。有線接続のみ。",
+            "ko": "컨트롤러의 오디오 장치를 수동으로 설정해야 합니다. 유선 연결만 지원합니다.",
+            "pt": "Requer configuração manual no dispositivo de áudio do controle. Somente com fio.",
+            "ru": "Требуется ручная настройка аудиоустройства контроллера. Только по проводу.",
+            "vi": "Cần cấu hình thủ công thiết bị âm thanh của tay cầm. Chỉ hỗ trợ có dây.",
+            "zh": "需要手动配置手柄的音频设备。仅支持有线连接。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Ghost of Tsushima Director's Cut",
+      "normalized": "ghostoftsushimadirectorscut",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "ghost-of-tsushima",
+      "steamAppId": 2215430,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2215430/library_600x900_2x.jpg?t=1763409398",
+      "executables": [
+        "ghostoftsushima.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Ghostwire: Tokyo",
+      "normalized": "ghostwiretokyo",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1475810,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1475810/library_600x900_2x.jpg?t=1750779600",
+      "executables": [
+        "gwt.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "God of War",
+      "normalized": "godofwar",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/God_of_War",
+      "profile": "standard",
+      "steamAppId": 1593500,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1593500/library_600x900_2x.jpg?t=1763059412",
+      "executables": [
+        "gow.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config. Requires DSX and DualSense AT (see Custom config).",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://www.nexusmods.com/godofwar/mods/145",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "DualSenseAT"
+          ],
+          "translations": {
+            "es": "Configuración personalizada. Requiere DSX y DualSense AT (consulta Configuración personalizada).",
+            "fr": "Configuration personnalisée. Nécessite DSX et DualSense AT (voir Configuration personnalisée).",
+            "ja": "カスタム設定。DSX と DualSense AT が必要です（カスタム設定を参照）。",
+            "ko": "사용자 지정 설정. DSX와 DualSense AT가 필요합니다(사용자 지정 설정 참조).",
+            "pt": "Configuração personalizada. Requer DSX e DualSense AT (veja Configuração personalizada).",
+            "ru": "Пользовательская конфигурация. Требуются DSX и DualSense AT (см. «Пользовательская конфигурация»).",
+            "vi": "Cấu hình tùy chỉnh. Cần DSX và DualSense AT (xem Cấu hình tùy chỉnh).",
+            "zh": "自定义配置。需要 DSX 和 DualSense AT（参见“自定义配置”）。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "God of War Ragnarök",
+      "normalized": "godofwarragnarök",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2322010,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2322010/library_600x900_2x.jpg?t=1776465233",
+      "executables": [
+        "gowr.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Godbreakers",
+      "normalized": "godbreakers",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2687400,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2687400/56c27c5a5d207e79742f605711b5d0d2d1f50b7c/library_capsule_2x.jpg?t=1770803947",
+      "addedAt": "2026-11-20"
+    },
+    {
+      "title": "Granblue Fantasy: Relink",
+      "normalized": "granbluefantasyrelink",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 881020,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/881020/library_600x900_2x.jpg?t=1791423701",
+      "executables": [
+        "granblue_fantasy_relink.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Grand Theft Auto V",
+      "normalized": "grandtheftautov",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Grand_Theft_Auto_V",
+      "profile": "standard",
+      "steamAppId": 271590,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/271590/library_600x900_2x.jpg?t=1765387725",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX). Adaptive Triggers for weapons.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/zelmer69/dualsense4GTA5/",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX). Gatillos adaptativos para las armas.",
+            "fr": "Configuration personnalisée (nécessite DSX). Gâchettes adaptatives pour les armes.",
+            "ja": "カスタム設定（DSX が必要）。武器にアダプティブトリガーを適用します。",
+            "ko": "사용자 지정 설정(DSX 필요). 무기에 적응형 트리거를 적용합니다.",
+            "pt": "Configuração personalizada (requer DSX). Gatilhos adaptativos para as armas.",
+            "ru": "Пользовательская конфигурация (требуется DSX). Адаптивные триггеры для оружия.",
+            "vi": "Cấu hình tùy chỉnh (cần DSX). Cò thích ứng cho vũ khí.",
+            "zh": "自定义配置（需要 DSX）。为武器提供自适应扳机。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Grand Theft Auto V Enhanced",
+      "normalized": "grandtheftautovenhanced",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3240220,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900_2x.jpg?t=1781187782",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Grand Theft Auto: San Andreas",
+      "normalized": "grandtheftautosanandreas",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Grand_Theft_Auto:_San_Andreas",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Use GTASense and DSX.",
+          "links": [
+            {
+              "label": "GTASense",
+              "url": "https://github.com/theGENreel/GTASense"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Usa GTASense y DSX.",
+            "fr": "Utilisez GTASense et DSX.",
+            "ja": "GTASense と DSX を使用してください。",
+            "ko": "GTASense와 DSX를 사용하세요.",
+            "pt": "Use o GTASense e o DSX.",
+            "ru": "Используйте GTASense и DSX.",
+            "vi": "Dùng GTASense và DSX.",
+            "zh": "使用 GTASense 和 DSX。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Gravity Circuit",
+      "normalized": "gravitycircuit",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 858710,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/858710/library_600x900_2x.jpg?t=1780932500",
+      "executables": [
+        "gravitycircuit.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Half-Life: Alyx",
+      "normalized": "halflifealyx",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Half-Life:_Alyx",
+      "profile": "standard",
+      "steamAppId": 546560,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/546560/library_600x900_2x.jpg?t=1790202165",
+      "executables": [
+        "hlvr.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config. Can only be used with HLA-NoVr MOD.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/WujekFoliarz/HLA-NoVR-DualSense",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "HLA-NoVr MOD",
+              "url": "https://github.com/gb2dev/HLA-NoVR"
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Configuración personalizada. Solo se puede usar con el mod HLA-NoVr.",
+            "fr": "Configuration personnalisée. Utilisable uniquement avec le mod HLA-NoVr.",
+            "ja": "カスタム設定。HLA-NoVr MOD でのみ使用できます。",
+            "ko": "사용자 지정 설정. HLA-NoVr 모드에서만 사용할 수 있습니다.",
+            "pt": "Configuração personalizada. Só pode ser usada com o mod HLA-NoVr.",
+            "ru": "Пользовательская конфигурация. Работает только с модом HLA-NoVr.",
+            "vi": "Cấu hình tùy chỉnh. Chỉ dùng được với bản mod HLA-NoVr.",
+            "zh": "自定义配置。只能与 HLA-NoVr MOD 配合使用。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Halo: Campaign Evolved",
+      "normalized": "halocampaignevolved",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2806050,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2806050/712eb45cff910f317c1a7e8fc5f487f26f83c195/library_capsule_2x.jpg?t=1786379031",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Haste",
+      "normalized": "haste",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1796470,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1796470/f369bac7895db427264490a994262bb3db4a6611/library_600x900_2x.jpg?t=1775640343",
+      "executables": [
+        "haste.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Hell is Us",
+      "normalized": "hellisus",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1620730,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1620730/e3cb527066ddee13371bc3f65e2c00dbadd624dc/library_600x900_2x.jpg?t=1791467530",
+      "executables": [
+        "hellisus-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Hellblade II: Senua's Saga",
+      "normalized": "hellbladeiisenuassaga",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2461850,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2461850/4108735f0ba6db0145038557fe63689c5bd89997/library_capsule_2x.jpg?t=1780854772",
+      "executables": [
+        "hellblade2-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Helldivers 2",
+      "normalized": "helldivers2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 553850,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/553850/a79b4d13ce2b1e1379116085b4f97b45c14548ab/library_capsule_2x.jpg?t=1789585784",
+      "executables": [
+        "helldivers2.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Hi-Fi Rush",
+      "normalized": "hifirush",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1817230,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1817230/library_600x900_2x.jpg?t=1764916407",
+      "executables": [
+        "hi-fi-rush.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Hogwarts Legacy",
+      "normalized": "hogwartslegacy",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 990080,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/990080/dca9bb926befe37ff9754e3336cd9fe4c969c1e9/library_capsule_2x.jpg?t=1790708992",
+      "executables": [
+        "hogwartslegacy.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Horizon Forbidden West",
+      "normalized": "horizonforbiddenwest",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Horizon Zero Dawn Remastered",
+      "normalized": "horizonzerodawnremastered",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2561580,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2561580/ae8e7f8cc7f0e494e6dfda3ee51161881b49acb7/library_600x900_2x.jpg?t=1750952943",
+      "executables": [
+        "horizonzerodawnremastered.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Indiana Jones and the Great Circle",
+      "normalized": "indianajonesandthegreatcircle",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2677660,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2677660/library_600x900_2x.jpg?t=1778168392",
+      "executables": [
+        "thegreatcircle.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Infinity Nikki",
+      "normalized": "infinitynikki",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3164330,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3164330/6bb2f1a3ebb340b98c999a8dd01bd1bd4d138659/library_capsule_2x.jpg?t=1790219437",
+      "executables": [
+        "x6game-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Jak 3 (OpenGOAL)",
+      "normalized": "jak3opengoal",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-12"
+    },
+    {
+      "title": "Jak II (OpenGOAL)",
+      "normalized": "jakiiopengoal",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "John Carpenter's Toxic Commando",
+      "normalized": "johncarpenterstoxiccommando",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2157830,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2157830/1592aee5f6fa93e66803084918758299c3a215dd/library_capsule_2x.jpg?t=1791401812",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Kingdom Come: Deliverance II",
+      "normalized": "kingdomcomedeliveranceii",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1771300,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1771300/library_600x900_2x.jpg?t=1777975568",
+      "executables": [
+        "kingdomcome.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Lego Batman: Legacy of the Dark Knight",
+      "normalized": "legobatmanlegacyofthedarkknight",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2215200,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2215200/f40c725261e949ef758d80bb067d09794635927e/library_capsule_2x.jpg?t=1789746326",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Lego Horizon Adventures",
+      "normalized": "legohorizonadventures",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2428810,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2428810/library_600x900_2x.jpg?t=1780592414",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Lords of the Fallen (2023)",
+      "normalized": "lordsofthefallen2023",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Lost Soul Aside",
+      "normalized": "lostsoulaside",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3378960,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3378960/7ebab4912fed50568b4723ea0d7da7ee0c31d253/library_600x900_2x.jpg?t=1756465896",
+      "executables": [
+        "projectlsasteam-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Luto",
+      "normalized": "luto",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1729740,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1729740/950c5a54a4c634579d683bb2c52483161af9be8a/library_600x900_2x.jpg?t=1784213685",
+      "executables": [
+        "luto-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Marathon (2026)",
+      "normalized": "marathon2026",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Marvel Rivals",
+      "normalized": "marvelrivals",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2767030,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2767030/b89a447211c7cd8de8ac1a770d82de8701b011be/library_capsule_2x.jpg?t=1789119923",
+      "executables": [
+        "marvel-win64-shipping.exe",
+        "marvel-win64-test.exe",
+        "marvel.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Marvel Tōkon: Fighting Souls",
+      "normalized": "marveltōkonfightingsouls",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3787240,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3787240/1afd2601e56e4714995a4f08743ac8e4fe39334b/library_capsule_2x.jpg?t=1788520309",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Marvel's Spider-Man 2",
+      "normalized": "marvelsspiderman2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "spider-man-2",
+      "steamAppId": 2651280,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2651280/6fa28738ef8cde05390d3f0a9b942185b5763cbd/library_600x900_2x.jpg?t=1763569811",
+      "executables": [
+        "spider-man2.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Marvel's Spider-Man Remastered",
+      "normalized": "marvelsspidermanremastered",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1817070,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1817070/library_600x900_2x.jpg?t=1787838689",
+      "executables": [
+        "spider-man.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Marvel's Spider-Man: Miles Morales",
+      "normalized": "marvelsspidermanmilesmorales",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "miles-morales",
+      "steamAppId": 1817190,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1817190/header.jpg?t=1787838710",
+      "executables": [
+        "milesmorales.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Mecha Break",
+      "normalized": "mechabreak",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2452280,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2452280/6dee91462b404c62e1b2a0e7bbbecbcc2af8b0e6/library_capsule_2x.jpg?t=1786090513",
+      "executables": [
+        "mechabreak.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Metal Gear Solid V: Ground Zeroes",
+      "normalized": "metalgearsolidvgroundzeroes",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Metal_Gear_Solid_V:_Ground_Zeroes",
+      "profile": "standard",
+      "steamAppId": 311340,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/311340/portrait.png?t=1718869217",
+      "executables": [
+        "mgsgroundzeroes.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/WujekFoliarz/MGSV-Ground-Zeros-DualSenseMOD",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Configuración personalizada",
+            "fr": "Configuration personnalisée",
+            "ja": "カスタム設定",
+            "ko": "사용자 지정 설정",
+            "pt": "Configuração personalizada",
+            "ru": "Пользовательская конфигурация",
+            "vi": "Cấu hình tùy chỉnh",
+            "zh": "自定义配置"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Metal Gear Solid V: The Phantom Pain",
+      "normalized": "metalgearsolidvthephantompain",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Metal_Gear_Solid_V:_The_Phantom_Pain",
+      "profile": "standard",
+      "steamAppId": 287700,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/287700/library_600x900_2x.jpg?t=1778872866",
+      "executables": [
+        "mgsvmgo.exe",
+        "mgsvtpp.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Requires tpp-mod and DSX or DSY",
+          "links": [
+            {
+              "label": "tpp-mod",
+              "url": "https://github.com/alicealys/tpp-mod/"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "DSY"
+          ],
+          "translations": {
+            "es": "Requiere tpp-mod y DSX o DSY",
+            "fr": "Nécessite tpp-mod et DSX ou DSY",
+            "ja": "tpp-mod と、DSX または DSY が必要です",
+            "ko": "tpp-mod와 DSX 또는 DSY가 필요합니다",
+            "pt": "Requer tpp-mod e DSX ou DSY",
+            "ru": "Требуются tpp-mod и DSX или DSY",
+            "vi": "Cần tpp-mod và DSX hoặc DSY",
+            "zh": "需要 tpp-mod 以及 DSX 或 DSY"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Metal Gear Solid Δ: Snake Eater",
+      "normalized": "metalgearsolidδsnakeeater",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2417610,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2417610/library_600x900_2x.jpg?t=1762249119",
+      "executables": [
+        "mgsdelta-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Metro 2033 Redux",
+      "normalized": "metro2033redux",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 286690,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/286690/7c276efe09b88ba437ab80331c5ca3095e6f936d/library_capsule_2x.jpg?t=1792681167",
+      "executables": [
+        "metro.exe",
+        "metro2033.exe"
+      ],
+      "addedAt": "2026-11-07"
+    },
+    {
+      "title": "Metro Exodus",
+      "normalized": "metroexodus",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 412020,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/412020/library_600x900_2x.jpg?t=1750772804",
+      "executables": [
+        "metroexodus.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Metro Exodus Enhanced Edition",
+      "normalized": "metroexodusenhancededition",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Microsoft Flight Simulator 2024",
+      "normalized": "microsoftflightsimulator2024",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2537590,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2537590/360b0a83bcf30de3cfc5c59efa280e3b998b41a8/library_600x900_2x.jpg?t=1787591449",
+      "executables": [
+        "flightsimulator2024.exe"
+      ],
+      "addedAt": "2026-09-29"
+    },
+    {
+      "title": "MindsEye",
+      "normalized": "mindseye",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3265250,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3265250/35d0b9ac50441cb3b8f4d55a679b60c4c56c27ec/library_capsule_2x.jpg?t=1786541757",
+      "executables": [
+        "mindseye-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Mistfall Hunter",
+      "normalized": "mistfallhunter",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3282300,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3282300/7553f09e7d3c58c51a69fde80a2040b93bf2bf7b/library_capsule_2x.jpg?t=1795002765",
+      "addedAt": "2026-11-20"
+    },
+    {
+      "title": "Mixtape",
+      "normalized": "mixtape",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2582320,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2582320/a392d647446fb58123fb1e1651c7fa7ab234e2ee/library_600x900_2x.jpg?t=1785424305",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Monster Hunter Wilds",
+      "normalized": "monsterhunterwilds",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2246340,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2246340/e3fc16c6bc498891e952500eda05fe6462ceb9f0/library_600x900_2x.jpg?t=1787549555",
+      "executables": [
+        "monsterhunterwilds.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Mortal Shell II",
+      "normalized": "mortalshellii",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2584270,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2584270/e92804cbd8a37fbf08e19c55ab6a0ce7f0f25bf5/library_capsule_2x.jpg?t=1788251111",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Neva",
+      "normalized": "neva",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2420660,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2420660/library_600x900_2x.jpg?t=1771587898",
+      "executables": [
+        "neva.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Neverness to Everness",
+      "normalized": "nevernesstoeverness",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Ninja Gaiden 4",
+      "normalized": "ninjagaiden4",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2627260,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2627260/ee9b05a8120a3a4270461da133db1a10933346c9/library_600x900_2x.jpg?t=1772643576",
+      "executables": [
+        "ninjagaiden4-steam.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Nioh 3",
+      "normalized": "nioh3",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3681010,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3681010/a6c07532fbcfa8c7aeecddc251aa4a6a7156323c/library_capsule_2x.jpg?t=1772090941",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "No Man's Sky",
+      "normalized": "nomanssky",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 275850,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/275850/2012c0098b08cdff7665a6a808e218b1ab1c6399/library_capsule_2x.jpg?t=1789479023",
+      "executables": [
+        "nms.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Off the Grid",
+      "normalized": "offthegrid",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3659280,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3659280/98818c168172379db813e7197f6aba5960ea20a9/library_600x900_2x.jpg?t=1783523738",
+      "executables": [
+        "g01client-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Onimusha: Way of the Sword",
+      "normalized": "onimushawayofthesword",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": true,
+      "hapticFeedbackManualFix": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Onimusha:_Way_of_the_Sword",
+      "profile": "standard",
+      "steamAppId": 2638890,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/730daf025e5922da7441a4c02b1999f27dc026fd/library_capsule_2x.jpg?t=1790383151",
+      "executables": [
+        "onimushawots.exe",
+        "onimushawots_demo.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Use the Onimusha DualSense mod.",
+          "links": [
+            {
+              "label": "Onimusha DualSense",
+              "url": "https://github.com/AInine9/Onimusha-DualSense"
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Usa el mod Onimusha DualSense.",
+            "fr": "Utilisez le mod Onimusha DualSense.",
+            "ja": "Onimusha DualSense MOD を使用してください。",
+            "ko": "Onimusha DualSense 모드를 사용하세요.",
+            "pt": "Use o mod Onimusha DualSense.",
+            "ru": "Используйте мод Onimusha DualSense.",
+            "vi": "Dùng bản mod Onimusha DualSense.",
+            "zh": "使用 Onimusha DualSense MOD。"
+          }
+        },
+        "hapticFeedback": {
+          "note": "Use the Onimusha DualSense mod.",
+          "links": [
+            {
+              "label": "Onimusha DualSense",
+              "url": "https://github.com/AInine9/Onimusha-DualSense"
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Usa el mod Onimusha DualSense.",
+            "fr": "Utilisez le mod Onimusha DualSense.",
+            "ja": "Onimusha DualSense MOD を使用してください。",
+            "ko": "Onimusha DualSense 모드를 사용하세요.",
+            "pt": "Use o mod Onimusha DualSense.",
+            "ru": "Используйте мод Onimusha DualSense.",
+            "vi": "Dùng bản mod Onimusha DualSense.",
+            "zh": "使用 Onimusha DualSense MOD。"
+          }
+        }
+      },
+      "addedAt": "2026-09-11"
+    },
+    {
+      "title": "Overwatch 2",
+      "normalized": "overwatch2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "P.T. for PC",
+      "normalized": "ptforpc",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-10-11"
+    },
+    {
+      "title": "Pacific Drive",
+      "normalized": "pacificdrive",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1458140,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1458140/bad8b3b75b9301b33807e02c13fa360f2c464e03/library_capsule_2x.jpg?t=1790594706",
+      "executables": [
+        "pendriverpro-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Painkiller (2025)",
+      "normalized": "painkiller2025",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Phantom Blade Zero",
+      "normalized": "phantombladezero",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 4115450,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/471e77854910665c03eb9a53ad06f2ac12903acd/library_capsule_2x.jpg?t=1793261976",
+      "addedAt": "2026-10-30"
+    },
+    {
+      "title": "Pragmata",
+      "normalized": "pragmata",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3357650,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3357650/2c65f388cb3ac6631c8a38ff1a59903263fc70e9/library_capsule_2x.jpg?t=1791454600",
+      "executables": [
+        "pragmata_sketchbook.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Prince of Persia: The Lost Crown",
+      "normalized": "princeofpersiathelostcrown",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2751000,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2751000/library_600x900_2x.jpg?t=1777993930",
+      "executables": [
+        "thelostcrown.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Project Colored Mountains",
+      "normalized": "projectcoloredmountains",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2340980,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2340980/library_600x900_2x.jpg?t=1760542605",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Ratchet & Clank: Rift Apart",
+      "normalized": "ratchetclankriftapart",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1895880,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1895880/library_600x900_2x.jpg?t=1787838873",
+      "executables": [
+        "riftapart.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Ready or Not",
+      "normalized": "readyornot",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1144200,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1144200/1ebfc7f05967d7dd39a7659b31b04a6b40a77663/library_capsule_2x.jpg?t=1790846188",
+      "executables": [
+        "readyornot-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Red Dead Redemption 2",
+      "normalized": "reddeadredemption2",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Red_Dead_Redemption_2",
+      "profile": "standard",
+      "steamAppId": 1174180,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/library_600x900_2x.jpg?t=1759502961",
+      "executables": [
+        "rdr2.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX).",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://www.nexusmods.com/reddeadredemption2/mods/2187",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX).",
+            "fr": "Configuration personnalisée (nécessite DSX).",
+            "ja": "カスタム設定（DSX が必要）。",
+            "ko": "사용자 지정 설정(DSX 필요).",
+            "pt": "Configuração personalizada (requer DSX).",
+            "ru": "Пользовательская конфигурация (требуется DSX).",
+            "vi": "Cấu hình tùy chỉnh (cần DSX).",
+            "zh": "自定义配置（需要 DSX）。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Resident Evil 5",
+      "normalized": "residentevil5",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Resident_Evil_5",
+      "profile": "standard",
+      "steamAppId": 21690,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/21690/library_600x900_2x.jpg?t=1768960574",
+      "executables": [
+        "re5dx9.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX and Steam).",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/josealissonbr/DualSenseAT",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "DualSenseAT"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX y Steam).",
+            "fr": "Configuration personnalisée (nécessite DSX et Steam).",
+            "ja": "カスタム設定（DSX と Steam が必要）。",
+            "ko": "사용자 지정 설정(DSX와 Steam 필요).",
+            "pt": "Configuração personalizada (requer DSX e Steam).",
+            "ru": "Пользовательская конфигурация (требуются DSX и Steam).",
+            "vi": "Cấu hình tùy chỉnh (cần DSX và Steam).",
+            "zh": "自定义配置（需要 DSX 和 Steam）。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Resident Evil Requiem",
+      "normalized": "residentevilrequiem",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3764200,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/ed3b2cae7d15f598f41006f5f1e605ec5517b5e4/library_capsule_2x.jpg?t=1779840172",
+      "executables": [
+        "re9.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Resonance: A Plague Tale Legacy",
+      "normalized": "resonanceaplaguetalelegacy",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2713000,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2713000/163fce5aece8c0e837705084309d9508380672ae/library_capsule_2x.jpg?t=1790254824",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Returnal",
+      "normalized": "returnal",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1649240,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1649240/header.jpg?t=1750956860",
+      "executables": [
+        "returnal-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Rise of the Ronin",
+      "normalized": "riseoftheronin",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1340990,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1340990/7d592076b58cf930aa70dcb1ca284255dd4c7d82/library_600x900_2x.jpg?t=1775540130",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Riven (2024)",
+      "normalized": "riven2024",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "RoadCraft",
+      "normalized": "roadcraft",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2104890,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2104890/afa2b827ac8c3255e5c5359ca7326be52a0e53b7/library_600x900_2x.jpg?t=1789034884",
+      "executables": [
+        "roadcraft - retail.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Rocket League",
+      "normalized": "rocketleague",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Rocket_League",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX).",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://github.com/josealissonbr/DualSenseAT",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX",
+            "DualSenseAT"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX).",
+            "fr": "Configuration personnalisée (nécessite DSX).",
+            "ja": "カスタム設定（DSX が必要）。",
+            "ko": "사용자 지정 설정(DSX 필요).",
+            "pt": "Configuração personalizada (requer DSX).",
+            "ru": "Пользовательская конфигурация (требуется DSX).",
+            "vi": "Cấu hình tùy chỉnh (cần DSX).",
+            "zh": "自定义配置（需要 DSX）。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "S.T.A.L.K.E.R. 2: Heart of Chornobyl",
+      "normalized": "stalker2heartofchornobyl",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1643320,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1643320/72e5645cc5e5a3fb5b3b6e2c293b0f7e537c22f9/library_capsule_2x.jpg?t=1790259592",
+      "executables": [
+        "stalker2-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "S.T.A.L.K.E.R.: Call of Prypiat Enhanced Edition",
+      "normalized": "stalkercallofprypiatenhancededition",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2427430,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2427430/99dd2e5c363eacb0aec4ffa7a998562eefa459dd/library_600x900_2x.jpg?t=1747757839",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "S.T.A.L.K.E.R.: Clear Sky Enhanced Edition",
+      "normalized": "stalkerclearskyenhancededition",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2427420,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2427420/8116d92ec345c9df9dc24a9262450fb6958a02ae/library_600x900_2x.jpg?t=1747757980",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "S.T.A.L.K.E.R.: Shadow of Chornobyl Enhanced Edition",
+      "normalized": "stalkershadowofchornobylenhancededition",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2427410,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2427410/03f9e2a465493b4a2a8d3dbe84a9ceac069b85b4/library_600x900_2x.jpg?t=1771270054",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Sackboy: A Big Adventure",
+      "normalized": "sackboyabigadventure",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1599660,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1599660/header.jpg?t=1750957508",
+      "executables": [
+        "sackboy-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Satisfactory",
+      "normalized": "satisfactory",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 526870,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/526870/8968499686cff74b539c70ca1b44d671562d63dc/library_capsule_2x.jpg?t=1791192059",
+      "executables": [
+        "factorygame-win64-shipping.exe",
+        "factorygameegs-win64-shipping.exe",
+        "factorygamesteam-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Scars Above",
+      "normalized": "scarsabove",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1196090,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1196090/library_600x900_2x.jpg?t=1681942670",
+      "executables": [
+        "project-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Screamer (2026)",
+      "normalized": "screamer2026",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Sea of Thieves",
+      "normalized": "seaofthieves",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "SEASON: A letter to the future",
+      "normalized": "seasonalettertothefuture",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 695330,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/695330/library_600x900_2x.jpg?t=1786486834",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Signalis",
+      "normalized": "signalis",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1262350,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1262350/library_600x900_2x.jpg?t=1773697315",
+      "executables": [
+        "signalis.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Silent Hill 2",
+      "normalized": "silenthill2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2124490,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2124490/library_600x900_2x.jpg?t=1744248682",
+      "executables": [
+        "shproto-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Silent Hill: Townfall",
+      "normalized": "silenthilltownfall",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1636440,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1636440/cdad5ea5a7f19f1394a6393416c83720664ecf81/library_capsule_2x.jpg?t=1790222467",
+      "addedAt": "2026-09-23"
+    },
+    {
+      "title": "Skate",
+      "normalized": "skate",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3354750,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3354750/8dd654efd195e289b91d1d3afe1cbb24123fe6b5/library_capsule_2x.jpg?t=1788891347",
+      "executables": [
+        "skate.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Skull and Bones",
+      "normalized": "skullandbones",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2853730,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2853730/a3368102503294015af099ba55d2b21160ed2e09/library_capsule_2x.jpg?t=1787141592",
+      "executables": [
+        "skullandbones.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Sleep Awake",
+      "normalized": "sleepawake",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2446540,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2446540/63afe7c930094581dac9b81b89eeb01dd04c84e1/library_600x900_2x.jpg?t=1783440460",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Sonic Racing: CrossWorlds",
+      "normalized": "sonicracingcrossworlds",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2486820,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2486820/84ae4990235bc6697a8505538abf10dc1756bab7/library_600x900_2x.jpg?t=1790919067",
+      "executables": [
+        "sonicracingcrossworldssteam.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Sonic Superstars",
+      "normalized": "sonicsuperstars",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2022670,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2022670/library_600x900_2x.jpg?t=1783397336",
+      "executables": [
+        "sonicsuperstars.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Star Wars Jedi: Survivor",
+      "normalized": "starwarsjedisurvivor",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1774580,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1774580/library_600x900_2x.jpg?t=1788257050",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Star Wars Outlaws",
+      "normalized": "starwarsoutlaws",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2842040,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2842040/1af87b1f9a2acb205ea5d4220cdae3228dfe0d83/library_600x900_2x.jpg?t=1773407100",
+      "executables": [
+        "outlaws.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Star Wars: Galactic Racer",
+      "normalized": "starwarsgalacticracer",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 4078430,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg?t=1791388584",
+      "addedAt": "2026-10-07"
+    },
+    {
+      "title": "Stellar Blade",
+      "normalized": "stellarblade",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3489700,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3489700/6f2bbe8f34fc283f42acbe4ab184e9a40f76ad51/library_600x900_2x.jpg?t=1776466244",
+      "executables": [
+        "sb-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Still Wakes the Deep",
+      "normalized": "stillwakesthedeep",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1622910,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1622910/01a4cdefbb49b0dc536d3868887f19d746e63eaa/library_600x900_2x.jpg?t=1786719937",
+      "executables": [
+        "stillwakesthedeep.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Stray",
+      "normalized": "stray",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1332010,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1332010/9c1bae81b2603c25ccf2a8f4944b3b58227005d7/library_capsule_2x.jpg?t=1785424330",
+      "executables": [
+        "stray-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Styx: Blades of Greed",
+      "normalized": "styxbladesofgreed",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3290690,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3290690/547c391a9c74fdcd91f471fcfd3b04b6ecd6568e/library_capsule_2x.jpg?t=1782382020",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Suicide Squad: Kill the Justice League",
+      "normalized": "suicidesquadkillthejusticeleague",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 315210,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/315210/library_600x900_2x.jpg?t=1777940046",
+      "executables": [
+        "suicidesquad_ktjl.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Sword of the Sea",
+      "normalized": "swordofthesea",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2453160,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2453160/5c3b62a9618ca06ffef07c18da248ba1be2b63d7/library_600x900_2x.jpg?t=1789223959",
+      "executables": [
+        "swordofthesea-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "System Shock 2: 25th Anniversary Remaster",
+      "normalized": "systemshock225thanniversaryremaster",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 866570,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/866570/a1551230ca9ce1c0efd3ef2efafd90d56fd8259d/library_600x900_2x.jpg?t=1774275928",
+      "executables": [
+        "hathor_shipping_playfab_steam_x64.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tainted Grail: The Fall of Avalon",
+      "normalized": "taintedgrailthefallofavalon",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1466060,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1466060/afc0255af84e9c6c0ea6f7578251eb58507eb519/library_600x900_2x.jpg?t=1790873707",
+      "executables": [
+        "fall of avalon.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tekken 8",
+      "normalized": "tekken8",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1778820,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1778820/library_600x900_2x.jpg?t=1787180720",
+      "executables": [
+        "polaris-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Test Drive Unlimited Solar Crown",
+      "normalized": "testdriveunlimitedsolarcrown",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1249970,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1249970/49ba0996340d6e95d6f32d68f9bba916e59e8b89/library_capsule_2x.jpg?t=1788364521",
+      "executables": [
+        "tdusc.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Chant",
+      "normalized": "thechant",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1577250,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1577250/library_600x900_2x.jpg?t=1736492763",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Crew Motorfest",
+      "normalized": "thecrewmotorfest",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2698940,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2698940/library_600x900_2x.jpg?t=1791468095",
+      "executables": [
+        "thecrewmotorfest_be.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Elder Scrolls IV: Oblivion Remastered",
+      "normalized": "theelderscrollsivoblivionremastered",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2623190,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2623190/b52322f78cbdc7e6c267d873056abba7916f7ff3/library_600x900_2x.jpg?t=1786648304",
+      "executables": [
+        "oblivionremastered-win64-shipping.exe",
+        "oblivionremastered-wingdk-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Elder Scrolls V: Skyrim Special Edition",
+      "normalized": "theelderscrollsvskyrimspecialedition",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": false,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/The_Elder_Scrolls_V:_Skyrim_Special_Edition",
+      "profile": "standard",
+      "steamAppId": 489830,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/489830/library_600x900_2x.jpg?t=1786648247",
+      "executables": [
+        "skyrimse.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Custom config (requires DSX). Adaptive Triggers for weapons.",
+          "links": [
+            {
+              "label": "Custom config",
+              "url": "https://www.nexusmods.com/skyrimspecialedition/mods/66165/",
+              "translations": {
+                "es": "Configuración personalizada",
+                "fr": "Configuration personnalisée",
+                "ja": "カスタム設定",
+                "ko": "사용자 지정 설정",
+                "pt": "Configuração personalizada",
+                "ru": "Пользовательская конфигурация",
+                "vi": "Cấu hình tùy chỉnh",
+                "zh": "自定义配置"
+              }
+            },
+            {
+              "label": "DSX",
+              "url": "https://www.pcgamingwiki.com/wiki/Controller:DualSense#DSX"
+            }
+          ],
+          "tools": [
+            "DSX"
+          ],
+          "translations": {
+            "es": "Configuración personalizada (requiere DSX). Gatillos adaptativos para las armas.",
+            "fr": "Configuration personnalisée (nécessite DSX). Gâchettes adaptatives pour les armes.",
+            "ja": "カスタム設定（DSX が必要）。武器にアダプティブトリガーを適用します。",
+            "ko": "사용자 지정 설정(DSX 필요). 무기에 적응형 트리거를 적용합니다.",
+            "pt": "Configuração personalizada (requer DSX). Gatilhos adaptativos para as armas.",
+            "ru": "Пользовательская конфигурация (требуется DSX). Адаптивные триггеры для оружия.",
+            "vi": "Cấu hình tùy chỉnh (cần DSX). Cò thích ứng cho vũ khí.",
+            "zh": "自定义配置（需要 DSX）。为武器提供自适应扳机。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The First Berserker: Khazan",
+      "normalized": "thefirstberserkerkhazan",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2680010,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2680010/4ad5dfcdc288d2a19368a6472f3f1743b7b99d3f/library_capsule_2x.jpg?t=1776936760",
+      "executables": [
+        "bbq-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The First Descendant",
+      "normalized": "thefirstdescendant",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2074920,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2074920/16359d281e13d3fe31baa15ef6a58dce073416c3/library_capsule_2x.jpg?t=1789716956",
+      "executables": [
+        "m1-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Last of Us Part I",
+      "normalized": "thelastofusparti",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1888930,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1888930/library_600x900_2x.jpg?t=1750959031",
+      "executables": [
+        "tlou-i.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Last of Us Part II Remastered",
+      "normalized": "thelastofuspartiiremastered",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2531310,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2531310/aeac394b61ac94b5d4ea939351baf3943ac0b282/library_600x900_2x.jpg?t=1750959180",
+      "executables": [
+        "tlou-ii.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Riftbreaker",
+      "normalized": "theriftbreaker",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 780310,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/780310/00829108b277920ffa2e8fa7c2069a93763f3202/library_capsule_2x.jpg?t=1788599578",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Sinking City 2",
+      "normalized": "thesinkingcity2",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2825860,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2825860/04ed17ef9d517e93f9daaa03830eeb869598a624/library_capsule_2x.jpg?t=1791289472",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Smurfs 2: The Prisoner of the Green Stone",
+      "normalized": "thesmurfs2theprisonerofthegreenstone",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2397500,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2397500/library_600x900_2x.jpg?t=1743167762",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "The Witcher 3: Wild Hunt",
+      "normalized": "thewitcher3wildhunt",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tom Clancy's Rainbow Six Extraction",
+      "normalized": "tomclancysrainbowsixextraction",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 2379390,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2379390/library_600x900_2x.jpg?t=1765569459",
+      "executables": [
+        "r6-extraction.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tom Clancy's Rainbow Six Siege",
+      "normalized": "tomclancysrainbowsixsiege",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 359550,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/359550/5878a9291aaf2334e08424c6db8e9635d9fa05b4/library_capsule_2x.jpg?t=1790952963",
+      "executables": [
+        "rainbowsix.exe",
+        "rainbowsix_be.exe",
+        "rainbowsix_vulkan.exe",
+        "rainbowsixgame.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tomb Raider (2013)",
+      "normalized": "tombraider2013",
+      "adaptiveTriggers": true,
+      "adaptiveTriggersManualFix": true,
+      "hapticFeedback": true,
+      "hapticFeedbackManualFix": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Tomb_Raider_(2013)",
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "adaptiveTriggers": {
+          "note": "Use Tomb Raider DualSense Mod",
+          "links": [
+            {
+              "label": "Tomb Raider DualSense Mod",
+              "url": "https://www.nexusmods.com/tombraider2013/mods/125"
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Usa el mod Tomb Raider DualSense",
+            "fr": "Utilisez le mod Tomb Raider DualSense",
+            "ja": "Tomb Raider DualSense MOD を使用してください",
+            "ko": "Tomb Raider DualSense 모드를 사용하세요",
+            "pt": "Use o mod Tomb Raider DualSense",
+            "ru": "Используйте мод Tomb Raider DualSense",
+            "vi": "Dùng bản mod Tomb Raider DualSense",
+            "zh": "使用 Tomb Raider DualSense MOD"
+          }
+        },
+        "hapticFeedback": {
+          "note": "Use Tomb Raider DualSense Mod",
+          "links": [
+            {
+              "label": "Tomb Raider DualSense Mod",
+              "url": "https://www.nexusmods.com/tombraider2013/mods/125"
+            }
+          ],
+          "tools": [],
+          "translations": {
+            "es": "Usa el mod Tomb Raider DualSense",
+            "fr": "Utilisez le mod Tomb Raider DualSense",
+            "ja": "Tomb Raider DualSense MOD を使用してください",
+            "ko": "Tomb Raider DualSense 모드를 사용하세요",
+            "pt": "Use o mod Tomb Raider DualSense",
+            "ru": "Используйте мод Tomb Raider DualSense",
+            "vi": "Dùng bản mod Tomb Raider DualSense",
+            "zh": "使用 Tomb Raider DualSense MOD"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tony Hawk's Pro Skater 3 + 4",
+      "normalized": "tonyhawksproskater34",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tormented Souls 2",
+      "normalized": "tormentedsouls2",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2464280,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2464280/8edc212965f6720365f53c4ff4192ee9570c6fc2/library_600x900_2x.jpg?t=1789643764",
+      "executables": [
+        "tormentedsouls2-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Tour de France 2026",
+      "normalized": "tourdefrance2026",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3936520,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3936520/cc59d0849966b5cfc59665ab9ccf5e507edd41bc/library_capsule_2x.jpg?t=1782295119",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Uncharted: Legacy of Thieves Collection",
+      "normalized": "unchartedlegacyofthievescollection",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1659420,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1659420/library_600x900_2x.jpg?t=1779309472",
+      "executables": [
+        "u4.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Until Dawn",
+      "normalized": "untildawn",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 2172010,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2172010/library_600x900_2x.jpg?t=1750959555",
+      "executables": [
+        "bates-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "V Rising",
+      "normalized": "vrising",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1604030,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1604030/ca28e9f8487563163dfd25eb1f6d5e26bde87c18/library_capsule_2x.jpg?t=1787038382",
+      "executables": [
+        "vrising.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "War Robots: Frontiers",
+      "normalized": "warrobotsfrontiers",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 1491000,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1491000/f09f315516501f89e52d8147ad7028ba9c52fb20/library_capsule_2x.jpg?t=1776768151",
+      "executables": [
+        "wrfrontiers-win64-shipping.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Warframe",
+      "normalized": "warframe",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "warframe",
+      "steamAppId": 230410,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/230410/0572533cfd26a64e831f83ef3f940e1b8012b1e8/library_capsule_2x.jpg?t=1790176468",
+      "executables": [
+        "warframe.exe",
+        "warframe.x64.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Warhammer 40,000: Space Marine II",
+      "normalized": "warhammer40000spacemarineii",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Where Winds Meet",
+      "normalized": "wherewindsmeet",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 3564740,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3564740/2ca8b95c52577eae830c347ff9292369fc950d57/library_capsule_2x.jpg?t=1790514845",
+      "executables": [
+        "where winds meet.exe",
+        "wwm.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "World War Z",
+      "normalized": "worldwarz",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 699130,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/699130/e8450fa65fb3a8cd27ed35f4edcaa2757e08bd7c/library_600x900_2x.jpg?t=1791201515",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "WRC 10: FIA World Rally Championship",
+      "normalized": "wrc10fiaworldrallychampionship",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 1462810,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1462810/library_600x900_2x.jpg?t=1725353913",
+      "executables": [
+        "wrc10.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "WRC Generations",
+      "normalized": "wrcgenerations",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Wuthering Waves",
+      "normalized": "wutheringwaves",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3513350,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/07948a96389614937d331335b9dca86bd5166d7c/library_capsule_2x.jpg?t=1791432895",
+      "executables": [
+        "client-win64-shipping.exe",
+        "wuthering waves.exe"
+      ],
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "XDefiant",
+      "normalized": "xdefiant",
+      "adaptiveTriggers": false,
+      "hapticFeedback": true,
+      "profile": "standard",
+      "steamAppId": 0,
+      "steamAppIdVerified": false,
+      "iconUrl": "",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Yakuza Kiwami 3 & Dark Ties",
+      "normalized": "yakuzakiwami3darkties",
+      "adaptiveTriggers": true,
+      "hapticFeedback": false,
+      "profile": "standard",
+      "steamAppId": 3937550,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3937550/178111b3ae2b727e29237c4db6a03ed68ce0ef27/library_capsule_2x.jpg?t=1781257873",
+      "addedAt": "2026-09-01"
+    },
+    {
+      "title": "Zenless Zone Zero",
+      "normalized": "zenlesszonezero",
+      "adaptiveTriggers": true,
+      "hapticFeedback": true,
+      "hapticFeedbackManualFix": true,
+      "manualFixUrl": "https://www.pcgamingwiki.com/wiki/Zenless_Zone_Zero",
+      "profile": "standard",
+      "steamAppId": 4162040,
+      "steamAppIdVerified": true,
+      "iconUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4162040/bae92fe95e33651e06bf6fdaa877bcf44ac11918/library_capsule_2x.jpg?t=1788905636",
+      "executables": [
+        "zenlesszonezero.exe"
+      ],
+      "requiresManualFix": true,
+      "manualFixDetails": {
+        "hapticFeedback": {
+          "note": "Wired only. Requires manual configuration on the controller's audio device.",
+          "links": [],
+          "tools": [],
+          "translations": {
+            "es": "Solo con cable. Requiere configuración manual en el dispositivo de audio del mando.",
+            "fr": "Filaire uniquement. Nécessite une configuration manuelle du périphérique audio de la manette.",
+            "ja": "有線接続のみ。コントローラーのオーディオデバイスの手動設定が必要です。",
+            "ko": "유선 연결만 지원합니다. 컨트롤러의 오디오 장치를 수동으로 설정해야 합니다.",
+            "pt": "Somente com fio. Requer configuração manual no dispositivo de áudio do controle.",
+            "ru": "Только по проводу. Требуется ручная настройка аудиоустройства контроллера.",
+            "vi": "Chỉ hỗ trợ có dây. Cần cấu hình thủ công thiết bị âm thanh của tay cầm.",
+            "zh": "仅支持有线连接。需要手动配置手柄的音频设备。"
+          }
+        }
+      },
+      "addedAt": "2026-09-01"
+    }
+  ]
+}

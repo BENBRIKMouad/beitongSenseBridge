@@ -1,0 +1,2292 @@
+#ifdef _WIN32
+
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <winioctl.h>
+#include <setupapi.h>
+#include <cfgmgr32.h>
+#include <initguid.h>
+#include <devpkey.h>
+#include <tlhelp32.h>
+
+#include "platform/PhysicalControllerIsolation.h"
+
+#include "flydigi/Apex4Protocol.h"
+#include "flydigi/Apex5Device.h"
+#include "flydigi/Apex5Protocol.h"
+#include "platform/HidTransport.h"
+#include "platform/SessionControl.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cwctype>
+#include <filesystem>
+#include <functional>
+#include <iomanip>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+namespace asb::platform {
+namespace {
+
+constexpr wchar_t kHidHideDevice[] = L"\\\\.\\HidHide";
+constexpr const wchar_t* kRecoveryKey = detail::kRecoveryRegistryKey.data();
+constexpr const wchar_t* kDeferredRestoreKey =
+    detail::kDeferredApexRestoreRegistryKey.data();
+constexpr DWORD kDeferredRestoreVersion = 1;
+constexpr char kDeferredApexNotice[] =
+    "The original Apex 5 profile and input settings will be restored "
+    "automatically the next time that controller is awake and connected the "
+    "same way (same USB cable or same 2.4 GHz receiver).";
+constexpr wchar_t kRunOnceKey[] =
+    L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce";
+constexpr wchar_t kRunOnceValue[] =
+    L"!ApexSenseBridgeRestoreControllerVisibility";
+constexpr DWORD kRecoveryVersion = 3;
+constexpr DWORD kPhasePrepared = 0;
+constexpr DWORD kPhaseConfigurationMayHaveChanged = 1;
+constexpr wchar_t kUninstallKey[] =
+    L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
+constexpr wchar_t kSpaceStationDisplayName[] = L"Flydigi Space Station";
+constexpr wchar_t kSpaceStationPublisher[] = L"Flydigi";
+constexpr wchar_t kSpaceStationService[] = L"SpaceStationService.exe";
+constexpr wchar_t kGenitechVirtualGamepadRoot[] =
+    L"ROOT\\GENITECH_VIRTUAL_GAMEPAD_DEVICE\\";
+constexpr wchar_t kGenitechVirtualGamepadService[] = L"hidvirtualdriver";
+
+constexpr DWORD kIoctlGetWhitelist =
+    static_cast<DWORD>(CTL_CODE(32769, 2048, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlSetWhitelist =
+    static_cast<DWORD>(CTL_CODE(32769, 2049, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlGetBlacklist =
+    static_cast<DWORD>(CTL_CODE(32769, 2050, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlSetBlacklist =
+    static_cast<DWORD>(CTL_CODE(32769, 2051, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlGetActive =
+    static_cast<DWORD>(CTL_CODE(32769, 2052, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlSetActive =
+    static_cast<DWORD>(CTL_CODE(32769, 2053, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlGetInverse =
+    static_cast<DWORD>(CTL_CODE(32769, 2054, METHOD_BUFFERED, FILE_READ_DATA));
+constexpr DWORD kIoctlSetInverse =
+    static_cast<DWORD>(CTL_CODE(32769, 2055, METHOD_BUFFERED, FILE_READ_DATA));
+
+class ScopedHandle {
+public:
+    explicit ScopedHandle(HANDLE handle = INVALID_HANDLE_VALUE) noexcept
+        : handle_(handle) {}
+    ~ScopedHandle() {
+        if (valid()) CloseHandle(handle_);
+    }
+    ScopedHandle(const ScopedHandle&) = delete;
+    ScopedHandle& operator=(const ScopedHandle&) = delete;
+    [[nodiscard]] bool valid() const noexcept {
+        return handle_ != nullptr && handle_ != INVALID_HANDLE_VALUE;
+    }
+    [[nodiscard]] HANDLE get() const noexcept { return handle_; }
+    void reset(HANDLE handle = INVALID_HANDLE_VALUE) noexcept {
+        if (valid()) CloseHandle(handle_);
+        handle_ = handle;
+    }
+
+private:
+    HANDLE handle_;
+};
+
+class ScopedDeviceInfoSet {
+public:
+    explicit ScopedDeviceInfoSet(HDEVINFO value) noexcept : value_(value) {}
+    ~ScopedDeviceInfoSet() {
+        if (value_ != INVALID_HANDLE_VALUE) SetupDiDestroyDeviceInfoList(value_);
+    }
+    ScopedDeviceInfoSet(const ScopedDeviceInfoSet&) = delete;
+    ScopedDeviceInfoSet& operator=(const ScopedDeviceInfoSet&) = delete;
+    [[nodiscard]] HDEVINFO get() const noexcept { return value_; }
+
+private:
+    HDEVINFO value_;
+};
+
+class ScopedRegistryKey {
+public:
+    explicit ScopedRegistryKey(HKEY value = nullptr) noexcept : value_(value) {}
+    ~ScopedRegistryKey() {
+        if (value_) RegCloseKey(value_);
+    }
+    ScopedRegistryKey(const ScopedRegistryKey&) = delete;
+    ScopedRegistryKey& operator=(const ScopedRegistryKey&) = delete;
+    [[nodiscard]] HKEY get() const noexcept { return value_; }
+
+private:
+    HKEY value_;
+};
+
+struct RecoverySnapshot {
+    DWORD ownerProcessId = 0;
+    DWORD phase = kPhasePrepared;
+    bool originalActive = false;
+    bool originalInverse = false;
+    std::vector<std::wstring> originalWhitelist;
+    std::vector<std::wstring> originalBlacklist;
+    bool profileRestorePending = false;
+    bool inputTransportRestorePending = false;
+    bool originalControllerData = true;
+    bool originalRawData = false;
+    DWORD originalProfileSlot = 0;
+    std::wstring apexVendorPath;
+    std::wstring apexContainerId;
+    DWORD apexVendorId = 0;
+    DWORD apexProductId = 0;
+    DWORD apexUsagePage = 0;
+};
+
+using RestoreOutcome = detail::ApexRestoreOutcome;
+constexpr int kRestoreAttempts = 3;
+constexpr int kDeferredRestoreAttempts = 1;
+
+bool setRecoveryRegistryString(HKEY key, const wchar_t* name,
+                               std::wstring_view value,
+                               std::string& error);
+bool getRecoveryRegistryString(HKEY key, const wchar_t* name,
+                               std::wstring& value,
+                               std::string& error);
+
+void appendNotice(std::string& notice, std::string_view text) {
+    if (!notice.empty()) notice += ' ';
+    notice += text;
+}
+
+bool matchesApexRestoreTarget(const detail::ApexSettingsRestore& settings,
+                              const HidDeviceInfo& candidate) noexcept {
+    return detail::matchesApexProfileRecoveryDevice(
+        candidate, settings.vendorPath, settings.containerId,
+        settings.vendorId, settings.productId, settings.usagePage);
+}
+
+detail::ApexSettingsRestore apexSettings(const RecoverySnapshot& snapshot) {
+    detail::ApexSettingsRestore settings{};
+    settings.vendorPath = snapshot.apexVendorPath;
+    settings.containerId = snapshot.apexContainerId;
+    settings.vendorId = static_cast<std::uint16_t>(snapshot.apexVendorId);
+    settings.productId = static_cast<std::uint16_t>(snapshot.apexProductId);
+    settings.usagePage = static_cast<std::uint16_t>(snapshot.apexUsagePage);
+    settings.profilePending = snapshot.profileRestorePending;
+    settings.profileSlot = static_cast<std::uint8_t>(snapshot.originalProfileSlot);
+    settings.inputTransportPending = snapshot.inputTransportRestorePending;
+    settings.controllerData = snapshot.originalControllerData;
+    settings.rawData = snapshot.originalRawData;
+    return settings;
+}
+
+std::string windowsError(std::string_view operation, DWORD code) {
+    return std::string(operation) + " failed (Windows error " +
+           std::to_string(code) + ')';
+}
+
+std::wstring upper(std::wstring value) {
+    std::transform(value.begin(), value.end(), value.begin(), [](wchar_t character) {
+        return static_cast<wchar_t>(std::towupper(character));
+    });
+    return value;
+}
+
+bool startsWithCaseInsensitive(std::wstring_view value,
+                               std::wstring_view prefix) noexcept {
+    if (value.size() < prefix.size()) return false;
+    return _wcsnicmp(value.data(), prefix.data(), prefix.size()) == 0;
+}
+
+bool equalsCaseInsensitive(std::wstring_view left,
+                           std::wstring_view right) noexcept {
+    return left.size() == right.size() &&
+           _wcsnicmp(left.data(), right.data(), left.size()) == 0;
+}
+
+bool hasPrefixBoundary(std::wstring_view value,
+                       std::wstring_view prefix) noexcept {
+    if (!startsWithCaseInsensitive(value, prefix)) return false;
+    if (value.size() == prefix.size()) return true;
+    const auto next = value[prefix.size()];
+    return std::iswspace(next) || next == L',' || next == L'.';
+}
+
+bool containsCaseInsensitive(const std::vector<std::wstring>& values,
+                             const std::wstring& wanted) {
+    return std::any_of(values.begin(), values.end(), [&wanted](const auto& value) {
+        return _wcsicmp(value.c_str(), wanted.c_str()) == 0;
+    });
+}
+
+std::vector<wchar_t> toMultiString(const std::vector<std::wstring>& values) {
+    std::vector<wchar_t> buffer;
+    for (const auto& value : values) {
+        if (value.empty() || value.find(L'\0') != std::wstring::npos) continue;
+        buffer.insert(buffer.end(), value.begin(), value.end());
+        buffer.push_back(L'\0');
+    }
+    buffer.push_back(L'\0');
+    return buffer;
+}
+
+std::vector<std::wstring> fromMultiString(const wchar_t* data,
+                                          std::size_t characters) {
+    std::vector<std::wstring> values;
+    std::size_t start = 0;
+    for (std::size_t index = 0; index < characters; ++index) {
+        if (data[index] != L'\0') continue;
+        if (index > start) values.emplace_back(data + start, index - start);
+        start = index + 1;
+    }
+    return values;
+}
+
+std::vector<std::wstring> runningExecutableNames() {
+    std::vector<std::wstring> names;
+    ScopedHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    if (!snapshot.valid()) return names;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    for (BOOL more = Process32FirstW(snapshot.get(), &entry); more;
+         more = Process32NextW(snapshot.get(), &entry)) {
+        names.emplace_back(entry.szExeFile);
+    }
+    return names;
+}
+
+// Sleeps in short slices; false when a stop was requested meanwhile.
+bool sleepUnlessStopped(std::chrono::milliseconds duration,
+                        const std::function<bool()>& stopRequested) {
+    const auto deadline = std::chrono::steady_clock::now() + duration;
+    for (auto now = std::chrono::steady_clock::now(); now < deadline;
+         now = std::chrono::steady_clock::now()) {
+        if (stopRequested && stopRequested()) return false;
+        std::this_thread::sleep_for(std::min(
+            std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now),
+            std::chrono::milliseconds(25)));
+    }
+    return !(stopRequested && stopRequested());
+}
+
+bool openHidHide(ScopedHandle& device, std::string& error,
+                 std::chrono::milliseconds window =
+                     detail::kHidHideRecoveryOpenWindow,
+                 const std::function<bool()>& stopRequested = {}) {
+    const auto started = std::chrono::steady_clock::now();
+    DWORD code = ERROR_SUCCESS;
+    for (int failures = 0;;) {
+        const HANDLE handle = CreateFileW(
+            kHidHideDevice, GENERIC_READ,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle != INVALID_HANDLE_VALUE) {
+            device.reset(handle);
+            error.clear();
+            return true;
+        }
+
+        code = GetLastError();
+        const bool transient = code == ERROR_ACCESS_DENIED ||
+                               code == ERROR_SHARING_VIOLATION ||
+                               code == ERROR_LOCK_VIOLATION;
+        if (!transient) break;
+        const auto delay = detail::nextHidHideOpenDelay(
+            ++failures,
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - started),
+            window);
+        if (delay.count() == 0) break;
+        if (!sleepUnlessStopped(delay, stopRequested)) {
+            error = "Stop requested while waiting for the HidHide control device.";
+            return false;
+        }
+    }
+
+    if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND) {
+        error = "HidHide is not installed or Windows has not been restarted "
+                "since its installation.";
+    } else if (code == ERROR_ACCESS_DENIED || code == ERROR_SHARING_VIOLATION ||
+               code == ERROR_LOCK_VIOLATION) {
+        error = detail::describeHidHideControlDenied(
+            detail::findHidHideControlClients(runningExecutableNames()));
+    } else {
+        error = windowsError("Opening the HidHide control device", code);
+    }
+    return false;
+}
+
+bool getBoolean(HANDLE device, DWORD controlCode, bool& value,
+                std::string_view label, std::string& error) {
+    unsigned char raw = 0;
+    DWORD returned = 0;
+    if (!DeviceIoControl(device, controlCode, nullptr, 0, &raw, sizeof(raw),
+                         &returned, nullptr) || returned != sizeof(raw)) {
+        error = windowsError(std::string("Reading HidHide ") + std::string(label),
+                             GetLastError());
+        return false;
+    }
+    value = raw != 0;
+    return true;
+}
+
+bool setBoolean(HANDLE device, DWORD controlCode, bool value,
+                std::string_view label, std::string& error) {
+    unsigned char raw = value ? 1 : 0;
+    DWORD returned = 0;
+    if (!DeviceIoControl(device, controlCode, &raw, sizeof(raw), nullptr, 0,
+                         &returned, nullptr)) {
+        error = windowsError(std::string("Writing HidHide ") + std::string(label),
+                             GetLastError());
+        return false;
+    }
+    return true;
+}
+
+bool getList(HANDLE device, DWORD controlCode,
+             std::vector<std::wstring>& values,
+             std::string_view label, std::string& error) {
+    DWORD requiredBytes = 0;
+    if (!DeviceIoControl(device, controlCode, nullptr, 0, nullptr, 0,
+                         &requiredBytes, nullptr)) {
+        error = windowsError(std::string("Sizing HidHide ") + std::string(label),
+                             GetLastError());
+        return false;
+    }
+    if (requiredBytes == 0 || requiredBytes > 1024 * 1024 ||
+        requiredBytes % sizeof(wchar_t) != 0) {
+        error = "HidHide returned an invalid " + std::string(label) + " size.";
+        return false;
+    }
+    std::vector<wchar_t> buffer(requiredBytes / sizeof(wchar_t), L'\0');
+    DWORD returned = 0;
+    if (!DeviceIoControl(device, controlCode, nullptr, 0, buffer.data(),
+                         requiredBytes, &returned, nullptr) ||
+        returned > requiredBytes || returned % sizeof(wchar_t) != 0) {
+        error = windowsError(std::string("Reading HidHide ") + std::string(label),
+                             GetLastError());
+        return false;
+    }
+    values = fromMultiString(buffer.data(), returned / sizeof(wchar_t));
+    return true;
+}
+
+bool setList(HANDLE device, DWORD controlCode,
+             const std::vector<std::wstring>& values,
+             std::string_view label, std::string& error) {
+    const auto buffer = toMultiString(values);
+    const auto byteSize = static_cast<DWORD>(buffer.size() * sizeof(wchar_t));
+    DWORD returned = 0;
+    if (!DeviceIoControl(device, controlCode,
+                         const_cast<wchar_t*>(buffer.data()), byteSize,
+                         nullptr, 0, &returned, nullptr)) {
+        error = windowsError(std::string("Writing HidHide ") + std::string(label),
+                             GetLastError());
+        return false;
+    }
+    return true;
+}
+
+bool setRegistryDword(HKEY key, const wchar_t* name, DWORD value,
+                      std::string& error) {
+    const auto status = RegSetValueExW(
+        key, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Writing the controller recovery marker", status);
+        return false;
+    }
+    return true;
+}
+
+bool getRegistryDword(HKEY key, const wchar_t* name, DWORD& value,
+                      std::string& error) {
+    DWORD type = 0;
+    DWORD size = sizeof(value);
+    const auto status = RegQueryValueExW(
+        key, name, nullptr, &type, reinterpret_cast<BYTE*>(&value), &size);
+    if (status != ERROR_SUCCESS || type != REG_DWORD || size != sizeof(value)) {
+        error = "The controller recovery marker is incomplete or corrupt.";
+        return false;
+    }
+    return true;
+}
+
+bool setRegistryList(HKEY key, const wchar_t* name,
+                     const std::vector<std::wstring>& values,
+                     std::string& error) {
+    const auto buffer = toMultiString(values);
+    const auto status = RegSetValueExW(
+        key, name, 0, REG_MULTI_SZ,
+        reinterpret_cast<const BYTE*>(buffer.data()),
+        static_cast<DWORD>(buffer.size() * sizeof(wchar_t)));
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Writing the controller recovery lists", status);
+        return false;
+    }
+    return true;
+}
+
+bool getRegistryList(HKEY key, const wchar_t* name,
+                     std::vector<std::wstring>& values,
+                     std::string& error) {
+    DWORD type = 0;
+    DWORD size = 0;
+    auto status = RegQueryValueExW(key, name, nullptr, &type, nullptr, &size);
+    if (status != ERROR_SUCCESS || type != REG_MULTI_SZ || size == 0 ||
+        size > 1024 * 1024 || size % sizeof(wchar_t) != 0) {
+        error = "The controller recovery lists are incomplete or corrupt.";
+        return false;
+    }
+    std::vector<wchar_t> buffer(size / sizeof(wchar_t), L'\0');
+    status = RegQueryValueExW(key, name, nullptr, &type,
+                              reinterpret_cast<BYTE*>(buffer.data()), &size);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Reading the controller recovery lists", status);
+        return false;
+    }
+    values = fromMultiString(buffer.data(), size / sizeof(wchar_t));
+    return true;
+}
+
+bool recoveryMarkerExists() {
+    HKEY key = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_QUERY_VALUE, &key);
+    if (status == ERROR_SUCCESS) RegCloseKey(key);
+    return status == ERROR_SUCCESS;
+}
+
+bool writeRecoverySnapshot(const RecoverySnapshot& snapshot, std::string& error) {
+    HKEY rawKey = nullptr;
+    DWORD disposition = 0;
+    const auto status = RegCreateKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, nullptr, 0,
+        KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &rawKey, &disposition);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Creating the controller recovery marker", status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    if (disposition != REG_CREATED_NEW_KEY) {
+        error = "A controller recovery marker already exists.";
+        return false;
+    }
+    if (!setRegistryDword(key.get(), L"OwnerProcessId", snapshot.ownerProcessId, error) ||
+        !setRegistryDword(key.get(), L"Phase", snapshot.phase, error) ||
+        !setRegistryDword(key.get(), L"OriginalActive", snapshot.originalActive ? 1 : 0, error) ||
+        !setRegistryDword(key.get(), L"OriginalInverse", snapshot.originalInverse ? 1 : 0, error) ||
+        !setRegistryList(key.get(), L"OriginalWhitelist", snapshot.originalWhitelist, error) ||
+        !setRegistryList(key.get(), L"OriginalBlacklist", snapshot.originalBlacklist, error) ||
+        !setRegistryDword(key.get(), L"ProfileRestorePending",
+                          snapshot.profileRestorePending ? 1 : 0, error) ||
+        !setRegistryDword(key.get(), L"OriginalProfileSlot",
+                          snapshot.originalProfileSlot, error) ||
+        !setRegistryDword(key.get(), L"InputTransportRestorePending",
+                          snapshot.inputTransportRestorePending ? 1 : 0, error) ||
+        !setRegistryDword(key.get(), L"OriginalControllerData",
+                          snapshot.originalControllerData ? 1 : 0, error) ||
+        !setRegistryDword(key.get(), L"OriginalRawData",
+                          snapshot.originalRawData ? 1 : 0, error) ||
+        !setRecoveryRegistryString(key.get(), L"ApexVendorPath",
+                                   snapshot.apexVendorPath, error) ||
+        !setRecoveryRegistryString(key.get(), L"ApexContainerId",
+                                   snapshot.apexContainerId, error) ||
+        !setRegistryDword(key.get(), L"ApexVendorId", snapshot.apexVendorId, error) ||
+        !setRegistryDword(key.get(), L"ApexProductId", snapshot.apexProductId, error) ||
+        !setRegistryDword(key.get(), L"ApexUsagePage", snapshot.apexUsagePage, error) ||
+        !setRegistryDword(key.get(), L"Version", kRecoveryVersion, error)) {
+        RegDeleteTreeW(HKEY_CURRENT_USER, kRecoveryKey);
+        return false;
+    }
+    return true;
+}
+
+bool readRecoverySnapshot(RecoverySnapshot& snapshot, bool& exists,
+                          std::string& error) {
+    exists = false;
+    HKEY rawKey = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_QUERY_VALUE, &rawKey);
+    if (status == ERROR_FILE_NOT_FOUND) return true;
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Opening the controller recovery marker", status);
+        return false;
+    }
+    exists = true;
+    ScopedRegistryKey key(rawKey);
+    DWORD version = 0;
+    DWORD active = 0;
+    DWORD inverse = 0;
+    if (!getRegistryDword(key.get(), L"Version", version, error) ||
+        (version < 1 || version > kRecoveryVersion) ||
+        !getRegistryDword(key.get(), L"OwnerProcessId", snapshot.ownerProcessId, error) ||
+        !getRegistryDword(key.get(), L"Phase", snapshot.phase, error) ||
+        !getRegistryDword(key.get(), L"OriginalActive", active, error) ||
+        !getRegistryDword(key.get(), L"OriginalInverse", inverse, error) ||
+        !getRegistryList(key.get(), L"OriginalWhitelist", snapshot.originalWhitelist, error) ||
+        !getRegistryList(key.get(), L"OriginalBlacklist", snapshot.originalBlacklist, error)) {
+        if (error.empty()) error = "The controller recovery marker version is unsupported.";
+        return false;
+    }
+    if (version >= 2) {
+        DWORD pending = 0;
+        if (!getRegistryDword(key.get(), L"ProfileRestorePending", pending, error) ||
+            !getRegistryDword(key.get(), L"OriginalProfileSlot",
+                              snapshot.originalProfileSlot, error) ||
+            !getRecoveryRegistryString(key.get(), L"ApexVendorPath",
+                                       snapshot.apexVendorPath, error) ||
+            !getRecoveryRegistryString(key.get(), L"ApexContainerId",
+                                       snapshot.apexContainerId, error) ||
+            !getRegistryDword(key.get(), L"ApexVendorId", snapshot.apexVendorId, error) ||
+            !getRegistryDword(key.get(), L"ApexProductId", snapshot.apexProductId, error) ||
+            !getRegistryDword(key.get(), L"ApexUsagePage", snapshot.apexUsagePage, error)) {
+            return false;
+        }
+        if (pending > 1 ||
+            (pending != 0 &&
+             (snapshot.originalProfileSlot >= flydigi::kProfileSlotCount ||
+              snapshot.apexVendorPath.empty() ||
+              snapshot.apexVendorId > 0xFFFF ||
+              snapshot.apexProductId > 0xFFFF ||
+              snapshot.apexUsagePage > 0xFFFF))) {
+            error = "The Apex profile recovery marker contains invalid values.";
+            return false;
+        }
+        snapshot.profileRestorePending = pending != 0;
+    }
+    if (version >= 3) {
+        DWORD pending = 0;
+        DWORD controllerData = 0;
+        DWORD rawData = 0;
+        if (!getRegistryDword(key.get(), L"InputTransportRestorePending",
+                              pending, error) ||
+            !getRegistryDword(key.get(), L"OriginalControllerData",
+                              controllerData, error) ||
+            !getRegistryDword(key.get(), L"OriginalRawData", rawData, error)) {
+            return false;
+        }
+        if (pending > 1 || controllerData > 1 || rawData > 1 ||
+            (pending != 0 &&
+             (snapshot.apexVendorPath.empty() ||
+              snapshot.apexVendorId > 0xFFFF ||
+              snapshot.apexProductId > 0xFFFF ||
+              snapshot.apexUsagePage > 0xFFFF))) {
+            error = "The Apex input-transport recovery marker contains invalid values.";
+            return false;
+        }
+        snapshot.inputTransportRestorePending = pending != 0;
+        snapshot.originalControllerData = controllerData != 0;
+        snapshot.originalRawData = rawData != 0;
+    }
+    if (active > 1 || inverse > 1 ||
+        (snapshot.phase != kPhasePrepared &&
+         snapshot.phase != kPhaseConfigurationMayHaveChanged)) {
+        error = "The controller recovery marker contains invalid values.";
+        return false;
+    }
+    snapshot.originalActive = active != 0;
+    snapshot.originalInverse = inverse != 0;
+    return true;
+}
+
+void clearRecoveryRegistration() noexcept {
+    HKEY rawRunOnce = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunOnceKey, 0, KEY_SET_VALUE,
+                      &rawRunOnce) == ERROR_SUCCESS) {
+        RegDeleteValueW(rawRunOnce, kRunOnceValue);
+        RegCloseKey(rawRunOnce);
+    }
+    RegDeleteTreeW(HKEY_CURRENT_USER, kRecoveryKey);
+}
+
+std::wstring moduleFileName(std::string& error) {
+    std::vector<wchar_t> buffer(32768, L'\0');
+    const auto length = GetModuleFileNameW(
+        nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+    if (length == 0 || length >= buffer.size()) {
+        error = windowsError("Resolving the ApexSenseBridge executable", GetLastError());
+        return {};
+    }
+    return std::wstring(buffer.data(), length);
+}
+
+bool registerRunOnce(const std::wstring& executable, std::string& error) {
+    HKEY rawKey = nullptr;
+    const auto status = RegCreateKeyExW(
+        HKEY_CURRENT_USER, kRunOnceKey, 0, nullptr, 0, KEY_SET_VALUE,
+        nullptr, &rawKey, nullptr);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Registering controller recovery at next login", status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    const std::wstring command =
+        L"\"" + executable + L"\" restore-controller-visibility";
+    const auto setStatus = RegSetValueExW(
+        key.get(), kRunOnceValue, 0, REG_SZ,
+        reinterpret_cast<const BYTE*>(command.c_str()),
+        static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
+    if (setStatus != ERROR_SUCCESS) {
+        error = windowsError("Registering controller recovery at next login", setStatus);
+        return false;
+    }
+    return true;
+}
+
+bool setRecoveryPhase(DWORD phase, std::string& error) {
+    HKEY rawKey = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_SET_VALUE, &rawKey);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Updating the controller recovery marker", status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    return setRegistryDword(key.get(), L"Phase", phase, error);
+}
+
+bool setProfileRestorePending(bool pending, std::string& error) {
+    HKEY rawKey = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_SET_VALUE, &rawKey);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Updating the Apex profile recovery marker", status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    return setRegistryDword(
+        key.get(), L"ProfileRestorePending", pending ? 1 : 0, error);
+}
+
+bool armInputTransportRestore(bool originalControllerData,
+                              bool originalRawData,
+                              std::string& error) {
+    HKEY rawKey = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_SET_VALUE, &rawKey);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Updating the Apex input-transport recovery marker",
+                             status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    // Commit the pending bit last so recovery never consumes partial values.
+    return setRegistryDword(key.get(), L"OriginalControllerData",
+                            originalControllerData ? 1 : 0, error) &&
+           setRegistryDword(key.get(), L"OriginalRawData",
+                            originalRawData ? 1 : 0, error) &&
+           setRegistryDword(key.get(), L"InputTransportRestorePending", 1,
+                            error);
+}
+
+bool setInputTransportRestorePending(bool pending, std::string& error) {
+    HKEY rawKey = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_SET_VALUE, &rawKey);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Updating the Apex input-transport recovery marker",
+                             status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    return setRegistryDword(key.get(), L"InputTransportRestorePending",
+                            pending ? 1 : 0, error);
+}
+
+bool writeDeferredApexRestore(const detail::ApexSettingsRestore& settings,
+                              std::string& error) {
+    HKEY rawKey = nullptr;
+    const auto status = RegCreateKeyExW(
+        HKEY_CURRENT_USER, kDeferredRestoreKey, 0, nullptr, 0, KEY_SET_VALUE,
+        nullptr, &rawKey, nullptr);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Saving the deferred Apex 5 settings", status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    return setRecoveryRegistryString(key.get(), L"ApexVendorPath",
+                                     settings.vendorPath, error) &&
+           setRecoveryRegistryString(key.get(), L"ApexContainerId",
+                                     settings.containerId, error) &&
+           setRegistryDword(key.get(), L"ApexVendorId", settings.vendorId, error) &&
+           setRegistryDword(key.get(), L"ApexProductId", settings.productId, error) &&
+           setRegistryDword(key.get(), L"ApexUsagePage", settings.usagePage, error) &&
+           setRegistryDword(key.get(), L"OriginalProfileSlot",
+                            settings.profileSlot, error) &&
+           setRegistryDword(key.get(), L"OriginalControllerData",
+                            settings.controllerData ? 1 : 0, error) &&
+           setRegistryDword(key.get(), L"OriginalRawData",
+                            settings.rawData ? 1 : 0, error) &&
+           setRegistryDword(key.get(), L"ProfileRestorePending",
+                            settings.profilePending ? 1 : 0, error) &&
+           setRegistryDword(key.get(), L"InputTransportRestorePending",
+                            settings.inputTransportPending ? 1 : 0, error) &&
+           setRegistryDword(key.get(), L"Version", kDeferredRestoreVersion, error);
+}
+
+bool readDeferredApexRestore(std::optional<detail::ApexSettingsRestore>& deferred,
+                             bool& replaceable,
+                             std::string& error) {
+    deferred.reset();
+    replaceable = true;
+    HKEY rawKey = nullptr;
+    const auto status = RegOpenKeyExW(
+        HKEY_CURRENT_USER, kDeferredRestoreKey, 0, KEY_QUERY_VALUE, &rawKey);
+    if (status == ERROR_FILE_NOT_FOUND) return true;
+    replaceable = false;
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Opening the deferred Apex 5 settings", status);
+        return false;
+    }
+    ScopedRegistryKey key(rawKey);
+    if (RegQueryValueExW(key.get(), L"Version", nullptr, nullptr, nullptr,
+                         nullptr) == ERROR_FILE_NOT_FOUND) {
+        replaceable = true;
+        error = "The deferred Apex 5 settings record is incomplete.";
+        return false;
+    }
+    detail::ApexSettingsRestore settings{};
+    DWORD version = 0;
+    DWORD vendorId = 0;
+    DWORD productId = 0;
+    DWORD usagePage = 0;
+    DWORD profileSlot = 0;
+    DWORD controllerData = 0;
+    DWORD rawData = 0;
+    DWORD profilePending = 0;
+    DWORD inputTransportPending = 0;
+    if (!getRegistryDword(key.get(), L"Version", version, error) ||
+        !getRecoveryRegistryString(key.get(), L"ApexVendorPath",
+                                   settings.vendorPath, error) ||
+        !getRecoveryRegistryString(key.get(), L"ApexContainerId",
+                                   settings.containerId, error) ||
+        !getRegistryDword(key.get(), L"ApexVendorId", vendorId, error) ||
+        !getRegistryDword(key.get(), L"ApexProductId", productId, error) ||
+        !getRegistryDword(key.get(), L"ApexUsagePage", usagePage, error) ||
+        !getRegistryDword(key.get(), L"OriginalProfileSlot", profileSlot, error) ||
+        !getRegistryDword(key.get(), L"OriginalControllerData",
+                          controllerData, error) ||
+        !getRegistryDword(key.get(), L"OriginalRawData", rawData, error) ||
+        !getRegistryDword(key.get(), L"ProfileRestorePending",
+                          profilePending, error) ||
+        !getRegistryDword(key.get(), L"InputTransportRestorePending",
+                          inputTransportPending, error)) {
+        return false;
+    }
+    if (version != kDeferredRestoreVersion || settings.vendorPath.empty() ||
+        vendorId > 0xFFFF || productId > 0xFFFF || usagePage > 0xFFFF ||
+        controllerData > 1 || rawData > 1 || profilePending > 1 ||
+        inputTransportPending > 1 ||
+        (profilePending == 0 && inputTransportPending == 0) ||
+        (profilePending != 0 && profileSlot >= flydigi::kProfileSlotCount)) {
+        error = "The deferred Apex 5 settings record contains invalid values.";
+        return false;
+    }
+    settings.vendorId = static_cast<std::uint16_t>(vendorId);
+    settings.productId = static_cast<std::uint16_t>(productId);
+    settings.usagePage = static_cast<std::uint16_t>(usagePage);
+    settings.profilePending = profilePending != 0;
+    settings.profileSlot = static_cast<std::uint8_t>(
+        profilePending != 0 ? profileSlot : 0);
+    settings.inputTransportPending = inputTransportPending != 0;
+    settings.controllerData = controllerData != 0;
+    settings.rawData = rawData != 0;
+    deferred = std::move(settings);
+    replaceable = true;
+    return true;
+}
+
+std::optional<detail::ApexSettingsRestore> loadDeferredApexRestore(
+    std::string& notice, bool& replaceable) {
+    std::optional<detail::ApexSettingsRestore> deferred;
+    std::string error;
+    if (readDeferredApexRestore(deferred, replaceable, error)) return deferred;
+    appendNotice(notice, "Skipped an unreadable deferred Apex 5 settings record "
+                         "and left it unchanged (" + error + ").");
+    return std::nullopt;
+}
+
+std::optional<detail::ApexSettingsRestore> loadDeferredApexRestore(
+    std::string& notice) {
+    bool replaceable = false;
+    return loadDeferredApexRestore(notice, replaceable);
+}
+
+bool recoveryMarkerOwnedBy(DWORD ownerProcessId) {
+    std::optional<std::uint32_t> currentOwner;
+    HKEY rawKey = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRecoveryKey, 0, KEY_QUERY_VALUE,
+                      &rawKey) == ERROR_SUCCESS) {
+        ScopedRegistryKey key(rawKey);
+        DWORD owner = 0;
+        std::string ignored;
+        if (getRegistryDword(key.get(), L"OwnerProcessId", owner, ignored)) {
+            currentOwner = owner;
+        }
+    }
+    return detail::recoveryMarkerUnchanged(currentOwner, ownerProcessId);
+}
+
+bool processIsRunning(DWORD processId) noexcept {
+    if (processId == 0) return false;
+    ScopedHandle process(OpenProcess(SYNCHRONIZE, FALSE, processId));
+    if (!process.valid()) {
+        return GetLastError() != ERROR_INVALID_PARAMETER;
+    }
+    return WaitForSingleObject(process.get(), 0) == WAIT_TIMEOUT;
+}
+
+bool startWatchdog(const std::wstring& executable, DWORD processId,
+                   std::string_view sessionToken,
+                   std::string& error) {
+    std::wstring command = L"\"" + executable + L"\" hidhide-watchdog " +
+                           std::to_wstring(processId);
+    if (!sessionToken.empty()) {
+        command += L" " + std::wstring(sessionToken.begin(), sessionToken.end());
+    }
+    std::vector<wchar_t> commandBuffer(command.begin(), command.end());
+    commandBuffer.push_back(L'\0');
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessW(executable.c_str(), commandBuffer.data(), nullptr, nullptr,
+                        FALSE, CREATE_NO_WINDOW, nullptr, nullptr,
+                        &startup, &process)) {
+        error = windowsError("Starting the controller recovery watchdog", GetLastError());
+        return false;
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return true;
+}
+
+std::wstring imageNtPath(const std::wstring& executable,
+                         std::string& error) {
+    if (executable.size() < 3 || executable[1] != L':') {
+        error = "HidHide isolation currently requires ApexSenseBridge to run "
+                "from a drive-letter path.";
+        return {};
+    }
+    const std::wstring drive = executable.substr(0, 2);
+    std::array<wchar_t, 32768> devicePath{};
+    if (QueryDosDeviceW(drive.c_str(), devicePath.data(),
+                        static_cast<DWORD>(devicePath.size())) == 0) {
+        error = windowsError("Converting the bridge path for HidHide", GetLastError());
+        return {};
+    }
+    return std::wstring(devicePath.data()) + executable.substr(2);
+}
+
+bool readRegistryString(HKEY key, const wchar_t* name,
+                        std::wstring& value) {
+    DWORD type = 0;
+    DWORD bytes = 0;
+    auto status = RegQueryValueExW(
+        key, name, nullptr, &type, nullptr, &bytes);
+    if (status != ERROR_SUCCESS ||
+        (type != REG_SZ && type != REG_EXPAND_SZ) ||
+        bytes < sizeof(wchar_t) || bytes > 64 * 1024 ||
+        bytes % sizeof(wchar_t) != 0) {
+        return false;
+    }
+
+    std::vector<wchar_t> buffer(bytes / sizeof(wchar_t) + 1, L'\0');
+    status = RegQueryValueExW(
+        key, name, nullptr, &type,
+        reinterpret_cast<BYTE*>(buffer.data()), &bytes);
+    if (status != ERROR_SUCCESS) return false;
+    value.assign(buffer.data());
+
+    if (type == REG_EXPAND_SZ) {
+        const auto required = ExpandEnvironmentStringsW(value.c_str(), nullptr, 0);
+        if (required == 0 || required > 32768) return false;
+        std::vector<wchar_t> expanded(required, L'\0');
+        if (ExpandEnvironmentStringsW(
+                value.c_str(), expanded.data(), required) != required) {
+            return false;
+        }
+        value.assign(expanded.data());
+    }
+    return !value.empty();
+}
+
+void appendSpaceStationServicesFromRegistry(
+    HKEY hive, REGSAM registryView,
+    std::vector<std::wstring>& ntPaths) {
+    HKEY rawRoot = nullptr;
+    if (RegOpenKeyExW(hive, kUninstallKey, 0,
+                      KEY_ENUMERATE_SUB_KEYS | registryView,
+                      &rawRoot) != ERROR_SUCCESS) {
+        return;
+    }
+    ScopedRegistryKey root(rawRoot);
+
+    for (DWORD index = 0;; ++index) {
+        std::array<wchar_t, 256> subkeyName{};
+        DWORD nameLength = static_cast<DWORD>(subkeyName.size());
+        const auto enumStatus = RegEnumKeyExW(
+            root.get(), index, subkeyName.data(), &nameLength,
+            nullptr, nullptr, nullptr, nullptr);
+        if (enumStatus == ERROR_NO_MORE_ITEMS) break;
+        if (enumStatus != ERROR_SUCCESS) continue;
+
+        HKEY rawEntry = nullptr;
+        if (RegOpenKeyExW(root.get(), subkeyName.data(), 0,
+                          KEY_QUERY_VALUE | registryView,
+                          &rawEntry) != ERROR_SUCCESS) {
+            continue;
+        }
+        ScopedRegistryKey entry(rawEntry);
+        std::wstring displayName;
+        std::wstring publisher;
+        std::wstring installLocation;
+        if (!readRegistryString(entry.get(), L"DisplayName", displayName) ||
+            !readRegistryString(entry.get(), L"Publisher", publisher) ||
+            !detail::matchesFlydigiSpaceStationInstall(
+                displayName, publisher) ||
+            !readRegistryString(
+                entry.get(), L"InstallLocation", installLocation)) {
+            continue;
+        }
+
+        const auto service =
+            (std::filesystem::path(installLocation) /
+             kSpaceStationService).wstring();
+        const auto attributes = GetFileAttributesW(service.c_str());
+        if (attributes == INVALID_FILE_ATTRIBUTES ||
+            (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+            continue;
+        }
+
+        std::string ignored;
+        const auto ntPath = imageNtPath(service, ignored);
+        if (!ntPath.empty() &&
+            !containsCaseInsensitive(ntPaths, ntPath)) {
+            ntPaths.push_back(ntPath);
+        }
+    }
+}
+
+std::vector<std::wstring> flydigiSpaceStationServiceNtPaths() {
+    std::vector<std::wstring> paths;
+    // Space Station has shipped as both a machine-wide and per-user install.
+    // Query both registry views because its installer architecture has also
+    // changed between releases.
+    for (const auto view : {KEY_WOW64_64KEY, KEY_WOW64_32KEY}) {
+        appendSpaceStationServicesFromRegistry(
+            HKEY_LOCAL_MACHINE, view, paths);
+        appendSpaceStationServicesFromRegistry(
+            HKEY_CURRENT_USER, view, paths);
+    }
+    return paths;
+}
+
+std::wstring deviceInstanceId(HDEVINFO devices, SP_DEVINFO_DATA& info) {
+    DWORD required = 0;
+    SetupDiGetDeviceInstanceIdW(devices, &info, nullptr, 0, &required);
+    if (required == 0) return {};
+    std::vector<wchar_t> buffer(required + 1, L'\0');
+    if (!SetupDiGetDeviceInstanceIdW(
+            devices, &info, buffer.data(), static_cast<DWORD>(buffer.size()), nullptr)) {
+        return {};
+    }
+    return buffer.data();
+}
+
+std::wstring deviceNodeInstanceId(DEVINST node) {
+    ULONG required = 0;
+    if (CM_Get_Device_ID_Size(&required, node, 0) != CR_SUCCESS) return {};
+    std::vector<wchar_t> buffer(required + 1, L'\0');
+    if (CM_Get_Device_IDW(
+            node, buffer.data(), static_cast<ULONG>(buffer.size()), 0) != CR_SUCCESS) {
+        return {};
+    }
+    return buffer.data();
+}
+
+std::wstring deviceNodeStringProperty(DEVINST node,
+                                      const DEVPROPKEY& key) {
+    DEVPROPTYPE type = 0;
+    ULONG requiredBytes = 0;
+    const auto sizing = CM_Get_DevNode_PropertyW(
+        node, &key, &type, nullptr, &requiredBytes, 0);
+    if (sizing != CR_BUFFER_SMALL || requiredBytes < sizeof(wchar_t)) return {};
+
+    std::vector<BYTE> buffer(requiredBytes + sizeof(wchar_t), 0);
+    if (CM_Get_DevNode_PropertyW(
+            node, &key, &type, buffer.data(), &requiredBytes, 0) != CR_SUCCESS ||
+        type != DEVPROP_TYPE_STRING) {
+        return {};
+    }
+    return reinterpret_cast<const wchar_t*>(buffer.data());
+}
+
+bool flydigiVirtualGamepadPaths(std::vector<std::wstring>& paths,
+                                std::string& error) {
+    // Register the verified bus root even before Space Station publishes a
+    // child proxy for the launched game. HidHide then covers late-created
+    // DualSense/XInput children instead of taking a one-time startup snapshot.
+    const ScopedDeviceInfoSet devices(SetupDiGetClassDevsW(
+        nullptr, nullptr, nullptr, DIGCF_ALLCLASSES | DIGCF_PRESENT));
+    if (devices.get() == INVALID_HANDLE_VALUE) {
+        error = windowsError(
+            "Enumerating Flydigi virtual gamepad roots", GetLastError());
+        return false;
+    }
+    for (DWORD index = 0;; ++index) {
+        SP_DEVINFO_DATA info{};
+        info.cbSize = sizeof(info);
+        if (!SetupDiEnumDeviceInfo(devices.get(), index, &info)) {
+            if (GetLastError() != ERROR_NO_MORE_ITEMS) {
+                error = windowsError(
+                    "Enumerating Flydigi virtual gamepad roots", GetLastError());
+                return false;
+            }
+            break;
+        }
+        const auto instance = deviceInstanceId(devices.get(), info);
+        if (!startsWithCaseInsensitive(
+                instance, kGenitechVirtualGamepadRoot)) {
+            continue;
+        }
+        const auto service = deviceNodeStringProperty(
+            info.DevInst, DEVPKEY_Device_Service);
+        if (!detail::matchesFlydigiVirtualGamepadRoot(instance, service)) {
+            error = "A GeniTech virtual gamepad root was found, but its driver "
+                    "service identity is unexpected; refusing temporary hiding.";
+            return false;
+        }
+        if (!containsCaseInsensitive(paths, instance)) {
+            paths.push_back(instance);
+        }
+    }
+
+    std::string enumerationError;
+    const auto hidDevices = enumerateHidDevices(enumerationError);
+    if (!enumerationError.empty()) {
+        error = "Enumerating HID devices for Flydigi virtual gamepads failed: " +
+                enumerationError;
+        return false;
+    }
+
+    for (const auto& hid : hidDevices) {
+        if (hid.usagePage != 0x0001 || hid.usage != 0x0005 ||
+            hid.instanceId.empty()) {
+            continue;
+        }
+
+        DEVINST hidNode = 0;
+        if (CM_Locate_DevNodeW(
+                &hidNode, const_cast<wchar_t*>(hid.instanceId.c_str()),
+                CM_LOCATE_DEVNODE_NORMAL) != CR_SUCCESS) {
+            // The interface can disappear while devices are being enumerated.
+            // A vanished interface cannot leak duplicate input into the game.
+            continue;
+        }
+
+        DEVINST directParent = 0;
+        if (CM_Get_Parent(&directParent, hidNode, 0) != CR_SUCCESS) continue;
+        const auto parentInstance = deviceNodeInstanceId(directParent);
+        if (parentInstance.empty()) continue;
+
+        DEVINST ancestor = directParent;
+        bool matched = false;
+        std::wstring matchedRoot;
+        for (unsigned depth = 0; depth < 8; ++depth) {
+            const auto rootInstance = deviceNodeInstanceId(ancestor);
+            const auto rootService = deviceNodeStringProperty(
+                ancestor, DEVPKEY_Device_Service);
+            if (detail::matchesFlydigiVirtualGamepadTopology(
+                    hid.instanceId, parentInstance, rootInstance, rootService)) {
+                matched = true;
+                matchedRoot = rootInstance;
+                break;
+            }
+
+            // A matching GeniTech root with an unexpected service is an
+            // ambiguous third-party topology. Refuse broad hiding rather than
+            // guessing which virtual controller owns it.
+            if (startsWithCaseInsensitive(
+                    rootInstance, kGenitechVirtualGamepadRoot)) {
+                error = "A GeniTech virtual gamepad was found, but its driver "
+                        "service identity is unexpected; refusing temporary hiding.";
+                return false;
+            }
+
+            DEVINST parent = 0;
+            if (CM_Get_Parent(&parent, ancestor, 0) != CR_SUCCESS) break;
+            ancestor = parent;
+        }
+        if (!matched) continue;
+
+        if (!containsCaseInsensitive(paths, hid.instanceId)) {
+            paths.push_back(hid.instanceId);
+        }
+        if (!containsCaseInsensitive(paths, parentInstance)) {
+            paths.push_back(parentInstance);
+        }
+        // The GeniTech root represents the virtual gamepad bus itself. Adding
+        // it covers XUSB/XInput children that do not publish a standard HID
+        // gamepad collection, while the verified root/service pair prevents
+        // unrelated physical or virtual buses from being selected.
+        if (!matchedRoot.empty() &&
+            !containsCaseInsensitive(paths, matchedRoot)) {
+            paths.push_back(matchedRoot);
+        }
+    }
+    return true;
+}
+
+bool setRecoveryRegistryString(HKEY key, const wchar_t* name,
+                               std::wstring_view value,
+                               std::string& error) {
+    const wchar_t* data = value.empty() ? L"" : value.data();
+    const auto status = RegSetValueExW(
+        key, name, 0, REG_SZ,
+        reinterpret_cast<const BYTE*>(data),
+        static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t)));
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Writing the controller recovery marker", status);
+        return false;
+    }
+    return true;
+}
+
+bool getRecoveryRegistryString(HKEY key, const wchar_t* name,
+                               std::wstring& value,
+                               std::string& error) {
+    DWORD type = 0;
+    DWORD bytes = 0;
+    auto status = RegQueryValueExW(key, name, nullptr, &type, nullptr, &bytes);
+    if (status != ERROR_SUCCESS || type != REG_SZ ||
+        bytes < sizeof(wchar_t) || bytes > 64 * 1024 ||
+        bytes % sizeof(wchar_t) != 0) {
+        error = "The controller recovery marker is incomplete or corrupt.";
+        return false;
+    }
+    std::vector<wchar_t> buffer(bytes / sizeof(wchar_t) + 1, L'\0');
+    status = RegQueryValueExW(
+        key, name, nullptr, &type,
+        reinterpret_cast<BYTE*>(buffer.data()), &bytes);
+    if (status != ERROR_SUCCESS) {
+        error = windowsError("Reading the controller recovery marker", status);
+        return false;
+    }
+    value.assign(buffer.data());
+    return true;
+}
+
+bool deviceContainerId(HDEVINFO devices, SP_DEVINFO_DATA& info, GUID& container) {
+    DEVPROPTYPE type = 0;
+    DWORD required = 0;
+    return SetupDiGetDevicePropertyW(
+               devices, &info, &DEVPKEY_Device_ContainerId, &type,
+               reinterpret_cast<PBYTE>(&container), sizeof(container),
+               &required, 0) != FALSE &&
+           type == DEVPROP_TYPE_GUID && required == sizeof(container);
+}
+
+bool apexGameDevicePaths(const HidDeviceInfo& apexInterface,
+                         std::vector<std::wstring>& paths,
+                         std::string& error) {
+    const ScopedDeviceInfoSet devices(SetupDiGetClassDevsW(
+        nullptr, nullptr, nullptr, DIGCF_ALLCLASSES | DIGCF_PRESENT));
+    if (devices.get() == INVALID_HANDLE_VALUE) {
+        error = windowsError("Enumerating devices for APEX isolation", GetLastError());
+        return false;
+    }
+
+    GUID selectedContainer{};
+    bool selectedFound = false;
+    for (DWORD index = 0;; ++index) {
+        SP_DEVINFO_DATA info{};
+        info.cbSize = sizeof(info);
+        if (!SetupDiEnumDeviceInfo(devices.get(), index, &info)) {
+            if (GetLastError() != ERROR_NO_MORE_ITEMS) {
+                error = windowsError("Enumerating devices for APEX isolation", GetLastError());
+                return false;
+            }
+            break;
+        }
+        const auto instance = deviceInstanceId(devices.get(), info);
+        if (_wcsicmp(instance.c_str(), apexInterface.instanceId.c_str()) == 0) {
+            if (!deviceContainerId(devices.get(), info, selectedContainer)) {
+                error = "Windows did not expose a container ID for the selected APEX.";
+                return false;
+            }
+            selectedFound = true;
+            break;
+        }
+    }
+    if (!selectedFound) {
+        error = "The selected APEX device instance disappeared before isolation.";
+        return false;
+    }
+
+    std::wostringstream id;
+    id << L"VID_" << std::hex << std::uppercase << std::setw(4)
+       << std::setfill(L'0') << apexInterface.vendorId << L"&PID_"
+       << std::setw(4) << apexInterface.productId;
+    const auto expectedId = id.str();
+    const bool apex4DInput = flydigi::isApex4Product(
+        apexInterface.vendorId, apexInterface.productId);
+    bool foundHidGamepad = false;
+    bool foundUsbGameInterface = false;
+    bool foundHidAuxiliaryInput = !apex4DInput;
+    bool foundUsbAuxiliaryInput = !apex4DInput;
+
+    for (DWORD index = 0;; ++index) {
+        SP_DEVINFO_DATA info{};
+        info.cbSize = sizeof(info);
+        if (!SetupDiEnumDeviceInfo(devices.get(), index, &info)) break;
+        GUID container{};
+        if (!deviceContainerId(devices.get(), info, container) ||
+            !IsEqualGUID(container, selectedContainer)) {
+            continue;
+        }
+        const auto instance = deviceInstanceId(devices.get(), info);
+        const auto normalized = upper(instance);
+        if (normalized.find(expectedId) == std::wstring::npos) continue;
+        const bool apex4Gamepad = apex4DInput &&
+                                  normalized.find(L"&MI_00") != std::wstring::npos;
+        // APEX 4 DInput also exposes MI_01 as a standard HID mouse. Leaving
+        // that collection visible lets mapped trigger/mouse input reach a game
+        // beside the virtual DualSense, producing mixed input and sticky aim.
+        // MI_02/MI_03 remain visible so the bridge can keep using the vendor
+        // input, FORCEADAPT and rumble transports.
+        const bool apex4AuxiliaryInput = apex4DInput &&
+                                         normalized.find(L"&MI_01") != std::wstring::npos;
+        const bool hidGamepad = normalized.starts_with(L"HID\\") &&
+            (apex4DInput
+                 ? apex4Gamepad || apex4AuxiliaryInput
+                 : normalized.find(L"&IG_") != std::wstring::npos);
+        const bool usbGameInterface = normalized.starts_with(L"USB\\") &&
+            (normalized.find(L"&MI_00") != std::wstring::npos ||
+             apex4AuxiliaryInput);
+        if (hidGamepad || usbGameInterface) {
+            if (!containsCaseInsensitive(paths, instance)) paths.push_back(instance);
+            foundHidGamepad = foundHidGamepad ||
+                              (hidGamepad && (!apex4DInput || apex4Gamepad));
+            foundUsbGameInterface = foundUsbGameInterface ||
+                                    (usbGameInterface &&
+                                     (!apex4DInput || apex4Gamepad));
+            foundHidAuxiliaryInput = foundHidAuxiliaryInput ||
+                                     (hidGamepad && apex4AuxiliaryInput);
+            foundUsbAuxiliaryInput = foundUsbAuxiliaryInput ||
+                                     (usbGameInterface && apex4AuxiliaryInput);
+        }
+    }
+    if (!foundHidGamepad || !foundUsbGameInterface ||
+        !foundHidAuxiliaryInput || !foundUsbAuxiliaryInput) {
+        error = apex4DInput
+            ? "Could not identify the complete APEX 4 MI_00 gamepad and MI_01 "
+              "auxiliary-input HID/USB set; refusing to start with partial isolation."
+            : "Could not identify both HID and USB game interfaces of the selected "
+              "APEX; refusing to hide a broader device group.";
+        return false;
+    }
+    return true;
+}
+
+detail::ApexRestoreTarget selectRecoveryCandidate(
+    const detail::ApexSettingsRestore& settings,
+    HidDeviceInfo& selected,
+    std::string_view purpose,
+    std::string& error) {
+    std::string enumerationError;
+    const auto candidates = flydigi::Apex5Device::findCandidates(enumerationError);
+    const auto target = detail::locateApexRestoreTarget(
+        settings, candidates, !enumerationError.empty());
+    if (target == detail::ApexRestoreTarget::Absent) {
+        error = "The saved Apex 5 " + std::string(purpose) +
+                " interface is unavailable; "
+                "wake the controller and retry recovery";
+        return target;
+    }
+    if (target == detail::ApexRestoreTarget::Unknown) {
+        error = "Could not enumerate the saved Apex 5 " + std::string(purpose) +
+                " interface: " + enumerationError;
+        return target;
+    }
+
+    std::vector<HidDeviceInfo> matches;
+    for (const auto& candidate : candidates) {
+        if (matchesApexRestoreTarget(settings, candidate)) {
+            matches.push_back(candidate);
+        }
+    }
+    const auto exact = std::find_if(
+        matches.begin(), matches.end(), [&settings](const HidDeviceInfo& candidate) {
+            return equalsCaseInsensitive(candidate.path, settings.vendorPath);
+        });
+    if (exact == matches.end() && matches.size() != 1) {
+        error = "Several Apex 5 interfaces match the saved " +
+                std::string(purpose) + " container; "
+                "refusing to restore an ambiguous controller";
+        return detail::ApexRestoreTarget::Unknown;
+    }
+    selected = exact != matches.end() ? *exact : matches.front();
+    return target;
+}
+
+bool applyApexProfile(flydigi::Apex5Device& device, std::uint8_t slot, int attempt,
+                      std::string& error) {
+    std::string applyError;
+    const bool acknowledged = device.applyProfile(slot, applyError);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    flydigi::ProfileStatus status{};
+    std::string statusError;
+    const bool statusRead = device.readProfileStatus(status, statusError);
+    if (statusRead && !status.switchBank && status.slot == slot) return true;
+
+    std::ostringstream detail;
+    detail << "Apex 5 profile restore attempt " << attempt << " failed";
+    if (!acknowledged && !applyError.empty()) {
+        detail << ": " << applyError;
+    } else if (!statusRead && !statusError.empty()) {
+        detail << ": " << statusError;
+    } else if (statusRead) {
+        detail << ": controller reported raw slot "
+               << static_cast<unsigned int>(status.rawSlot);
+    }
+    error = detail.str();
+    return false;
+}
+
+bool applyApexInputTransport(flydigi::Apex5Device& device, bool controllerData,
+                             bool rawData, int attempt, std::string& error) {
+    std::string transportError;
+    if (device.setInputTransport(controllerData, rawData, transportError)) return true;
+    error = "Apex 5 input-transport restore attempt " + std::to_string(attempt) +
+            " failed: " + transportError;
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    return false;
+}
+
+RestoreOutcome restoreApexProfile(const detail::ApexSettingsRestore& settings,
+                                  int attempts, std::string& error) {
+    HidDeviceInfo selected{};
+    const auto target =
+        selectRecoveryCandidate(settings, selected, "profile-recovery", error);
+    if (target == detail::ApexRestoreTarget::Absent) return RestoreOutcome::Absent;
+    if (target != detail::ApexRestoreTarget::Present) return RestoreOutcome::Failed;
+
+    std::string lastError;
+    for (int attempt = 1; attempt <= attempts; ++attempt) {
+        std::string openError;
+        auto device = flydigi::Apex5Device::open(selected, openError);
+        if (!device || !device->verifyIdentity(openError) ||
+            !device->identity() || !device->identity()->supportsProfileSlots()) {
+            lastError = openError.empty()
+                ? "The saved recovery interface is not a verified Apex 5 or Apex 6 Pro"
+                : openError;
+            if (attempt < attempts) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+            continue;
+        }
+        if (applyApexProfile(*device, settings.profileSlot, attempt, lastError)) {
+            return RestoreOutcome::Restored;
+        }
+    }
+    error = lastError;
+    return RestoreOutcome::Unresponsive;
+}
+
+RestoreOutcome restoreApexInputTransport(const detail::ApexSettingsRestore& settings,
+                                         int attempts, std::string& error) {
+    HidDeviceInfo selected{};
+    const auto target = selectRecoveryCandidate(
+        settings, selected, "input-transport recovery", error);
+    if (target == detail::ApexRestoreTarget::Absent) return RestoreOutcome::Absent;
+    if (target != detail::ApexRestoreTarget::Present) return RestoreOutcome::Failed;
+
+    std::string lastError;
+    for (int attempt = 1; attempt <= attempts; ++attempt) {
+        std::string openError;
+        auto device = flydigi::Apex5Device::open(selected, openError);
+        if (!device || !device->verifyIdentity(openError) ||
+            !device->identity() || !device->identity()->isApex5()) {
+            lastError = openError.empty()
+                ? "The saved input-transport interface is not a verified Apex 5"
+                : openError;
+            if (attempt < attempts) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+            continue;
+        }
+        if (applyApexInputTransport(*device, settings.controllerData,
+                                    settings.rawData, attempt, lastError)) {
+            return RestoreOutcome::Restored;
+        }
+    }
+    error = lastError;
+    return RestoreOutcome::Unresponsive;
+}
+
+RestoreOutcome restorePendingApexProfile(const detail::ApexSettingsRestore& settings,
+                                         DWORD owner, std::string& error) {
+    auto outcome = restoreApexProfile(settings, kRestoreAttempts, error);
+    if (outcome == RestoreOutcome::Restored && recoveryMarkerOwnedBy(owner) &&
+        !setProfileRestorePending(false, error)) {
+        outcome = RestoreOutcome::Failed;
+    }
+    return outcome;
+}
+
+RestoreOutcome restorePendingApexInputTransport(
+    const detail::ApexSettingsRestore& settings, DWORD owner, std::string& error) {
+    auto outcome = restoreApexInputTransport(settings, kRestoreAttempts, error);
+    if (outcome == RestoreOutcome::Restored && recoveryMarkerOwnedBy(owner) &&
+        !setInputTransportRestorePending(false, error)) {
+        outcome = RestoreOutcome::Failed;
+    }
+    return outcome;
+}
+
+bool settleDeferredApexRestore(const detail::ApexSettingsRestore& deferred,
+                               bool profileRestored,
+                               bool inputTransportRestored,
+                               std::string& notice) {
+    const auto remaining = detail::remainingDeferredApexRestore(
+        deferred, profileRestored, inputTransportRestored);
+    if (!remaining) {
+        RegDeleteTreeW(HKEY_CURRENT_USER, kDeferredRestoreKey);
+        appendNotice(notice, "Restored the original Apex 5 profile and input "
+                             "settings saved by an earlier session.");
+        return true;
+    }
+    if (remaining->profilePending != deferred.profilePending ||
+        remaining->inputTransportPending != deferred.inputTransportPending) {
+        std::string ignored;
+        (void)writeDeferredApexRestore(*remaining, ignored);
+    }
+    return false;
+}
+
+void applyDeferredApexRestore(std::string& notice) {
+    const auto deferred = loadDeferredApexRestore(notice);
+    if (!deferred) return;
+    std::string error;
+    auto profile = RestoreOutcome::Restored;
+    if (deferred->profilePending) {
+        profile = restoreApexProfile(*deferred, kDeferredRestoreAttempts, error);
+    }
+    auto inputTransport = RestoreOutcome::Restored;
+    if (profile == RestoreOutcome::Restored && deferred->inputTransportPending) {
+        inputTransport =
+            restoreApexInputTransport(*deferred, kDeferredRestoreAttempts, error);
+    }
+    const bool profileRestored = profile == RestoreOutcome::Restored;
+    if (settleDeferredApexRestore(*deferred, profileRestored,
+                                  profileRestored &&
+                                      inputTransport == RestoreOutcome::Restored,
+                                  notice)) {
+        return;
+    }
+    if (profile == RestoreOutcome::Absent || inputTransport == RestoreOutcome::Absent) {
+        appendNotice(notice, kDeferredApexNotice);
+    } else {
+        appendNotice(notice, "The original Apex 5 settings saved by an earlier "
+                             "session could not be restored yet (" + error + ").");
+    }
+}
+
+bool deferApexRestore(const detail::ApexSettingsRestore& pending,
+                      std::string& notice,
+                      std::string& error) {
+    bool replaceable = false;
+    auto deferred = loadDeferredApexRestore(notice, replaceable);
+    if (!replaceable) {
+        appendNotice(notice, "The newer pending Apex 5 settings were discarded "
+                             "because an unreadable deferred Apex 5 settings "
+                             "record is already saved.");
+        return true;
+    }
+    if (!detail::mergeDeferredApexRestore(deferred, pending)) {
+        appendNotice(notice, "Only one set of deferred Apex 5 settings can be "
+                             "kept: the settings already waiting for another "
+                             "Apex 5 connection were kept and the newer pending "
+                             "Apex 5 settings were discarded.");
+        return true;
+    }
+    if (!writeDeferredApexRestore(*deferred, error)) return false;
+    appendNotice(notice, kDeferredApexNotice);
+    return true;
+}
+
+bool recoverSnapshot(const RecoverySnapshot& snapshot,
+                     detail::ApexRecoveryMode mode,
+                     ControllerRecoveryReport& report,
+                     bool& deferredNow,
+                     std::string& error) {
+    const auto apex = apexSettings(snapshot);
+    const auto owner = snapshot.ownerProcessId;
+    const bool restoreApex = mode != detail::ApexRecoveryMode::SessionActivation;
+
+    auto profile = RestoreOutcome::Restored;
+    std::string profileError;
+    if (snapshot.profileRestorePending) {
+        profile = restoreApex ? restorePendingApexProfile(apex, owner, profileError)
+                              : RestoreOutcome::NotAttempted;
+    }
+
+    // A profile restore can rewrite the input-routing bits.
+    auto inputTransport = RestoreOutcome::Restored;
+    std::string inputTransportError;
+    if (snapshot.inputTransportRestorePending) {
+        inputTransport = restoreApex
+            ? restorePendingApexInputTransport(apex, owner, inputTransportError)
+            : RestoreOutcome::NotAttempted;
+    }
+
+    bool visibilityRestored = true;
+    std::string visibilityError;
+    if (snapshot.phase != kPhasePrepared && recoveryMarkerOwnedBy(owner)) {
+        ScopedHandle device;
+        visibilityRestored = openHidHide(device, visibilityError);
+        if (visibilityRestored) {
+            visibilityRestored =
+                setBoolean(device.get(), kIoctlSetActive, false,
+                           "active state", visibilityError) &&
+                setList(device.get(), kIoctlSetBlacklist,
+                        snapshot.originalBlacklist,
+                        "device list", visibilityError) &&
+                setList(device.get(), kIoctlSetWhitelist,
+                        snapshot.originalWhitelist,
+                        "application list", visibilityError) &&
+                setBoolean(device.get(), kIoctlSetInverse,
+                           snapshot.originalInverse,
+                           "inverse state", visibilityError) &&
+                setBoolean(device.get(), kIoctlSetActive,
+                           snapshot.originalActive,
+                           "active state", visibilityError);
+        }
+        if (visibilityRestored && recoveryMarkerOwnedBy(owner) &&
+            !setRecoveryPhase(kPhasePrepared, visibilityError)) {
+            visibilityRestored = false;
+        }
+    }
+
+    // A manually launched recovery executable might not be on the saved
+    // HidHide whitelist (for example after an in-place update). Once visibility
+    // is restored, retry the profile recovery immediately instead of requiring
+    // the user to run the command a second time.
+    if (restoreApex && profile != RestoreOutcome::Restored && visibilityRestored) {
+        profileError.clear();
+        profile = restorePendingApexProfile(apex, owner, profileError);
+    }
+    if (restoreApex && inputTransport != RestoreOutcome::Restored && visibilityRestored) {
+        inputTransportError.clear();
+        inputTransport =
+            restorePendingApexInputTransport(apex, owner, inputTransportError);
+    }
+    report.visibilityRestored = visibilityRestored;
+
+    auto deferred = apex;
+    deferred.profilePending = detail::defersApexRestore(mode, profile);
+    deferred.inputTransportPending = detail::defersApexRestore(mode, inputTransport);
+    const bool profileSettled =
+        profile == RestoreOutcome::Restored || deferred.profilePending;
+    const bool inputTransportSettled =
+        inputTransport == RestoreOutcome::Restored || deferred.inputTransportPending;
+    if (visibilityRestored && profileSettled && inputTransportSettled) {
+        const std::string unanswered = profile == RestoreOutcome::Unresponsive
+            ? profileError
+            : inputTransport == RestoreOutcome::Unresponsive ? inputTransportError
+                                                            : std::string();
+        if (!unanswered.empty()) {
+            appendNotice(report.notice, "The saved Apex 5 controller did not answer (" +
+                                            unanswered + ").");
+        }
+        if (deferred.profilePending || deferred.inputTransportPending) {
+            if (!deferApexRestore(deferred, report.notice, error)) return false;
+            deferredNow = true;
+        }
+        if (recoveryMarkerOwnedBy(owner)) clearRecoveryRegistration();
+        report.recovered = true;
+        return true;
+    }
+
+    error.clear();
+    if (inputTransport != RestoreOutcome::Restored) error = inputTransportError;
+    if (profile != RestoreOutcome::Restored) {
+        if (!error.empty()) error += "; ";
+        error += profileError;
+    }
+    if (!visibilityRestored) {
+        if (!error.empty()) error += "; ";
+        error += visibilityError;
+    }
+    return false;
+}
+
+bool recoverPendingImpl(detail::ApexRecoveryMode mode,
+                        ControllerRecoveryReport& report,
+                        std::string& error) {
+    report = ControllerRecoveryReport{};
+    RecoverySnapshot snapshot{};
+    bool exists = false;
+    if (!readRecoverySnapshot(snapshot, exists, error)) {
+        report.visibilityRestored = false;
+        return false;
+    }
+    bool deferredNow = false;
+    const bool recovered =
+        !exists || recoverSnapshot(snapshot, mode, report, deferredNow, error);
+    if (mode == detail::ApexRecoveryMode::StaleSession && !deferredNow) {
+        applyDeferredApexRestore(report.notice);
+    }
+    return recovered;
+}
+
+} // namespace
+
+struct TemporaryPhysicalControllerIsolation::Impl {
+    bool active = false;
+    bool recovered = false;
+    bool profileRecoveryArmed = false;
+};
+
+TemporaryPhysicalControllerIsolation::TemporaryPhysicalControllerIsolation()
+    : impl_(std::make_unique<Impl>()) {}
+
+TemporaryPhysicalControllerIsolation::~TemporaryPhysicalControllerIsolation() {
+    std::string ignored;
+    (void)restore(ignored);
+}
+
+bool TemporaryPhysicalControllerIsolation::activate(
+    const HidDeviceInfo& apexInterface,
+    std::string_view sessionToken,
+    std::optional<std::uint8_t> originalApexProfile,
+    std::string& error,
+    const std::function<bool()>& stopRequested) {
+    if (impl_->active) return true;
+
+    RecoverySnapshot stale{};
+    bool staleExists = false;
+    if (!readRecoverySnapshot(stale, staleExists, error)) return false;
+    if (staleExists && processIsRunning(stale.ownerProcessId)) {
+        error = "Another ApexSenseBridge process owns the active controller isolation.";
+        return false;
+    }
+    ControllerRecoveryReport staleRecovery;
+    if (!recoverPendingImpl(detail::ApexRecoveryMode::SessionActivation,
+                            staleRecovery, error)) {
+        return false;
+    }
+    impl_->recovered = staleRecovery.recovered;
+    std::string deferredNotice;
+    const auto deferred = loadDeferredApexRestore(deferredNotice);
+    if (deferred && detail::deferredApexRestoreBlocksSession(*deferred, apexInterface)) {
+        error = "The original Apex 5 settings saved by an earlier session must be "
+                "restored on this controller before it is isolated; start the "
+                "session again to restore them.";
+        return false;
+    }
+
+    ScopedHandle device;
+    if (!openHidHide(device, error, detail::kHidHideActivationOpenWindow,
+                     stopRequested)) {
+        return false;
+    }
+    RecoverySnapshot snapshot{};
+    snapshot.ownerProcessId = GetCurrentProcessId();
+    if (apexInterface.path.empty()) {
+        error = "The Apex recovery target is invalid.";
+        return false;
+    }
+    snapshot.apexVendorPath = apexInterface.path;
+    snapshot.apexContainerId = apexInterface.containerId;
+    snapshot.apexVendorId = apexInterface.vendorId;
+    snapshot.apexProductId = apexInterface.productId;
+    snapshot.apexUsagePage = apexInterface.usagePage;
+    if (originalApexProfile) {
+        if (*originalApexProfile >= flydigi::kProfileSlotCount) {
+            error = "The Apex profile recovery target is invalid.";
+            return false;
+        }
+        snapshot.profileRestorePending = true;
+        snapshot.originalProfileSlot = *originalApexProfile;
+    }
+    if (!getBoolean(device.get(), kIoctlGetActive, snapshot.originalActive,
+                    "active state", error) ||
+        !getBoolean(device.get(), kIoctlGetInverse, snapshot.originalInverse,
+                    "inverse state", error) ||
+        !getList(device.get(), kIoctlGetWhitelist, snapshot.originalWhitelist,
+                 "application list", error) ||
+        !getList(device.get(), kIoctlGetBlacklist, snapshot.originalBlacklist,
+                 "device list", error)) {
+        return false;
+    }
+    if (snapshot.originalActive || snapshot.originalInverse) {
+        error = "HidHide already has a user-managed active or inverse configuration. "
+                "ApexSenseBridge will not overwrite it.";
+        return false;
+    }
+
+    std::vector<std::wstring> apexPaths;
+    if (!apexGameDevicePaths(apexInterface, apexPaths, error)) return false;
+    std::vector<std::wstring> flydigiProxyPaths;
+    if (!flydigiVirtualGamepadPaths(flydigiProxyPaths, error)) return false;
+    const auto executable = moduleFileName(error);
+    if (executable.empty()) return false;
+    const auto ntExecutable = imageNtPath(executable, error);
+    if (ntExecutable.empty()) return false;
+
+    auto temporaryWhitelist = snapshot.originalWhitelist;
+    if (!containsCaseInsensitive(temporaryWhitelist, ntExecutable)) {
+        temporaryWhitelist.push_back(ntExecutable);
+    }
+    // Flydigi's service turns the auxiliary buttons configured in Space
+    // Station into virtual keyboard/mouse shortcuts. It must retain read
+    // access to the selected physical APEX while HidHide keeps that controller
+    // unavailable to the game. The virtual shortcut devices are distinct and
+    // remain visible, so this does not reintroduce physical gamepad input.
+    for (const auto& service : flydigiSpaceStationServiceNtPaths()) {
+        if (!containsCaseInsensitive(temporaryWhitelist, service)) {
+            temporaryWhitelist.push_back(service);
+        }
+    }
+    auto temporaryBlacklist = snapshot.originalBlacklist;
+    for (const auto& path : apexPaths) {
+        if (!containsCaseInsensitive(temporaryBlacklist, path)) {
+            temporaryBlacklist.push_back(path);
+        }
+    }
+    // Space Station's GeniTech bus can expose DualSense and XInput proxies.
+    // Hide only gamepad collections under that fully verified bus so games see
+    // VIIPER's current-firmware DualSense without duplicate controller input.
+    for (const auto& path : flydigiProxyPaths) {
+        if (!containsCaseInsensitive(temporaryBlacklist, path)) {
+            temporaryBlacklist.push_back(path);
+        }
+    }
+
+    if (!writeRecoverySnapshot(snapshot, error)) return false;
+    if (!registerRunOnce(executable, error) ||
+        !startWatchdog(executable, snapshot.ownerProcessId, sessionToken, error) ||
+        !setRecoveryPhase(kPhaseConfigurationMayHaveChanged, error)) {
+        clearRecoveryRegistration();
+        return false;
+    }
+
+    bool configured =
+        setList(device.get(), kIoctlSetWhitelist, temporaryWhitelist,
+                "application list", error) &&
+        setList(device.get(), kIoctlSetBlacklist, temporaryBlacklist,
+                "device list", error) &&
+        setBoolean(device.get(), kIoctlSetActive, true, "active state", error);
+
+    // Do not report Ready based only on successful IOCTL return values. Read
+    // the effective state back so a driver/service race cannot launch the game
+    // with the physical or Space Station proxy controllers still exposed.
+    bool effectiveActive = false;
+    bool effectiveInverse = false;
+    std::vector<std::wstring> effectiveWhitelist;
+    std::vector<std::wstring> effectiveBlacklist;
+    if (configured) {
+        configured =
+            getBoolean(device.get(), kIoctlGetActive, effectiveActive,
+                       "active state after activation", error) &&
+            getBoolean(device.get(), kIoctlGetInverse, effectiveInverse,
+                       "inverse state after activation", error) &&
+            getList(device.get(), kIoctlGetWhitelist, effectiveWhitelist,
+                    "application list after activation", error) &&
+            getList(device.get(), kIoctlGetBlacklist, effectiveBlacklist,
+                    "device list after activation", error);
+    }
+    if (configured) {
+        const bool whitelistComplete = std::all_of(
+            temporaryWhitelist.begin(), temporaryWhitelist.end(),
+            [&effectiveWhitelist](const auto& path) {
+                return containsCaseInsensitive(effectiveWhitelist, path);
+            });
+        const bool blacklistComplete = std::all_of(
+            temporaryBlacklist.begin(), temporaryBlacklist.end(),
+            [&effectiveBlacklist](const auto& path) {
+                return containsCaseInsensitive(effectiveBlacklist, path);
+            });
+        configured = effectiveActive && !effectiveInverse &&
+                     whitelistComplete && blacklistComplete;
+        if (!configured) {
+            error = "HidHide did not retain the complete temporary controller "
+                    "isolation configuration; refusing to report the bridge Ready.";
+        }
+    }
+
+    if (!configured) {
+        const auto activationError = error;
+        ControllerRecoveryReport rollback;
+        std::string recoveryError;
+        if (!recoverPendingImpl(detail::ApexRecoveryMode::OwnSession, rollback,
+                                recoveryError)) {
+            error = activationError + "; automatic rollback also failed: " + recoveryError;
+        } else {
+            error = activationError;
+        }
+        return false;
+    }
+
+    impl_->active = true;
+    impl_->profileRecoveryArmed = originalApexProfile.has_value();
+    return true;
+}
+
+bool TemporaryPhysicalControllerIsolation::armApexInputTransportRestore(
+    bool originalControllerData,
+    bool originalRawData,
+    std::string& error) noexcept {
+    if (!impl_ || !impl_->active) {
+        error = "Physical controller isolation must be active before changing "
+                "the Apex 5 input transport.";
+        return false;
+    }
+    try {
+        return armInputTransportRestore(
+            originalControllerData, originalRawData, error);
+    } catch (...) {
+        error = "Unexpected failure while arming Apex 5 input-transport recovery.";
+        return false;
+    }
+}
+
+bool TemporaryPhysicalControllerIsolation::confirmApexProfileRestored(
+    std::string& error) noexcept {
+    if (!impl_ || !impl_->profileRecoveryArmed) return true;
+    try {
+        if (!setProfileRestorePending(false, error)) return false;
+        impl_->profileRecoveryArmed = false;
+        return true;
+    } catch (...) {
+        error = "Unexpected failure while confirming the restored Apex 5 profile.";
+        return false;
+    }
+}
+
+bool TemporaryPhysicalControllerIsolation::refreshTargets(
+    const HidDeviceInfo& apexInterface, std::string& error) noexcept {
+    if (!impl_ || !impl_->active) return true;
+    try {
+        std::vector<std::wstring> required;
+        if (!apexGameDevicePaths(apexInterface, required, error)) return false;
+        std::vector<std::wstring> flydigiProxyPaths;
+        if (!flydigiVirtualGamepadPaths(flydigiProxyPaths, error)) return false;
+        required.insert(required.end(), flydigiProxyPaths.begin(),
+                        flydigiProxyPaths.end());
+
+        RecoverySnapshot snapshot{};
+        bool markerExists = false;
+        if (!readRecoverySnapshot(snapshot, markerExists, error)) return false;
+        if (!markerExists || snapshot.ownerProcessId != GetCurrentProcessId() ||
+            snapshot.phase != kPhaseConfigurationMayHaveChanged) {
+            error = "The controller recovery marker no longer belongs to this "
+                    "session; refusing to change HidHide for the reconnected "
+                    "controller.";
+            return false;
+        }
+
+        ScopedHandle device;
+        if (!openHidHide(device, error, detail::kHidHideRefreshOpenWindow)) {
+            return false;
+        }
+        bool hidHideActive = false;
+        bool hidHideInverse = false;
+        std::vector<std::wstring> blacklist;
+        if (!getBoolean(device.get(), kIoctlGetActive, hidHideActive,
+                        "active state", error) ||
+            !getBoolean(device.get(), kIoctlGetInverse, hidHideInverse,
+                        "inverse state", error) ||
+            !getList(device.get(), kIoctlGetBlacklist, blacklist,
+                     "device list", error)) {
+            return false;
+        }
+        if (!hidHideActive || hidHideInverse) {
+            error = "HidHide is no longer active or was switched to inverse mode "
+                    "during the session; ApexSenseBridge will not re-enable it to "
+                    "hide the reconnected controller.";
+            return false;
+        }
+
+        const auto merged = detail::mergeMissingIsolationTargets(blacklist, required);
+        if (!merged) return true;
+        if (!setList(device.get(), kIoctlSetBlacklist, *merged, "device list",
+                     error)) {
+            return false;
+        }
+
+        bool effectiveActive = false;
+        bool effectiveInverse = false;
+        std::vector<std::wstring> effectiveBlacklist;
+        if (!getBoolean(device.get(), kIoctlGetActive, effectiveActive,
+                        "active state after refresh", error) ||
+            !getBoolean(device.get(), kIoctlGetInverse, effectiveInverse,
+                        "inverse state after refresh", error) ||
+            !getList(device.get(), kIoctlGetBlacklist, effectiveBlacklist,
+                     "device list after refresh", error)) {
+            return false;
+        }
+        const bool blacklistComplete = std::all_of(
+            merged->begin(), merged->end(),
+            [&effectiveBlacklist](const auto& path) {
+                return containsCaseInsensitive(effectiveBlacklist, path);
+            });
+        if (!effectiveActive || effectiveInverse || !blacklistComplete) {
+            error = "HidHide did not retain the refreshed controller isolation "
+                    "targets; the reconnected controller may be visible to games.";
+            return false;
+        }
+        return true;
+    } catch (...) {
+        error = "Unexpected failure while refreshing the controller isolation targets.";
+        return false;
+    }
+}
+
+bool TemporaryPhysicalControllerIsolation::restore(std::string& error,
+                                                   bool controllerAbsent) noexcept {
+    if (!impl_ || (!impl_->active && !recoveryMarkerExists())) return true;
+    try {
+        ControllerRecoveryReport report;
+        const auto mode = controllerAbsent
+            ? detail::ApexRecoveryMode::OwnSessionControllerAbsent
+            : detail::ApexRecoveryMode::OwnSession;
+        if (!recoverPendingImpl(mode, report, error)) {
+            return false;
+        }
+    } catch (...) {
+        error = "Unexpected failure while restoring physical controller visibility.";
+        return false;
+    }
+    impl_->active = false;
+    impl_->profileRecoveryArmed = false;
+    return true;
+}
+
+bool TemporaryPhysicalControllerIsolation::active() const noexcept {
+    return impl_ && impl_->active;
+}
+
+bool TemporaryPhysicalControllerIsolation::recoveredStaleIsolation() const noexcept {
+    return impl_ && impl_->recovered;
+}
+
+bool TemporaryPhysicalControllerIsolation::recoverPending(
+    ControllerRecoveryReport& report, std::string& error) noexcept {
+    try {
+        return recoverPendingImpl(detail::ApexRecoveryMode::StaleSession, report, error);
+    } catch (...) {
+        report.recovered = false;
+        report.visibilityRestored = false;
+        error = "Unexpected failure while restoring physical controller visibility.";
+        return false;
+    }
+}
+
+bool TemporaryPhysicalControllerIsolation::applyDeferredApexRestore(
+    flydigi::Apex5Device& device, std::string& notice, std::string& error) noexcept {
+    try {
+        const auto deferred = loadDeferredApexRestore(notice);
+        if (!deferred ||
+            !detail::deferredApexRestoreBlocksSession(*deferred, device.info())) {
+            return true;
+        }
+        if (!device.identity() || !device.identity()->supportsProfileSlots()) {
+            error = "The controller matching the deferred Apex settings is not a "
+                    "verified Apex 5 or Apex 6 Pro.";
+            return false;
+        }
+        std::string restoreError;
+        bool profileRestored = !deferred->profilePending;
+        for (int attempt = 1; !profileRestored && attempt <= kRestoreAttempts; ++attempt) {
+            profileRestored =
+                applyApexProfile(device, deferred->profileSlot, attempt, restoreError);
+        }
+        bool inputTransportRestored = !deferred->inputTransportPending;
+        for (int attempt = 1;
+             profileRestored && !inputTransportRestored && attempt <= kRestoreAttempts;
+             ++attempt) {
+            inputTransportRestored = applyApexInputTransport(
+                device, deferred->controllerData, deferred->rawData, attempt,
+                restoreError);
+        }
+        if (settleDeferredApexRestore(*deferred, profileRestored,
+                                      profileRestored && inputTransportRestored,
+                                      notice)) {
+            return true;
+        }
+        error = "The original Apex 5 settings saved by an earlier session could not "
+                "be restored on this controller: " + restoreError;
+        return false;
+    } catch (...) {
+        error = "Unexpected failure while restoring the deferred Apex 5 settings.";
+        return false;
+    }
+}
+
+int TemporaryPhysicalControllerIsolation::watchAndRecover(
+    std::uint32_t ownerProcessId,
+    std::string_view sessionToken,
+    std::string& error) noexcept {
+    ScopedHandle playniteStopEvent;
+    if (!sessionToken.empty()) {
+        if (!isValidSessionToken(sessionToken)) {
+            error = "The recovery watchdog received an invalid Playnite session token.";
+            return 1;
+        }
+        const auto stopNameAscii = sessionStopEventName(sessionToken);
+        const std::wstring stopName(stopNameAscii.begin(), stopNameAscii.end());
+        playniteStopEvent.reset(OpenEventW(SYNCHRONIZE, FALSE, stopName.c_str()));
+        if (!playniteStopEvent.valid()) {
+            error = windowsError(
+                "Opening the Playnite stop event from the recovery watchdog",
+                GetLastError());
+            // Keep the controller hidden. RunOnce/manual recovery remains
+            // available, but restoring here could expose it to a running game.
+            return 1;
+        }
+    }
+
+    ScopedHandle owner(OpenProcess(SYNCHRONIZE, FALSE, ownerProcessId));
+    if (!owner.valid()) {
+        const auto code = GetLastError();
+        if (code != ERROR_INVALID_PARAMETER) {
+            error = windowsError("Opening the bridge process from the recovery watchdog", code);
+            return 1;
+        }
+    } else if (WaitForSingleObject(owner.get(), INFINITE) != WAIT_OBJECT_0) {
+        error = windowsError("Waiting for the bridge process", GetLastError());
+        return 1;
+    }
+
+    // An unexpected engine exit must remain fail-closed while its Playnite
+    // game session is active. Normal shutdown has already signalled this event,
+    // so it passes through without adding latency.
+    if (playniteStopEvent.valid() &&
+        WaitForSingleObject(playniteStopEvent.get(), INFINITE) != WAIT_OBJECT_0) {
+        error = windowsError("Waiting for the Playnite game to stop", GetLastError());
+        return 1;
+    }
+
+    ControllerRecoveryReport report;
+    return recoverPending(report, error) ? 0 : 2;
+}
+
+namespace detail {
+
+bool matchesFlydigiSpaceStationInstall(
+    std::wstring_view displayName,
+    std::wstring_view publisher) noexcept {
+    // Permit the version/company suffixes used by the official installer,
+    // but reject unrelated products whose names merely share these prefixes.
+    return hasPrefixBoundary(displayName, kSpaceStationDisplayName) &&
+           hasPrefixBoundary(publisher, kSpaceStationPublisher);
+}
+
+bool matchesFlydigiVirtualGamepadTopology(
+    std::wstring_view hidInstanceId,
+    std::wstring_view parentInstanceId,
+    std::wstring_view rootInstanceId,
+    std::wstring_view rootService) noexcept {
+    return startsWithCaseInsensitive(hidInstanceId, L"HID\\") &&
+           !parentInstanceId.empty() &&
+           matchesFlydigiVirtualGamepadRoot(rootInstanceId, rootService);
+}
+
+bool matchesFlydigiVirtualGamepadRoot(
+    std::wstring_view rootInstanceId,
+    std::wstring_view rootService) noexcept {
+    return rootInstanceId.size() >
+               (sizeof(kGenitechVirtualGamepadRoot) / sizeof(wchar_t)) - 1 &&
+           startsWithCaseInsensitive(
+               rootInstanceId, kGenitechVirtualGamepadRoot) &&
+           equalsCaseInsensitive(rootService, kGenitechVirtualGamepadService);
+}
+
+bool matchesApexProfileRecoveryDevice(
+    const HidDeviceInfo& candidate,
+    std::wstring_view originalPath,
+    std::wstring_view originalContainerId,
+    std::uint16_t vendorId,
+    std::uint16_t productId,
+    std::uint16_t usagePage) noexcept {
+    if (candidate.vendorId != vendorId ||
+        candidate.productId != productId ||
+        candidate.usagePage != usagePage) {
+        return false;
+    }
+    if (!originalPath.empty() &&
+        equalsCaseInsensitive(candidate.path, originalPath)) {
+        return true;
+    }
+    return !originalContainerId.empty() && !candidate.containerId.empty() &&
+           equalsCaseInsensitive(candidate.containerId, originalContainerId);
+}
+
+ApexRestoreTarget locateApexRestoreTarget(
+    const ApexSettingsRestore& settings,
+    const std::vector<HidDeviceInfo>& candidates,
+    bool enumerationFailed) noexcept {
+    const bool present = std::any_of(
+        candidates.begin(), candidates.end(),
+        [&settings](const HidDeviceInfo& candidate) {
+            return matchesApexRestoreTarget(settings, candidate);
+        });
+    if (present) return ApexRestoreTarget::Present;
+    return enumerationFailed ? ApexRestoreTarget::Unknown : ApexRestoreTarget::Absent;
+}
+
+bool defersApexRestore(ApexRecoveryMode mode, ApexRestoreOutcome outcome) noexcept {
+    if (outcome == ApexRestoreOutcome::Restored || mode == ApexRecoveryMode::OwnSession) {
+        return false;
+    }
+    if (mode == ApexRecoveryMode::SessionActivation) return true;
+    return outcome == ApexRestoreOutcome::Absent ||
+           outcome == ApexRestoreOutcome::Unresponsive;
+}
+
+std::optional<ApexSettingsRestore> remainingDeferredApexRestore(
+    const ApexSettingsRestore& deferred,
+    bool profileRestored,
+    bool inputTransportRestored) {
+    auto remaining = deferred;
+    if (profileRestored) remaining.profilePending = false;
+    if (inputTransportRestored) remaining.inputTransportPending = false;
+    if (!remaining.profilePending && !remaining.inputTransportPending) return std::nullopt;
+    return remaining;
+}
+
+bool recoveryMarkerUnchanged(std::optional<std::uint32_t> currentOwnerProcessId,
+                             std::uint32_t expectedOwnerProcessId) noexcept {
+    return currentOwnerProcessId.has_value() &&
+           *currentOwnerProcessId == expectedOwnerProcessId;
+}
+
+bool mergeDeferredApexRestore(
+    std::optional<ApexSettingsRestore>& deferred,
+    const ApexSettingsRestore& pending) {
+    if (!deferred) {
+        deferred = pending;
+        return true;
+    }
+    HidDeviceInfo pendingInterface{};
+    pendingInterface.path = pending.vendorPath;
+    pendingInterface.containerId = pending.containerId;
+    pendingInterface.vendorId = pending.vendorId;
+    pendingInterface.productId = pending.productId;
+    pendingInterface.usagePage = pending.usagePage;
+    if (!matchesApexRestoreTarget(*deferred, pendingInterface)) return false;
+    if (!deferred->profilePending && pending.profilePending) {
+        deferred->profilePending = true;
+        deferred->profileSlot = pending.profileSlot;
+    }
+    if (!deferred->inputTransportPending && pending.inputTransportPending) {
+        deferred->inputTransportPending = true;
+        deferred->controllerData = pending.controllerData;
+        deferred->rawData = pending.rawData;
+    }
+    return true;
+}
+
+bool deferredApexRestoreBlocksSession(
+    const ApexSettingsRestore& deferred,
+    const HidDeviceInfo& sessionInterface) noexcept {
+    return matchesApexRestoreTarget(deferred, sessionInterface);
+}
+
+std::optional<std::vector<std::wstring>> mergeMissingIsolationTargets(
+    const std::vector<std::wstring>& current,
+    const std::vector<std::wstring>& required) {
+    auto merged = current;
+    for (const auto& path : required) {
+        if (!path.empty() && !containsCaseInsensitive(merged, path)) {
+            merged.push_back(path);
+        }
+    }
+    if (merged.size() == current.size()) return std::nullopt;
+    return merged;
+}
+
+namespace {
+
+struct KnownHidHideClient {
+    std::string_view executable;
+    std::string_view display;
+};
+
+// Add applications that hold the HidHide control device here.
+constexpr KnownHidHideClient kKnownHidHideClients[] = {
+    {"DSX.exe", "DSX"},
+    {"DualSenseX.exe", "DualSenseX"},
+    {"HidHideClient.exe", "HidHide Configuration Client"},
+    {"HidHideCLI.exe", "HidHide CLI"},
+    {"DS4Windows.exe", "DS4Windows"},
+    {"BetterJoy.exe", "BetterJoy"},
+};
+
+} // namespace
+
+std::vector<std::string> findHidHideControlClients(
+    const std::vector<std::wstring>& runningExecutables) {
+    std::vector<std::string> found;
+    for (const auto& client : kKnownHidHideClients) {
+        const std::wstring wide(client.executable.begin(), client.executable.end());
+        if (containsCaseInsensitive(runningExecutables, wide)) {
+            found.emplace_back(client.executable);
+        }
+    }
+    return found;
+}
+
+std::string describeHidHideControlDenied(
+    const std::vector<std::string>& runningClients) {
+    if (runningClients.empty()) {
+        return std::string(kHidHideBusyMarker) +
+               "another application is holding the HidHide control device and "
+               "none of the known ones (DSX, DS4Windows, HidHide Configuration "
+               "Client...) was detected. Close any application that uses "
+               "HidHide, then retry. If none is running, restart Windows; if "
+               "this persists, repair HidHide 1.5.230.";
+    }
+    std::string names;
+    for (const auto& executable : runningClients) {
+        std::string display = executable;
+        for (const auto& client : kKnownHidHideClients) {
+            if (client.executable == executable) display = std::string(client.display);
+        }
+        if (!names.empty()) names += ", ";
+        names += display + " (" + executable + ")";
+    }
+    const bool several = runningClients.size() > 1;
+    return std::string(kHidHideBusyMarker) + names +
+           (several ? " are holding" : " is holding") +
+           " the HidHide control device. Close " +
+           (several ? "them" : "it") + " or disable " +
+           (several ? "their" : "its") + " HidHide integration, then retry.";
+}
+
+std::chrono::milliseconds nextHidHideOpenDelay(
+    int failedAttempts,
+    std::chrono::milliseconds elapsed,
+    std::chrono::milliseconds window) noexcept {
+    if (elapsed >= window) return std::chrono::milliseconds(0);
+    const int shift = std::clamp(failedAttempts - 1, 0, 3);
+    const auto backoff = std::min(std::chrono::milliseconds(100 << shift),
+                                  std::chrono::milliseconds(500));
+    return std::min(backoff, window - elapsed);
+}
+
+} // namespace detail
+
+} // namespace asb::platform
+
+#endif // _WIN32

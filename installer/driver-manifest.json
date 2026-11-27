@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "usbip-win2": {
+    "version": "0.9.8.0",
+    "installer": "USBip-0.9.8.0-x64.exe",
+    "sha256": "81F426741F7EE2ED991FEBE24A22DACA8400B6AE2F171054E3FB404897E15D39",
+    "sourceCommit": "83bd1f781d57ed6efdf15530c55710cf5d4482bc",
+    "signing": "Microsoft attestation signed; OSSign release installer",
+    "productCode": "{199505b0-b93d-4521-a8c7-897818e0205a}_is1",
+    "originalInf": ["usbip2_ude.inf", "usbip2_filter.inf"],
+    "services": ["usbip2_ude", "usbip2_filter"],
+    "certificatesAddedByApexSenseBridge": []
+  },
+  "HidHide": {
+    "version": "1.5.230",
+    "installer": "HidHide_1.5.230_x64.exe",
+    "sha256": "F4BBBCB82E6258641B887C74BC81C4C5F66E4AA811808DFC304347687B7605F6",
+    "productCode": "{01E0AB21-D1CC-42B4-9DFF-84FFE4F26DAF}",
+    "originalInf": ["HidHide.inf"],
+    "services": ["HidHide"],
+    "certificatesAddedByApexSenseBridge": []
+  }
+}
