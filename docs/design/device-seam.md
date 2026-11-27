@@ -140,8 +140,9 @@ and RGB blocks (`--apex-profile` / `--sync-lightbar` are refused with the existi
   `apex_original_restored=`, "APEX verified"), as the Tray parses them. T4.3 rebrands.
 - **Option names** `--apex6-*` and `--apex4-gyro-*` feed generic `FeedbackSettings` /
   `InputTuning` fields; renaming them is a CLI change, not a seam change.
-- **Other CLI commands** (`clear`, `test-*`, `input-status`, `diagnose`) still open an
-  `Apex5Device` through `CommandSupport` (T4.1).
+- **APEX-only commands** (`test-rt`, `test-profile-switch`, `test-rgb`, `test-gyro`,
+  `apex4-*`) still open an `Apex5Device` through `CommandSupport`; Betop refuses them (see
+  "CLI commands").
 - **Telemetry** keeps `apex6Stats` as a Flydigi-only field filled through
   `FlydigiController::apex6Stats()`.
 
@@ -153,3 +154,69 @@ rumble, wait for released controls, reset triggers). One ordering detail moved: 
 early return, the feedback bridges are now destroyed with the controller, after the
 input source and audio protection objects instead of before them. Those are separate
 handles and the bridges write only to the controller, so nothing observable changes.
+
+## CLI commands (T4.1)
+
+The commands `list`, `identify`, `diagnose`, `input-status`, `test-rumble`, `test-trigger`
+and `clear` must work for a Betop KP70/KP70C. `list` and `identify` already went through the
+registry. `diagnose` only needed Betop's VID in its relevance filter. The other four opened
+an `Apex5Device` directly.
+
+**A. Special case per command.** Each command asks "is this a Betop?" and calls a Betop
+branch that builds `BetopProtocol` packets and calls `BetopLink::sendVibrate` itself.
+Simple, but it duplicates the translator's trigger and rumble rules, so `test-trigger --mode
+weapon` would not show what a game gets, and every future family adds another branch to
+every command.
+
+**B. Same pipeline, synthetic reports (chosen).** The command opens the pad through
+`openControllerAt(registeredControllerFamilies())`, then plays the part of the virtual
+DualSense: `establishFeedbackBaseline`, `createFeedback`, `startFeedback`, `handleFeedback`
+with a synthetic `DualSenseFeedback` (compatible rumble, or a DualSense trigger effect for
+the preset and side), a loop that feeds `updateTriggerPositions`, then `quiesceFeedback`,
+`resetRumble`, `resetTriggers` and `releaseFeedback`. This is
+`src/cli/ControllerTestRunner.{h,cpp}`, which names no Betop type and is unit-tested on a
+fake KP70C. A test therefore exercises the translator, the single paced writer and the stop
+guards exactly as a game does, and the writes are by construction allow-listed
+`BetopProtocol` frames.
+
+Why B: no new interface, nothing duplicated, and a future family inherits the commands.
+A's only advantage (exact byte control) is what the unit tests give us anyway.
+
+Flydigi pads keep their direct `Apex5Device` paths unchanged: the command opens through the
+registry, and if `flydigi::asFlydigi()` returns a controller it runs the existing code. The
+registry replaces `openSelectedIndex` only for the open; error texts and exit codes are
+unchanged.
+
+### Per command
+
+| Command | Betop behaviour |
+|---|---|
+| `list`, `identify` | Unchanged (already registry based). |
+| `diagnose` | `HidDiagnostics::isRelevantHidDevice` also accepts VID `0x20BC`, so the pad's XInput, keyboard and vendor collections show without `--all-hid`. Read only. |
+| `input-status` | `controller->openInput()` (the XInput source and battery override); read only, no writes. APEX calls the same `openPhysicalInputSource` as before. |
+| `test-rumble` | Synthetic compatible-rumble report: `--left`/`--right` become grip L/R through the translator. `--lt`/`--rt` (0..255) pin the trigger motors, see the hook below. `--seconds 1..60` is required (a held motor would outlive the process). |
+| `test-trigger` | Synthetic DualSense effect for `--mode` on the `--side` (only that side's enable bit is set, so `--side lt` drives only the left trigger motor). Weapon presets map as for APEX 4/5: rhythmic trains to vibration, the rest to a weapon break. Nobody presses the trigger in a CLI test, so a scripted sweep (`apex6TestSweepPosition`) is fed to `updateTriggerPositions`. `--start`/`--force`/`--level` shape the effect. APEX-only modes (`dual`, `cod*`, `spider-*`) and `--rate`, `--dual-*`, `--emulate-*` do not apply to Betop; an unknown mode exits 1 before any write. |
+| `clear` | `restoreFeedbackBaseline()`: one zero vibrate frame. |
+| `test-rt`, `test-profile-switch`, `test-rgb`, `test-gyro`, `apex4-port-test`, `apex4-gyro-capture` | `not supported on Betop KP70: <reason>` on stderr, exit code **15** (`kExitUnsupportedOnBetop`), nothing opened. Only when the selected pad is a Betop; an APEX is never refused. |
+
+Exit codes follow the APEX commands: 3 open failure, 4 trigger write, 5 trigger reset, 12
+rumble, 1 bad argument, 15 unsupported on Betop. Ctrl+C ends the wait early and the same
+stop sequence runs, so the motors end at zero on normal exit, error and Ctrl+C.
+
+### The one seam addition
+
+`PhysicalController::setTriggerMotorOverride(std::optional<TriggerMotorLevels>)`, default
+`false` (unsupported). DualSense compatible rumble has two motors, and the translator
+renders trigger effects as bands (`16 + 12*strength`...), so `test-rumble --lt 200` cannot
+be expressed as a report. `BetopController` stores the levels and `nextFrame` replaces the
+trigger bytes of the frame the translator produced; grips are untouched and the frame still
+goes out through `BetopLink`'s single paced writer. It is cleared by `releaseFeedback`.
+
+### Selection
+
+All of these commands now share the registry index (APEX first, then Betop, as `list`
+prints it). With one APEX and one Betop connected and no index, `test-rumble`,
+`test-trigger`, `clear` and `input-status` say "several controllers" and ask for an index
+(as `identify` already did); APEX-only commands still find the single APEX. The "No APEX
+4/5/6 vendor HID interface found" text is unchanged because the Tray matches it; T4.3/T4.4
+can reword it together with the Tray.
