@@ -98,6 +98,7 @@ add_executable(ApexSenseBridge
     src/cli/BridgeCommand.cpp
     src/devices/ControllerRegistry.cpp
     src/flydigi/FlydigiController.cpp
+    src/betop/BetopController.cpp
     ${ASB_RC_FILE}
 )
 target_link_libraries(ApexSenseBridge PRIVATE asb_core)
@@ -642,6 +643,8 @@ add_library(asb_betop_protocol STATIC src/betop/BetopProtocol.cpp)
 target_include_directories(asb_betop_protocol PUBLIC src)
 add_library(asb_betop_feedback STATIC src/betop/BetopFeedbackTranslator.cpp)
 target_include_directories(asb_betop_feedback PUBLIC src)
+# Reuses the pure DualSense parsers (trigger effects, audio-haptic mapping).
+target_link_libraries(asb_betop_feedback PUBLIC asb_core)
 if(MSVC)
     target_compile_options(asb_betop_feedback PRIVATE /W4 /permissive- /EHsc)
 else()
@@ -664,4 +667,31 @@ if(BUILD_TESTING)
         target_compile_options(ApexSenseBridgeBetopProtocolTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME betop_protocol COMMAND ApexSenseBridgeBetopProtocolTests)
+
+    add_executable(ApexSenseBridgeBetopFeedbackTranslatorTests tests/test_betop_feedback_translator.cpp)
+    target_link_libraries(ApexSenseBridgeBetopFeedbackTranslatorTests PRIVATE asb_betop_feedback)
+    if(MSVC)
+        target_compile_options(ApexSenseBridgeBetopFeedbackTranslatorTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ApexSenseBridgeBetopFeedbackTranslatorTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME betop_feedback_translator COMMAND ApexSenseBridgeBetopFeedbackTranslatorTests)
+endif()
+
+# ---- Betop controller behind the device seam (T3.2 + T3.3) ----
+target_link_libraries(ApexSenseBridge PRIVATE asb_betop_protocol asb_betop_feedback)
+if(BUILD_TESTING)
+    add_executable(ApexSenseBridgeBetopControllerTests
+        tests/test_betop_controller.cpp
+        src/betop/BetopController.cpp
+    )
+    target_link_libraries(ApexSenseBridgeBetopControllerTests PRIVATE
+        asb_core asb_betop_protocol asb_betop_feedback)
+    target_include_directories(ApexSenseBridgeBetopControllerTests PRIVATE tests)
+    if(MSVC)
+        target_compile_options(ApexSenseBridgeBetopControllerTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ApexSenseBridgeBetopControllerTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME betop_controller COMMAND ApexSenseBridgeBetopControllerTests)
 endif()

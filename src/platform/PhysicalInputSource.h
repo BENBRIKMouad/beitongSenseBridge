@@ -68,4 +68,13 @@ std::unique_ptr<PhysicalInputSource> openPhysicalInputSource(
     std::optional<unsigned int> requestedXInputIndex,
     std::string& error);
 
+// The polling XInput source alone, for controllers whose game input is only
+// reachable through XInput. Picks the XInput slot matching vendorId/productId
+// (or the only connected pad), or requestedXInputIndex when given.
+std::unique_ptr<PhysicalInputSource> openXInputPhysicalInputSource(
+    std::uint16_t vendorId,
+    std::uint16_t productId,
+    std::optional<unsigned int> requestedXInputIndex,
+    std::string& error);
+
 } // namespace asb::platform

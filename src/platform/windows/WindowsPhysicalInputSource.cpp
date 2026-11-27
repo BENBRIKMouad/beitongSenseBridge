@@ -1413,7 +1413,7 @@ std::unique_ptr<PhysicalInputSource> openPhysicalInputSource(
     }
 
     std::string xinputError;
-    auto xinput = openXInputGamepadForDevice(
+    auto xinput = openXInputPhysicalInputSource(
         apexVendorInterface.vendorId, apexVendorInterface.productId,
         requestedXInputIndex, xinputError);
     if (!xinput) {
@@ -1421,6 +1421,16 @@ std::unique_ptr<PhysicalInputSource> openPhysicalInputSource(
         error += "XInput fallback unavailable: " + xinputError;
         return {};
     }
+    return xinput;
+}
+
+std::unique_ptr<PhysicalInputSource> openXInputPhysicalInputSource(
+    std::uint16_t vendorId,
+    std::uint16_t productId,
+    std::optional<unsigned int> requestedXInputIndex,
+    std::string& error) {
+    auto xinput = openXInputGamepadForDevice(vendorId, productId, requestedXInputIndex, error);
+    if (!xinput) return {};
     return std::make_unique<XInputPhysicalInputSource>(std::move(xinput));
 }
 

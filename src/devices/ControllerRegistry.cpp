@@ -1,5 +1,6 @@
 #include "devices/ControllerRegistry.h"
 
+#include "betop/BetopController.h"
 #include "flydigi/FlydigiController.h"
 
 namespace asb::devices {
@@ -9,6 +10,7 @@ std::span<const ControllerFamily> registeredControllerFamilies() {
     // answers first when several controllers are connected.
     static const ControllerFamily families[] = {
         flydigi::controllerFamily(),
+        betop::controllerFamily(),
     };
     return families;
 }
