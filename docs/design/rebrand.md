@@ -108,7 +108,7 @@ never contacts ReynArts' infrastructure, and carries its own identity.
 |---|---|---|---|---|
 | Version | CMake, `.rc`, CLI fallback, Tray `MainWindow` and update fallback, Tray / updater / Playnite `AssemblyInfo`, `.iss`, `extension.yaml`, `update-app.ps1`, README, CHANGELOG | `1.1.0` | `0.1.0` | yes |
 | Version contract | `scripts/verify-version-consistency.ps1` | `ApexSenseBridge` file names and `# ApexSenseBridge <v>` README heading | new file names, `# Beitong Sense Bridge <v>` heading | yes |
-| Licence claim | README | upstream README badge said MIT | README states GPL-3.0-or-later per `LICENSE`, with the FORK.md note; `LICENSE` unchanged | yes |
+| Licence claim | README, `docs/PLAN.md` intro | upstream README said MIT | README states GPL-3.0-or-later per `LICENSE`, with the FORK.md note; `LICENSE` unchanged | yes |
 
 ## Side-by-side notes
 
@@ -120,3 +120,30 @@ never contacts ReynArts' infrastructure, and carries its own identity.
   locks no longer see each other, so nothing stops a user from trying.
 - HidHide installed by one product is not owned by the other: the second installer sees it
   present and records `OwnsHidHide = 0`, so its uninstaller never offers to remove it.
+- Follow-up worth doing: add ApexSenseBridge's executables to the competing-engine warning
+  (`src/platform/CompetingHapticsEngines.cpp`), so a session warns when ASB is running.
+
+## What still says ApexSenseBridge, and why
+
+- **Internal names** (see Decisions): source folders `ApexSenseBridgeTray/`,
+  `ApexSenseBridgeUpdater/`, `playnite/ApexSenseBridge/`, their `.csproj`/`.sln` files, C#
+  namespaces and classes, `RootNamespace` and embedded resource names, the
+  `ApexSenseBridge*Tests` CMake targets (most of the remaining hits in `CMakeLists.txt`) and
+  `tests/ApexSenseBridgeTray.LearningTests.csproj`. The scripted Tray tests reference the
+  namespaces by type name, and scripts reference the folders by path.
+- **Comments** in C++ and C# that describe inherited behaviour, and the VIIPER patch in
+  `third_party/` (upstream's patch, not touched).
+- **Upstream history and credit:** `CHANGELOG.md` (1.1.0 and older), `RELEASE_NOTES_1.1.0.md`,
+  `APEX6_DUALSENSE_VALIDATION.md` (upstream's validation reports, with links to upstream
+  issues), `ROADMAP.md`, `LICENSE` (unchanged by rule), the upstream block of `.gitignore`,
+  `docs/upstream/`, and the README credit and link.
+- **Upstream issue tooling:** `.github/ISSUE_AUTOMATION.md`, `.github/issue-automation.json`
+  and `tests/test_github_issue_automation.cjs` keep upstream repository fixtures; the
+  workflows that use them are switched off.
+- **Test-only names:** the named pipe in `tests/test_windows_hid_transport.cpp` and the
+  `ApexSenseBridge.HidVisibilityProbe` helper type compiled by
+  `scripts/Test-Apex4-Full-Session.ps1`.
+- **Network text:** the `Loc_BtnSupportKofi` label ("Support on Ko-fi") stays in the language
+  files, but the button is hidden and has no URL.
+- **Installer docs:** the installer still ships upstream's `RELEASE_NOTES_1.1.0.md` and
+  `APEX6_DUALSENSE_VALIDATION.md` into `{app}\Docs`; replace them when T5.3 builds a release.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0
+
+First version of Beitong Sense Bridge, the fork of ApexSenseBridge 1.1.0
+(upstream commit 45258a2). Versions 1.1.0 and older below are upstream's.
+
+- Betop KP70 family support (KP70, KP70B, KP70A1, KP70 6D and its editions),
+  wired and through the 2.4 GHz dongle. Not yet validated on hardware.
+- DualSense trigger effects play as trigger-motor vibration on the KP70; it has
+  no mechanical trigger resistance.
+- Own install identity, so it installs beside ApexSenseBridge.
+- Every online feature inherited from upstream (update check, version
+  statistics, online reports, cloud game list) is switched off.
+
 ## 1.1.0
 
 ### Highlights

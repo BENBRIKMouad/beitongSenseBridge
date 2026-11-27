@@ -2,7 +2,7 @@
 
 Goal: give BEITONG (Betop) **KP70** and **KP70 6D (KP706D)** controllers native PS5 DualSense
 features on Windows, the way [ApexSenseBridge](https://github.com/ReynArts/ApexSenseBridge)
-(MIT, C++20 engine + C# Tray) does for Flydigi APEX pads.
+(C++20 engine + C# Tray; licence unclear, see §4 risk 5) does for Flydigi APEX pads.
 
 ## 1. What we know (from the Betop app in `betopgame/`)
 

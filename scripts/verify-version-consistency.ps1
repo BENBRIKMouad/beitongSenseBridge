@@ -270,7 +270,7 @@ if (-not [string]::IsNullOrWhiteSpace($ExpectedVersion) -and
 Assert-Version "installer\BeitongSenseBridge.iss" `
     '(?m)^#define AppVersion "([0-9]+\.[0-9]+\.[0-9]+)"\r?$' "installer version"
 Assert-Version "README.md" `
-    '(?m)^# BeitongSenseBridge ([0-9]+\.[0-9]+\.[0-9]+)\r?$' "README version"
+    '(?m)^# Beitong Sense Bridge ([0-9]+\.[0-9]+\.[0-9]+)\r?$' "README version"
 Assert-Version "src\cli\CliApplication.cpp" `
     'BeitongSenseBridge ([0-9]+\.[0-9]+\.[0-9]+)\\n' "CLI fallback version"
 Assert-Version "src\platform\windows\BeitongSenseBridge.rc" `

@@ -1,9 +1,9 @@
 ﻿#define AppName "Beitong Sense Bridge"
 ; Setup ProductName checked by ReleaseSecurity and update-app.ps1.
 #define AppProductName "BeitongSenseBridge"
-#define AppVersion "1.1.0"
+#define AppVersion "0.1.0"
 #define AppPublisher "Beitong Sense Bridge contributors"
-#define AppReleaseLabel "1.1.0"
+#define AppReleaseLabel "0.1.0"
 #define AppId "{{9FAF9A88-A26F-4D12-B126-4044A70EBAC9}"
 #define ExtensionId "BeitongSenseBridge_8e5cecb9-2b9f-46cb-83eb-694f254d4207"
 ; Inno sections require "{{" to encode a literal opening brace, whereas
