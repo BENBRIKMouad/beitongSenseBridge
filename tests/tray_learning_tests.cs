@@ -68,6 +68,11 @@ internal static class TrayLearningTests
             TestControllerCalibrationDetection();
             TestMultipleControllerDetection();
             TestControllerSelection();
+            TestBetopClassification();
+            TestBetopPidTableMatchesEngine();
+            TestBetopDetectionAndPicker();
+            TestBetopSettings();
+            TestBetopSessionArguments();
             TestGameExecutableSettings();
             TestApex6Rate2kHzSetting();
             TestApex6Rate2kHzLocalization();
@@ -1484,8 +1489,278 @@ internal static class TrayLearningTests
                "    Path         " + path + "\r\n";
     }
 
-    private static void TestMultipleControllerDetection()
+    // Exact output of BetopController::writeIdentity (src/betop/BetopController.cpp) for a KP70 6D on its dongle.
+    private const string BetopIdentifyOutput =
+        "Verified: Betop KP70C (dongle)\r\n" +
+        "Model: BTP-KP70C, Kunpeng 70 6D Upgrade (KP706D)\r\n" +
+        "Connection: dongle (PID 0x5174)\r\n" +
+        "Battery level: 87%\r\n" +
+        "Firmware: 1.2.3\r\n" +
+        "Adaptive triggers: no (trigger vibration motors only)\r\n" +
+        "Realtime voice-coil haptics: no\r\n";
+
+    // `list` prints one block per candidate (printDevice); the Betop product string is filled in by
+    // selectCandidates ("Betop <id> (2.4 GHz dongle)" or "(wired)") when the HID product string is empty.
+    private static string BetopCandidate(int index, string product, string vidPid, string path)
     {
+        return "[" + index + "] " + product + "\r\n" +
+               "    VID:PID      " + vidPid + "\r\n" +
+               "    Usage page   0x00FF  usage 0x0003\r\n" +
+               "    Reports      input=64 output=64 bytes\r\n" +
+               "    Path         " + path + "\r\n";
+    }
+
+    private static void TestBetopClassification()
+    {
+        Assert(ControllerDetectionService.ParseVerifiedModel(BetopIdentifyOutput) == "betop",
+            "A Betop identify output was not classified as betop.");
+        Assert(BetopControllers.LabelFromIdentityOutput(BetopIdentifyOutput) == "Betop KP70 6D (dongle)",
+            "The Betop identity label is wrong.");
+        var names = new[]
+        {
+            new[] { "KP70", "wired", "Betop KP70 (wired)" },
+            new[] { "KP70B", "dongle", "Betop KP70B (dongle)" },
+            new[] { "KP70A1", "wired", "Betop KP70A1 (wired)" },
+            new[] { "KP70C", "wired", "Betop KP70 6D (wired)" },
+            new[] { "KP70C1", "dongle", "Betop KP70 6D C1 (dongle)" },
+            new[] { "KP70C2", "wired", "Betop KP70 6D C2 (wired)" },
+            new[] { "KP70C3", "dongle", "Betop KP70 6D C3 (dongle)" },
+            new[] { "KP70C4", "wired", "Betop KP70 6D C4 (wired)" }
+        };
+        foreach (var name in names)
+        {
+            string output = "Verified: Betop " + name[0] + " (" + name[1] + ")\r\nModel: BTP-" + name[0] + ", x\r\n";
+            Assert(ControllerDetectionService.ParseVerifiedModel(output) == "betop" &&
+                BetopControllers.LabelFromIdentityOutput(output) == name[2],
+                "Betop model " + name[0] + " was not recognised or named.");
+        }
+        // The engine reports the same text without "Verified: " in ASB_READY|<describe()>.
+        Assert(ControllerDetectionService.ParseActiveModel(new BridgeSession.SessionInfo
+            { Phase = SessionPhase.Ready, Controller = "Betop KP70C (wired)" }) == "betop",
+            "A running Betop session was not classified as betop.");
+        Assert(ControllerDetectionService.ParseActiveModel(new BridgeSession.SessionInfo
+            { Phase = SessionPhase.Starting, Controller = "Betop KP70C (wired)" }) == "unavailable",
+            "A Betop session that is not ready was classified.");
+        foreach (var rejected in new[]
+        {
+            "Product: Betop KP70C (wired)",                 // not engine-verified
+            "Verified: Betop KP80 (wired)",                 // not a KP70-family id
+            "Verified: Betop KP70C (bluetooth)",            // unknown connection
+            "Verified: Betop KP70C",                        // missing connection
+            "Verified: Betopfoo KP70C (wired)",
+            "", null
+        })
+            Assert(ControllerDetectionService.ParseVerifiedModel(rejected) == "unsupported",
+                "An unverified Betop line was accepted: " + rejected);
+        // APEX parsing is untouched, and a Betop line never reads as an APEX.
+        Assert(ControllerDetectionService.ParseVerifiedModel("Verified: Apex 5 (k5)") == "apex5" &&
+            ControllerDetectionService.ParseVerifiedModel("Verified: Apex 4 (k4)") == "apex4" &&
+            ControllerDetectionService.ParseVerifiedModel("Verified: Apex 6 Pro (k6)") == "apex6",
+            "APEX classification changed.");
+        Assert(!ControllerDetectionService.IsApexModel("betop") && ControllerDetectionService.IsSupportedModel("betop") &&
+            ControllerDetectionService.IsSupportedModel("apex6") && !ControllerDetectionService.IsSupportedModel("unsupported"),
+            "Supported-model classification is wrong.");
+        Assert(ControllerDetectionService.LocksOnboardProfile("betop"), "A Betop pad was offered onboard profile slots.");
+        Assert(ControllerDetectionService.ModelName("betop") == "Betop KP70" && ControllerDetectionService.ModelName("unsupported") == null,
+            "The Betop model name is wrong.");
+    }
+
+    // The Tray carries a copy of the PID table; it must match src/betop/BetopProtocol.h.
+    private static void TestBetopPidTableMatchesEngine()
+    {
+        string header = null;
+        for (var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && header == null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "betop", "BetopProtocol.h");
+            if (File.Exists(candidate)) header = candidate;
+        }
+        if (header == null) { Console.WriteLine("Betop PID table check skipped: BetopProtocol.h not found."); return; }
+        var rows = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(header),
+            "\\{0x([0-9A-Fa-f]{4}), \"BTP-([A-Z0-9]+)\", \"[^\"]*\", (true|false),");
+        Assert(rows.Count == 16, "BetopProtocol.h no longer lists 16 KP70 PIDs; update BetopControllers.");
+        foreach (System.Text.RegularExpressions.Match row in rows)
+        {
+            string id = row.Groups[2].Value == "KP70A" ? "KP70" : row.Groups[2].Value; // shortModelName()
+            var identity = BetopControllers.FromFingerprint("VID:PID 0x20BC:0x" + row.Groups[1].Value);
+            Assert(identity != null && identity.ModelId == id && identity.Dongle == (row.Groups[3].Value == "true"),
+                "The Tray PID table disagrees with BetopProtocol.h for PID " + row.Groups[1].Value + ".");
+        }
+        Assert(BetopControllers.FromFingerprint("VID:PID 0x37D7:0x5174") == null &&
+            BetopControllers.FromFingerprint("VID:PID 0x20BC:0x5175") == null &&
+            BetopControllers.FromFingerprint("VID:PID 0x20DD:0x5174") == null &&
+            BetopControllers.FromFingerprint("") == null && BetopControllers.FromFingerprint(null) == null,
+            "A non-Betop device was named as a Betop pad.");
+    }
+
+    private static void TestBetopDetectionAndPicker()
+    {
+        string dongle = BetopCandidate(0, "Betop KP70C (2.4 GHz dongle)", "0x20BC:0x5174", @"\\?\hid#vid_20bc&pid_5174&mi_02#7&aaaa&0&0000#{4d1e55b2}");
+        string wired = BetopCandidate(1, "Betop KP70 (wired)", "0x20BC:0x512F", @"\\?\hid#vid_20bc&pid_512f&mi_02#7&bbbb&0&0000#{4d1e55b2}");
+        string apex = FabricatedCandidate(2, "Flydigi APEX 5", "0x37D7:0x2401", 33, @"\\?\hid#vid_37d7&pid_2401&mi_02&col03#8&1111&0&0002#{4d1e55b2}");
+        string candidate;
+        Assert(ControllerDetectionService.ParseCandidate("Found 1 candidate(s):\r\n\r\n" + dongle, out candidate) == null &&
+            BetopControllers.LabelFromFingerprint(candidate) == "Betop KP70 6D (dongle)",
+            "A single Betop dongle was not accepted and named from the list output.");
+        Assert(ControllerDetectionService.ParseCandidate("Found 3 candidate(s):\r\n\r\n" + dongle + wired + apex, out candidate) ==
+            ControllerDetectionService.Ambiguous, "Betop pads were not listed as ambiguous with an APEX.");
+        string fingerprints = candidate;
+        var detector = new ControllerDetectionService(
+            delegate(out string fingerprint) { fingerprint = fingerprints; return ControllerDetectionService.Ambiguous; },
+            (int? index) => new[] { "betop", "betop", "apex5" }[index.Value],
+            () => null, () => false, () => 0, false);
+        try
+        {
+            detector.Scan(null);
+            var list = detector.Controllers;
+            Assert(list.Count == 3 && list[0].Model == "betop" && list[1].Model == "betop" && list[2].Model == "apex5",
+                "Betop pads were not kept as their own model in the picker list.");
+            Assert(list[0].Detail == "Betop KP70 6D (dongle)" && list[1].Detail == "Betop KP70 (wired)" && list[2].Detail == null,
+                "The picker names are wrong: " + list[0].Detail + " / " + list[1].Detail + " / " + list[2].Detail);
+            Assert(detector.SelectedController.Model == "betop" && detector.SelectedController.Detail == "Betop KP70 6D (dongle)",
+                "The first supported pad was not selected.");
+            detector.Select(list[2].Key);
+            Assert(detector.SelectedController.Model == "apex5", "Choosing the APEX in a mixed list failed.");
+        }
+        finally { detector.Dispose(); }
+        // A single Betop pad is mirrored into the controller list with its name.
+        string singleFingerprints = ControllerDetectionService.ParseCandidate("Found 1 candidate(s):\r\n\r\n" + wired, out candidate) == null ? candidate : null;
+        var single = new ControllerDetectionService(
+            delegate(out string fingerprint) { fingerprint = singleFingerprints; return null; },
+            (int? index) => "betop", () => null, () => false, () => 0, false);
+        try
+        {
+            single.Scan(null);
+            var one = single.Controllers;
+            Assert(one.Count == 1 && one[0].Model == "betop" && one[0].Detail == "Betop KP70 (wired)",
+                "A single Betop pad was not named in the controller list.");
+        }
+        finally { single.Dispose(); }
+    }
+
+    private static void TestBetopSettings()
+    {
+        var settings = new TraySettings();
+        var betop = settings.GetControllerCalibration("betop");
+        Assert(betop != null && TraySettings.IsCalibrationModel("betop"), "A Betop pad has no per-model settings.");
+        Assert(betop.TriggerStrengthPercent == 100 && betop.VibrationStrengthPercent == 100 &&
+            betop.HapticThresholdPercent == 12 && betop.EnableRumble, "The Betop defaults are wrong.");
+        betop.TriggerStrengthPercent = 500; betop.VibrationStrengthPercent = 500; betop.HapticThresholdPercent = 500;
+        betop.SyncLightbar = true; betop.LightbarBrightnessPercent = 10; betop.GyroStrengthPercent = 300; betop.GyroYawStrengthPercent = 300;
+        betop = settings.GetControllerCalibration("betop");
+        Assert(betop.TriggerStrengthPercent == BetopControllers.TriggerStrengthMaximum && betop.VibrationStrengthPercent == 200 &&
+            betop.HapticThresholdPercent == 95, "The Betop settings were not bounded.");
+        Assert(!betop.SyncLightbar && betop.LightbarBrightnessPercent == 100 && betop.GyroStrengthPercent == 100 &&
+            betop.GyroYawStrengthPercent == 100, "APEX-only settings were kept for a Betop pad.");
+        Assert(BridgeArguments.BuildBetop("none", true, 12, BetopControllers.TriggerStrengthMaximum, 100)
+                .Contains("--trigger-strength " + BetopControllers.TriggerStrengthMaximum + " "),
+            "The Betop trigger limit in the Tray is above what the engine argument builder allows.");
+        betop.TriggerStrengthPercent = 40; betop.VibrationStrengthPercent = 150; betop.HapticThresholdPercent = 20; betop.EnableRumble = false;
+        var restored = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<TraySettings>(
+            new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(settings));
+        var back = restored.GetControllerCalibration("betop");
+        Assert(back.TriggerStrengthPercent == 40 && back.VibrationStrengthPercent == 150 && back.HapticThresholdPercent == 20 && !back.EnableRumble,
+            "The Betop settings did not survive serialization.");
+        Assert(restored.GetControllerCalibration("apex5").VibrationStrengthPercent == 100 && restored.GetControllerCalibration("apex5").EnableRumble,
+            "Betop settings leaked into the APEX 5 settings.");
+        Assert(!restored.BuildControllerCalibrationArguments().Contains("betop"),
+            "A Betop entry was added to the engine's APEX --controller-calibration list.");
+        // Visibility rules: nothing APEX-only applies to Betop.
+        Assert(ControllerDetectionService.LocksOnboardProfile("betop"), "Betop is offered onboard profile slots.");
+        // Every Betop string exists in all languages.
+        foreach (var language in new[] { "en", "es", "fr", "ja", "ko", "pt", "ru", "vi", "zh" })
+        {
+            var json = ReadLanguage(language);
+            foreach (var key in new[] { "Loc_BetopModelFamily", "Loc_BetopTriggerVibrationStrength", "Loc_BetopGripVibrationStrength",
+                "Loc_BetopSettingsNote", "Loc_ControllerTestBetopNote" })
+                Assert(json.ContainsKey(key) && !string.IsNullOrWhiteSpace(json[key]), key + " is missing for " + language + ".");
+        }
+        var english = ReadLanguage("en");
+        Assert(english["Loc_BetopSettingsNote"].Contains("trigger vibration") && english["Loc_BetopSettingsNote"].Contains("KP70 6D") &&
+            english["Loc_BetopSettingsNote"].Contains("KP70C1"), "The Betop note does not name the models or explain trigger vibration.");
+    }
+
+    private static Dictionary<string, string> ReadLanguage(string language)
+    {
+        // The learning-test exe does not embed the language files; read them from the source tree.
+        for (var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, "ApexSenseBridgeTray", "Resources", "Languages", language + ".json");
+            if (File.Exists(path))
+                return new System.Web.Script.Serialization.JavaScriptSerializer()
+                    .Deserialize<Dictionary<string, string>>(File.ReadAllText(path, Encoding.UTF8));
+        }
+        throw new InvalidOperationException("Language file not found: " + language);
+    }
+
+    private static void TestBetopSessionArguments()
+    {
+        string[] apexOnly = { "--controller-calibration", "--apex4-gyro-strength", "--apex4-gyro-yaw-strength", "--apex6-rate",
+            "--sync-lightbar", "--lightbar-brightness", "--no-zone-emulation", "--apex-profile" };
+        var settings = new TraySettings
+        {
+            SyncLightbar = true, ZoneEmulation = false, Apex6Rate2kHz = false,
+            Apex4GyroStrengthPercent = 300, Apex4GyroYawStrengthPercent = 300
+        };
+        var betop = settings.GetControllerCalibration("betop");
+        betop.TriggerStrengthPercent = 40; betop.VibrationStrengthPercent = 150; betop.HapticThresholdPercent = 20;
+        // Even with every APEX setting changed from its default, a Betop session carries none of them.
+        string expected = "bridge-triggers --touchpad-profile none --trigger-strength 40 --vibration-strength 150 --rumble --haptic-threshold 20";
+        string args = EngineSessionManager.BuildSessionArguments("standard", settings, 3, "Alpha", "betop");
+        Assert(args == expected, "The Betop session arguments are wrong: " + args);
+        foreach (var option in apexOnly) Assert(!args.Contains(option), "A Betop session carries the APEX-only option " + option + ".");
+        betop.EnableRumble = false;
+        args = EngineSessionManager.BuildSessionArguments("warframe", settings, 0, "Alpha", "betop");
+        Assert(args == "bridge-triggers --touchpad-profile warframe --trigger-strength 40 --vibration-strength 150",
+            "Grip vibration off still sent rumble options: " + args);
+        betop.EnableRumble = true;
+        settings.SetGameTuning("alpha", "Alpha", new GameTuning { TriggerStrengthPercent = 10, VibrationStrengthPercent = 200, HapticThresholdPercent = 33 });
+        args = EngineSessionManager.BuildSessionArguments("standard", settings, 0, "Alpha", "betop");
+        Assert(args == "bridge-triggers --touchpad-profile none --trigger-strength 10 --vibration-strength 200 --rumble --haptic-threshold 33",
+            "The per-game tuning was not applied to a Betop session: " + args);
+        Assert(EngineSessionManager.BuildSessionArguments("standard", null, 0, "Alpha", "betop") ==
+            "bridge-triggers --touchpad-profile none --trigger-strength 100 --vibration-strength 100 --rumble --haptic-threshold 12",
+            "A Betop session without settings has wrong defaults.");
+        // APEX and unknown pads keep today's arguments, including the per-model calibration list.
+        foreach (var model in new[] { "apex4", "apex5", "apex6", null, "unavailable" })
+        {
+            args = EngineSessionManager.BuildSessionArguments("standard", settings, 2, "Beta", model);
+            Assert(args.Contains("--controller-calibration apex5:") && args.Contains("--apex-profile 2") &&
+                !args.Contains("betop") && args.Contains("--apex4-gyro-strength"),
+                "The APEX session arguments changed for model " + (model ?? "(unknown)") + ": " + args);
+        }
+
+        // End to end: the manager asks which pad opens and starts the engine with the matching arguments.
+        var executable = Assembly.GetExecutingAssembly().Location;
+        foreach (var model in new[] { "betop", "apex5" })
+        {
+            var discovery = "Local\\ASB.BetopStart." + Guid.NewGuid().ToString("N");
+            string selectedKey = null;
+            var manager = new EngineSessionManager(() => executable, discovery, () => false, key => { selectedKey = key ?? "(none)"; return model; });
+            string started = null, error;
+            manager.LogMessage += message => { if (message.StartsWith("Starting bridge: ", StringComparison.Ordinal)) started = message; };
+            try
+            {
+                var tuned = new TraySettings();
+                tuned.GetControllerCalibration("betop").TriggerStrengthPercent = 40;
+                Assert(manager.StartSession("Alpha", "standard", tuned, 3, out error), "The fake engine session did not start for " + model + ": " + error);
+                Assert(selectedKey == "(none)" && started != null, "The session did not ask which pad opens.");
+
+                bool betopArgs = !started.Contains("--controller-calibration");
+                Assert(betopArgs == (model == "betop"), "Wrong argument set for " + model + ": " + started);
+                if (model == "betop")
+                {
+                    Assert(started.Contains("--trigger-strength 40") && manager.ActiveProfile == "standard",
+                        "The Betop session lost its strengths or kept an APEX slot: " + started);
+                    foreach (var option in apexOnly) Assert(!started.Contains(option), "The started Betop session carries " + option + ".");
+                }
+                else Assert(started.Contains("--apex-profile 3") && manager.ActiveProfile == "standard / APEX 3", "The APEX session lost its slot.");
+                manager.StopSession("Betop test stopped");
+            }
+            finally { manager.Dispose(); }
+        }
+    }
+
+    private static void TestMultipleControllerDetection()    {
         string dongleA = FabricatedCandidate(0, "Flydigi APEX 5", "0x37D7:0x2401", 33, @"\\?\hid#vid_37d7&pid_2401&mi_02&col03#8&1111&0&0002#{4d1e55b2}");
         string dongleB = FabricatedCandidate(1, "Flydigi APEX 5", "0x37D7:0x2401", 33, @"\\?\hid#vid_37d7&pid_2401&mi_02&col03#8&2222&0&0002#{4d1e55b2}");
         string wired = FabricatedCandidate(1, "Flydigi controller", "0x37D7:0x2402", 33, @"\\?\hid#vid_37d7&pid_2402&mi_02&col03#8&0aaa&0&0002#{4d1e55b2}");
