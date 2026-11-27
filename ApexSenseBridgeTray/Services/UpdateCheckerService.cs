@@ -1,5 +1,6 @@
 using ApexSenseBridgeTray.Common;
 using ApexSenseBridgeTray.Models;
+using ApexSenseBridge.Common;
 using ApexSenseBridge.Security;
 using System;
 using System.Collections;
@@ -31,9 +32,11 @@ namespace ApexSenseBridgeTray.Services
 
     public class UpdateCheckerService
     {
-        private const string GitHubApiLatestRelease = "https://api.github.com/repos/ReynArts/ApexSenseBridge/releases/latest";
-        private const string GitHubReleasesPage = "https://github.com/ReynArts/ApexSenseBridge/releases";
-        private const string RelayLatestRelease = "https://asb-reports.reynarts.workers.dev/v1/latest";
+        // Off in this fork until it publishes its own releases: see NetworkFeatures.
+        public static bool IsAvailable
+        {
+            get { return NetworkFeatures.UpdateCheckAvailable; }
+        }
 
         private readonly TraySettings settings;
 
@@ -52,12 +55,12 @@ namespace ApexSenseBridgeTray.Services
 
         private async Task<HttpResponseMessage> RequestLatestAsync(HttpClient client)
         {
-            if (settings != null && settings.SendVersionStats)
+            if (NetworkFeatures.VersionStatsAvailable && settings != null && settings.SendVersionStats)
             {
                 try
                 {
                     using (CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4)))
-                    using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, RelayLatestRelease))
+                    using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, NetworkFeatures.VersionStatsUrl))
                     {
                         request.Headers.Add("X-ASB-Client", "tray/" + GetCurrentVersion());
                         request.Headers.Add("X-ASB-Install", settings.EnsureInstallId());
@@ -73,7 +76,7 @@ namespace ApexSenseBridgeTray.Services
                 {
                 }
             }
-            return await client.GetAsync(GitHubApiLatestRelease);
+            return await client.GetAsync(NetworkFeatures.UpdateCheckUrl);
         }
 
         public string GetCurrentVersion()
@@ -97,7 +100,13 @@ namespace ApexSenseBridgeTray.Services
             UpdateInfo info = new UpdateInfo();
             info.CurrentVersion = GetCurrentVersion();
             info.HasUpdate = false;
-            info.ReleaseUrl = GitHubReleasesPage;
+            info.ReleaseUrl = NetworkFeatures.ReleasesPageUrl;
+
+            if (!IsAvailable)
+            {
+                // The UI hides every entry point; this guards any caller left.
+                return info;
+            }
 
             try
             {
@@ -518,7 +527,11 @@ namespace ApexSenseBridgeTray.Services
 
         private static void OpenReleasePage(UpdateInfo info)
         {
-            string targetUrl = (info != null && !string.IsNullOrEmpty(info.ReleaseUrl)) ? info.ReleaseUrl : GitHubReleasesPage;
+            string targetUrl = (info != null && !string.IsNullOrEmpty(info.ReleaseUrl)) ? info.ReleaseUrl : NetworkFeatures.ReleasesPageUrl;
+            if (string.IsNullOrEmpty(targetUrl))
+            {
+                return;
+            }
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo(targetUrl);

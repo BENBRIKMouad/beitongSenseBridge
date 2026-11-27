@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   update-list:
+    # Off until this fork has its own infrastructure: set the repository
+    # variable BSB_GAMES_LIST_UPDATE to 'true' to enable it.
+    if: vars.BSB_GAMES_LIST_UPDATE == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

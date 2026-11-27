@@ -18,7 +18,8 @@ namespace ApexSenseBridgeTray.Services
 
     internal static class ReportRelayClient
     {
-        public const string DefaultEndpoint = "https://asb-reports.reynarts.workers.dev/v1/report";
+        // Transport only. Callers check NetworkFeatures.ReportRelayAvailable and
+        // pass NetworkFeatures.ReportRelayUrl; the relay is off in this fork.
         public const long MaximumLogsBytes = 10L * 1024L * 1024L;
         public const long MaximumImageBytes = 8L * 1024L * 1024L;
 

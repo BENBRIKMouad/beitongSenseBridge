@@ -34,6 +34,7 @@ internal static class TrayLearningTests
         try
         {
             TestReleaseAssetPolicy();
+            TestNetworkFeaturesAreOff();
             TestUpdateLaunchPolicy();
             TestUpdateAttemptMarker();
             TestUpdateFlowContractAndLocalization();
@@ -114,10 +115,40 @@ internal static class TrayLearningTests
         }
     }
 
+    // This fork has no infrastructure of its own yet: every inherited network
+    // feature must stay off and carry no endpoint (no upstream URL left).
+    private static void TestNetworkFeaturesAreOff()
+    {
+        Assert(!NetworkFeatures.UpdateCheckAvailable, "the update checker must be off");
+        Assert(!NetworkFeatures.VersionStatsAvailable, "anonymous version statistics must be off");
+        Assert(!NetworkFeatures.ReportRelayAvailable && !NetworkFeatures.IssueTrackerAvailable &&
+               !NetworkFeatures.OnlineReportsAvailable, "online reports must be off");
+        Assert(!NetworkFeatures.CloudGameListAvailable, "the cloud game list refresh must be off");
+        Assert(!NetworkFeatures.SupportLinkAvailable, "the donation link must be off");
+        foreach (var url in new[] {
+            NetworkFeatures.UpdateCheckUrl, NetworkFeatures.ReleaseRepository, NetworkFeatures.ReleasesPageUrl,
+            NetworkFeatures.VersionStatsUrl, NetworkFeatures.ReportRelayUrl, NetworkFeatures.IssueTrackerUrl,
+            NetworkFeatures.CloudGameListUrl, NetworkFeatures.SupportLinkUrl })
+        {
+            Assert(url == "", "a network endpoint is configured: " + url);
+        }
+        Assert(!new CloudGameListService().FetchLatestFromCloudAsync().GetAwaiter().GetResult(),
+            "the cloud game list must not refresh while it is off");
+    }
+
     private static void TestReleaseAssetPolicy()
     {
         const string officialUrl =
-            "https://github.com/ReynArts/ApexSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe";
+            "https://github.com/Example/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe";
+        string configured = ReleaseSecurity.ReleaseRepository;
+        ReleaseSecurity.ReleaseRepository = "";
+        Assert(!ReleaseSecurity.IsExpectedSetupAsset("ApexSenseBridge-Setup.exe", officialUrl),
+            "with no release repository configured, no setup download may be trusted");
+        Assert(string.IsNullOrEmpty(configured),
+            "this fork must not trust any release repository until it publishes its own releases");
+        ReleaseSecurity.ReleaseRepository = "Example/BeitongSenseBridge";
+        try
+        {
         Assert(ReleaseSecurity.IsExpectedSetupAsset(
             "ApexSenseBridge-Setup.exe", officialUrl),
             "the exact official setup asset should be accepted");
@@ -126,16 +157,21 @@ internal static class TrayLearningTests
             "a different release executable must be rejected");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
             "ApexSenseBridge-Setup.exe",
-            "https://github.com/SomeoneElse/ApexSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
+            "https://github.com/SomeoneElse/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
             "a setup asset from another repository must be rejected");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
             "ApexSenseBridge-Setup.exe",
-            "http://github.com/ReynArts/ApexSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
+            "http://github.com/Example/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
             "an insecure download URL must be rejected");
         Assert(!ReleaseSecurity.IsExpectedSetupAsset(
             "ApexSenseBridge-Setup.exe",
-            "https://github.com.evil.example/ReynArts/ApexSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
+            "https://github.com.evil.example/Example/BeitongSenseBridge/releases/download/v0.6.3/ApexSenseBridge-Setup.exe"),
             "a lookalike GitHub host must be rejected");
+        }
+        finally
+        {
+            ReleaseSecurity.ReleaseRepository = configured;
+        }
     }
 
     private static void TestUpdateLaunchPolicy()
@@ -156,7 +192,7 @@ internal static class TrayLearningTests
                !UpdateLaunchPolicy.IsSameOrNewer("garbage", "1.2.0"),
             "version ordering for the update marker is wrong");
 
-        const string url = "https://github.com/ReynArts/ApexSenseBridge/releases/download/v1.2.0/ApexSenseBridge-Update.zip";
+        const string url = "https://github.com/Example/BeitongSenseBridge/releases/download/v1.2.0/ApexSenseBridge-Update.zip";
         Assert(UpdateLaunchPolicy.ShouldTryPackage(url, "1.2.0", null, true, true),
             "a usable package with the updater and engine present must be tried");
         Assert(!UpdateLaunchPolicy.ShouldTryPackage(null, "1.2.0", null, true, true) &&
@@ -1253,7 +1289,7 @@ internal static class TrayLearningTests
                     body = reader.ReadToEnd();
                 if (i == 0) { clientHeader = context.Request.Headers["X-ASB-Client"]; firstBody = body; }
                 byte[] payload = Encoding.UTF8.GetBytes(i == 0
-                    ? "{\"ok\":true,\"number\":7,\"url\":\"https://github.com/ReynArts/ApexSenseBridge/issues/7\"}"
+                    ? "{\"ok\":true,\"number\":7,\"url\":\"https://github.com/Example/BeitongSenseBridge/issues/7\"}"
                     : "{\"ok\":false,\"error\":\"rate_limited\"}");
                 context.Response.StatusCode = i == 0 ? 200 : 429;
                 context.Response.ContentType = "application/json";
@@ -1266,7 +1302,7 @@ internal static class TrayLearningTests
         {
             var sent = ReportRelayClient.Send(endpoint, "feature", "Per-game profiles", "A profile per game.",
                 null, null, "ASB-TEST", null, new[] { smallImage, bigImage });
-            Assert(sent.Success && sent.Url == "https://github.com/ReynArts/ApexSenseBridge/issues/7",
+            Assert(sent.Success && sent.Url == "https://github.com/Example/BeitongSenseBridge/issues/7",
                 "The relay answer was not turned into an issue address: " + sent.Error);
             Assert(sent.SkippedAttachments, "An image over the relay limit was not reported as skipped.");
             Assert(clientHeader != null && clientHeader.StartsWith("tray/", StringComparison.Ordinal),

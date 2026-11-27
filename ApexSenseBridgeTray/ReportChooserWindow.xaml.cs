@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -28,14 +29,24 @@ namespace ApexSenseBridgeTray
         public ReportChooserWindow()
         {
             InitializeComponent();
-            choices = new[] { BtnChoiceBug, BtnChoiceFeature, BtnChoiceGame, BtnChoiceLogs };
+            // Bug, feature and game reports need an online channel (issue tracker
+            // or report relay). This fork has none yet, so only the local
+            // "Download the logs" choice stays.
+            if (!ApexSenseBridge.Common.NetworkFeatures.OnlineReportsAvailable)
+            {
+                BtnChoiceBug.Visibility = Visibility.Collapsed;
+                BtnChoiceFeature.Visibility = Visibility.Collapsed;
+                BtnChoiceGame.Visibility = Visibility.Collapsed;
+            }
+            choices = new[] { BtnChoiceBug, BtnChoiceFeature, BtnChoiceGame, BtnChoiceLogs }
+                .Where(choice => choice.Visibility == Visibility.Visible).ToArray();
 
             BtnChoiceBug.Tag = MakeStyle("GeoReportBug", "#33F59E0B", "#FBBF24");
             BtnChoiceFeature.Tag = MakeStyle("GeoReportFeature", "#3334D399", "#34D399");
             BtnChoiceGame.Tag = MakeStyle("GeoReportGame", "#331E6FE8", "#7FB0FF");
             BtnChoiceLogs.Tag = MakeStyle("GeoReportLogs", "#1FFFFFFF", "#FFFFFF");
 
-            Loaded += (sender, args) => BtnChoiceBug.Focus();
+            Loaded += (sender, args) => choices[0].Focus();
         }
 
         public ReportChoice SelectedChoice { get; private set; }

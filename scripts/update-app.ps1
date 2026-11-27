@@ -28,7 +28,9 @@ function Test-SetupProductName($ProductName) {
     return (ConvertTo-VersionField $ProductName) -eq "ApexSenseBridge"
 }
 
-$repo = "ReynArts/ApexSenseBridge"
+# "<owner>/<repo>" of this fork's GitHub releases. Empty: update checks are
+# switched off until the fork publishes its own releases.
+$repo = ""
 $apiUrl = "https://api.github.com/repos/$repo/releases/latest"
 
 Write-Host "=== ApexSenseBridge Updater ===" -ForegroundColor Cyan
@@ -54,6 +56,11 @@ if ($installedVersion -eq "0.0.0") {
 }
 
 Write-Host "Installed Version : v$installedVersion"
+
+if ([string]::IsNullOrEmpty($repo)) {
+    Write-Host "Update checks are switched off in this build (no release repository configured)."
+    exit 0
+}
 
 # 2. Fetch latest release from GitHub API
 Write-Host "Checking GitHub Releases for updates..."
@@ -102,7 +109,7 @@ if ($CheckOnly) {
 # 4. Find installer asset in the release
 $installerAsset = $release.assets | Where-Object {
     $_.name -eq "ApexSenseBridge-Setup.exe" -and
-    $_.browser_download_url -match '^https://github\.com/ReynArts/ApexSenseBridge/releases/download/'
+    $_.browser_download_url -match ('^https://github\.com/' + [regex]::Escape($repo) + '/releases/download/')
 } | Select-Object -First 1
 
 if (-not $installerAsset) {

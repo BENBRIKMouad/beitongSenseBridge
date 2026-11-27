@@ -87,6 +87,11 @@ namespace ApexSenseBridgeTray
                 updateChecker.UpdateAvailable += (info) => Dispatcher.BeginInvoke(new Action(() => ShowUpdateBanner(info)));
             }
 
+            // Network features are off in this fork (see NetworkFeatures).
+            BtnSyncDatabase.Visibility = ApexSenseBridge.Common.NetworkFeatures.CloudGameListAvailable
+                ? Visibility.Visible : Visibility.Collapsed;
+            BtnCheckUpdates.Visibility = UpdateCheckerService.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+
             UpdateDatabaseCount();
             UpdateSessionStatus();
 
@@ -381,6 +386,7 @@ namespace ApexSenseBridgeTray
 
         private async void OnUpdateDatabaseClick(object sender, RoutedEventArgs e)
         {
+            if (!ApexSenseBridge.Common.NetworkFeatures.CloudGameListAvailable) return;
             TxtDatabaseInfo.Text = LocalizationManager.Get("Loc_Syncing");
             var success = await gameListService.FetchLatestFromCloudAsync();
             if (success)
@@ -400,7 +406,7 @@ namespace ApexSenseBridgeTray
 
         private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
         {
-            if (updateChecker == null) return;
+            if (updateChecker == null || !UpdateCheckerService.IsAvailable) return;
             UpdateInfo info = await updateChecker.CheckForUpdatesAsync(false);
             ShowUpdateBanner(info);
         }

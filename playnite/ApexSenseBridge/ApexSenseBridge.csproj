@@ -62,6 +62,9 @@
     <Compile Include="..\..\shared\UpdatePackage.cs">
       <Link>UpdatePackage.cs</Link>
     </Compile>
+    <Compile Include="..\..\shared\NetworkFeatures.cs">
+      <Link>NetworkFeatures.cs</Link>
+    </Compile>
     <Compile Include="..\..\shared\ReleaseSecurity.cs">
       <Link>ReleaseSecurity.cs</Link>
     </Compile>

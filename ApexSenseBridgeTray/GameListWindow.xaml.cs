@@ -65,6 +65,7 @@ namespace ApexSenseBridgeTray
 
             InitializeComponent();
             WindowCorners.ApplyRounded(this);
+            HideUnavailableNetworkFeatures();
             viewInitialized = true;
 
             LstGames.ItemsSource = filteredGames;
@@ -215,7 +216,7 @@ namespace ApexSenseBridgeTray
             Visibility visibility = isConnected ? Visibility.Visible : Visibility.Collapsed;
             if (HintBumperLeft != null) HintBumperLeft.Visibility = visibility;
             if (HintBumperRight != null) HintBumperRight.Visibility = visibility;
-            if (HintSupportMenu != null) HintSupportMenu.Visibility = visibility;
+            if (HintSupportMenu != null) HintSupportMenu.Visibility = NetworkFeatures.SupportLinkAvailable ? visibility : Visibility.Collapsed;
             if (PnlGamepadHud != null) PnlGamepadHud.Visibility = visibility;
             SetXboxGlyphVisibility(this, visibility);
             UpdateContextualGamepadHints();
@@ -235,7 +236,7 @@ namespace ApexSenseBridgeTray
             if (HudActionX != null) HudActionX.Visibility = listOnly;
             if (HudActionY != null) HudActionY.Visibility = listOnly;
             if (HudScroll != null) HudScroll.Visibility = scrollable;
-            if (HudSupport != null) HudSupport.Visibility = common;
+            if (HudSupport != null) HudSupport.Visibility = NetworkFeatures.SupportLinkAvailable ? common : Visibility.Collapsed;
             if (HudFilter != null) HudFilter.Visibility = connected && currentTabIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
             if (HudController != null)
             {
@@ -893,7 +894,7 @@ namespace ApexSenseBridgeTray
 
                     case GamepadButtonAction.Menu:
                         // Options/Menu opens the support page from any tab.
-                        OnSupportKofiClick(null, null);
+                        if (NetworkFeatures.SupportLinkAvailable) OnSupportKofiClick(null, null);
                         break;
 
                     case GamepadButtonAction.View:
@@ -3126,6 +3127,7 @@ namespace ApexSenseBridgeTray
 
         private void OnSettingVersionStatsToggled(object sender, MouseButtonEventArgs e)
         {
+            if (!NetworkFeatures.VersionStatsAvailable) return;
             if (settings == null) return;
             settings.SetSendVersionStats(!settings.SendVersionStats);
             settings.Save();
@@ -3205,12 +3207,35 @@ namespace ApexSenseBridgeTray
             win.ShowDialog();
         }
 
+        // Every network feature is off in this fork until it has its own
+        // infrastructure (see NetworkFeatures): hide its entry instead of
+        // letting it fail. Collapsed items also drop out of gamepad navigation.
+        private void HideUnavailableNetworkFeatures()
+        {
+            if (!UpdateCheckerService.IsAvailable)
+            {
+                if (BtnCheckUpdates != null) BtnCheckUpdates.Visibility = Visibility.Collapsed;
+                if (TxtUpdateStatus != null) TxtUpdateStatus.Visibility = Visibility.Collapsed;
+            }
+            if (!NetworkFeatures.VersionStatsAvailable && TileSettingVersionStats != null)
+            {
+                TileSettingVersionStats.Visibility = Visibility.Collapsed;
+            }
+            if (!NetworkFeatures.SupportLinkAvailable)
+            {
+                if (BtnSupportKofi != null) BtnSupportKofi.Visibility = Visibility.Collapsed;
+                if (HintSupportMenu != null) HintSupportMenu.Visibility = Visibility.Collapsed;
+                if (HudSupport != null) HudSupport.Visibility = Visibility.Collapsed;
+            }
+        }
+
         #region First-run support callout
 
         private System.Windows.Threading.DispatcherTimer supportHintTimer;
 
         private void ScheduleSupportHint()
         {
+            if (!NetworkFeatures.SupportLinkAvailable) return;
             if (settings == null || settings.SupportHintShown || SupportHintLayer == null) return;
             supportHintTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
             supportHintTimer.Tick += (s, e) =>
@@ -3281,9 +3306,10 @@ namespace ApexSenseBridgeTray
         private void OnSupportKofiClick(object sender, RoutedEventArgs e)
         {
             HideSupportHint();
+            if (!NetworkFeatures.SupportLinkAvailable) return;
             try
             {
-                Process.Start(new ProcessStartInfo("https://ko-fi.com/reynarts97")
+                Process.Start(new ProcessStartInfo(NetworkFeatures.SupportLinkUrl)
                 {
                     UseShellExecute = true
                 });
@@ -3353,7 +3379,7 @@ namespace ApexSenseBridgeTray
 
         private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
         {
-            if (updateChecker == null) return;
+            if (updateChecker == null || !UpdateCheckerService.IsAvailable) return;
             if (BtnCheckUpdates != null) BtnCheckUpdates.IsEnabled = false;
             if (TxtUpdateStatus != null) TxtUpdateStatus.Text = LocalizationManager.Get("Loc_SoftwareUpdate") + "…";
 

@@ -428,6 +428,11 @@ namespace ApexSenseBridge
 
         public string CurrentVersionDisplay => "v" + UpdateManager.GetCurrentVersion().ToString(3);
 
+        // The settings view hides the update section while the feature is off.
+        public bool UpdateCheckAvailable => UpdateManager.IsAvailable;
+
+        public bool VersionStatsAvailable => NetworkFeatures.VersionStatsAvailable;
+
         public string ConfiguredExecutablePath
         {
             get => Settings?.BridgeExecutablePath ?? string.Empty;
@@ -522,7 +527,7 @@ namespace ApexSenseBridge
 
         internal string StatsInstallId()
         {
-            if (!Settings.SendVersionStats) return null;
+            if (!NetworkFeatures.VersionStatsAvailable || !Settings.SendVersionStats) return null;
             Guid parsed;
             if (string.IsNullOrEmpty(Settings.InstallId) || !Guid.TryParseExact(Settings.InstallId, "N", out parsed))
             {
@@ -534,7 +539,7 @@ namespace ApexSenseBridge
 
         public async Task CheckForUpdatesAsync()
         {
-            if (IsCheckingForUpdate) return;
+            if (IsCheckingForUpdate || !UpdateManager.IsAvailable) return;
 
             IsCheckingForUpdate = true;
             UpdateCheckStatus = "Recherche de mise à jour sur GitHub...";

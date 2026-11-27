@@ -16,7 +16,7 @@ function Fail($message) {
     exit 1
 }
 
-foreach ($required in @("shared\UpdatePackage.cs", "shared\ReleaseSecurity.cs", "shared\BridgeSession.cs", "shared\ProcessLiveness.cs")) {
+foreach ($required in @("shared\UpdatePackage.cs", "shared\ReleaseSecurity.cs", "shared\NetworkFeatures.cs", "shared\BridgeSession.cs", "shared\ProcessLiveness.cs")) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $required))) {
         Fail "$required is missing."
     }

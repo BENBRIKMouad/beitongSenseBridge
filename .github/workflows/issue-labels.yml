@@ -14,6 +14,9 @@ concurrency:
 
 jobs:
   label:
+    # Off until this fork has its own infrastructure: set the repository
+    # variable BSB_ISSUE_AUTOMATION to 'true' to enable it.
+    if: vars.BSB_ISSUE_AUTOMATION == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

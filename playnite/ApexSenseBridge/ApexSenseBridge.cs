@@ -38,7 +38,7 @@ namespace ApexSenseBridge
 
             Task.Run(() => UpdateManager.CleanupUpdateLeftovers());
 
-            if (settings.Settings.AutoCheckUpdates)
+            if (settings.Settings.AutoCheckUpdates && UpdateManager.IsAvailable)
             {
                 Task.Run(async () =>
                 {

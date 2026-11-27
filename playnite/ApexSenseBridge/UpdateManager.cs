@@ -97,10 +97,9 @@ namespace ApexSenseBridge
     public static class UpdateManager
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string GitHubOwner = "ReynArts";
-        private const string GitHubRepo = "ApexSenseBridge";
-        private const string ReleasesLatestUrl = "https://api.github.com/repos/" + GitHubOwner + "/" + GitHubRepo + "/releases/latest";
-        private const string RelayLatestUrl = "https://asb-reports.reynarts.workers.dev/v1/latest";
+        // Update checks and version statistics are off in this fork until it
+        // publishes its own releases (see NetworkFeatures).
+        public static bool IsAvailable => NetworkFeatures.UpdateCheckAvailable;
 
         private const long MaxPackageBytes = 200L * 1024 * 1024;
         private const string UpdaterFileName = "ApexSenseBridgeUpdater.exe";
@@ -123,12 +122,12 @@ namespace ApexSenseBridge
 
         private static async Task<HttpResponseMessage> RequestLatestAsync(HttpClient client, Version currentVersion, string installId)
         {
-            if (!string.IsNullOrEmpty(installId))
+            if (NetworkFeatures.VersionStatsAvailable && !string.IsNullOrEmpty(installId))
             {
                 try
                 {
                     using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4)))
-                    using (var request = new HttpRequestMessage(HttpMethod.Get, RelayLatestUrl))
+                    using (var request = new HttpRequestMessage(HttpMethod.Get, NetworkFeatures.VersionStatsUrl))
                     {
                         request.Headers.Add("X-ASB-Client", "playnite/" + currentVersion.ToString(3));
                         request.Headers.Add("X-ASB-Install", installId);
@@ -145,7 +144,7 @@ namespace ApexSenseBridge
                     logger.Debug(ex, "Update relay unavailable, falling back to GitHub.");
                 }
             }
-            return await client.GetAsync(ReleasesLatestUrl).ConfigureAwait(false);
+            return await client.GetAsync(NetworkFeatures.UpdateCheckUrl).ConfigureAwait(false);
         }
 
         public static Version GetCurrentVersion()
@@ -195,6 +194,11 @@ namespace ApexSenseBridge
             {
                 CurrentVersion = currentVersion
             };
+            if (!IsAvailable)
+            {
+                result.ErrorMessage = "La recherche de mises à jour est désactivée dans cette version.";
+                return result;
+            }
 
             try
             {

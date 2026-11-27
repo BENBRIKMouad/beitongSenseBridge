@@ -502,7 +502,7 @@
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="{DynamicResource Loc_BtnGameList}" Style="{StaticResource BtnPrimary}"
                                         Padding="14,7" Margin="0,0,8,0" Click="OnOpenGameListClick"/>
-                                <Button Content="{DynamicResource Loc_BtnSync}" Style="{StaticResource BtnSmall}"
+                                <Button x:Name="BtnSyncDatabase" Content="{DynamicResource Loc_BtnSync}" Style="{StaticResource BtnSmall}"
                                         Click="OnUpdateDatabaseClick"/>
                             </StackPanel>
                         </Grid>
@@ -512,7 +512,7 @@
                             BorderBrush="Transparent" BorderThickness="1.6"
                             Padding="18,12" Margin="0,0,0,8">
                         <DockPanel>
-                            <Button Content="{DynamicResource Loc_BtnCheck}" Style="{StaticResource BtnSmall}" DockPanel.Dock="Right"
+                            <Button x:Name="BtnCheckUpdates" Content="{DynamicResource Loc_BtnCheck}" Style="{StaticResource BtnSmall}" DockPanel.Dock="Right"
                                     VerticalAlignment="Center" Click="OnCheckUpdatesClick"/>
                             <TextBlock x:Name="TxtVersionInfo" Text="ApexSenseBridge v1.1.0"
                                        FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>

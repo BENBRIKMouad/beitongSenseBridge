@@ -327,15 +327,21 @@ namespace ApexSenseBridgeTray
                     catch { }
                 }
 
-                ThreadPool.QueueUserWorkItem(async _ =>
+                if (NetworkFeatures.CloudGameListAvailable)
                 {
-                    try { await gameListService.FetchLatestFromCloudAsync(); } catch { }
-                });
+                    ThreadPool.QueueUserWorkItem(async _ =>
+                    {
+                        try { await gameListService.FetchLatestFromCloudAsync(); } catch { }
+                    });
+                }
 
-                ThreadPool.QueueUserWorkItem(async _ =>
+                if (UpdateCheckerService.IsAvailable)
                 {
-                    try { await updateChecker.CheckForUpdatesAsync(true); } catch { }
-                });
+                    ThreadPool.QueueUserWorkItem(async _ =>
+                    {
+                        try { await updateChecker.CheckForUpdatesAsync(true); } catch { }
+                    });
+                }
                 if (startupOptions.ShowDashboard) ShowMainWindow();
                 StartupDiagnostics.Complete();
                 if (startupOptions.ForceAlwaysOn) StartForcedAlwaysOnSession();
@@ -511,7 +517,7 @@ namespace ApexSenseBridgeTray
                 }
             });
             checkUpdatesItem.Padding = new System.Windows.Forms.Padding(8, 7, 8, 7);
-            contextMenu.Items.Add(checkUpdatesItem);
+            if (UpdateCheckerService.IsAvailable) contextMenu.Items.Add(checkUpdatesItem);
 
             var controlPanelItem = new ToolStripMenuItem(LocalizationManager.Get("Loc_TrayControlPanel"), null, (s, e) =>
             {

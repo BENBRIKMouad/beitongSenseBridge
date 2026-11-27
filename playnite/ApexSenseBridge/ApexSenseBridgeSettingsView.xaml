@@ -57,8 +57,10 @@
 
             <!-- Updates Section -->
             <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,4,12,14"
-                       VerticalAlignment="Top" Text="Mises à jour" />
-            <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,14">
+                       VerticalAlignment="Top" Text="Mises à jour"
+                       Visibility="{Binding UpdateCheckAvailable, Converter={StaticResource BoolToVis}}" />
+            <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,14"
+                        Visibility="{Binding UpdateCheckAvailable, Converter={StaticResource BoolToVis}}">
                 <DockPanel LastChildFill="False" Margin="0,0,0,6">
                     <TextBlock Text="Version actuelle :" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8" />
                     <TextBlock Text="{Binding CurrentVersionDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
@@ -72,6 +74,7 @@
                           Content="Vérifier automatiquement les mises à jour GitHub au démarrage de Playnite" />
 
                 <CheckBox Margin="0,0,0,6"
+                          Visibility="{Binding VersionStatsAvailable, Converter={StaticResource BoolToVis}}"
                           IsChecked="{Binding Settings.SendVersionStats}"
                           Content="Statistiques de version anonymes (version de l'extension et identifiant d'installation aléatoire, sans adresse IP)" />
 

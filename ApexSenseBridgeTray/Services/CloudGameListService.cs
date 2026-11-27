@@ -79,13 +79,15 @@ namespace ApexSenseBridgeTray.Services
             LoadEmbeddedDatabase();
         }
 
+        // Off in this fork (NetworkFeatures.CloudGameListEnabled): the Tray keeps
+        // the embedded catalogue or the last cached copy.
         public async Task<bool> FetchLatestFromCloudAsync()
         {
-            var endpoints = new[]
+            if (!ApexSenseBridge.Common.NetworkFeatures.CloudGameListAvailable)
             {
-                "https://raw.githubusercontent.com/ReynArts/ApexSenseBridge/stable/data/supported_games.json",
-                "https://cdn.jsdelivr.net/gh/ReynArts/ApexSenseBridge@stable/data/supported_games.json"
-            };
+                return false;
+            }
+            var endpoints = new[] { ApexSenseBridge.Common.NetworkFeatures.CloudGameListUrl };
 
             foreach (var url in endpoints)
             {

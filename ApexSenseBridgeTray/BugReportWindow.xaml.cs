@@ -18,8 +18,6 @@ namespace ApexSenseBridgeTray
 {
     public partial class BugReportWindow : Window
     {
-        private const string GitHubNewIssueUrl =
-            "https://github.com/ReynArts/ApexSenseBridge/issues/new";
         private const int MaximumScreenshots = 5;
         private const long MaximumScreenshotBytes = 20L * 1024L * 1024L;
 
@@ -52,6 +50,11 @@ namespace ApexSenseBridgeTray
             reportId = DiagnosticReportService.NewReportId();
 
             InitializeComponent();
+            // Each online channel is off unless this fork configures it (NetworkFeatures).
+            BtnContinueGithub.Visibility = ApexSenseBridge.Common.NetworkFeatures.IssueTrackerAvailable
+                ? Visibility.Visible : Visibility.Collapsed;
+            BtnSendAnonymous.Visibility = ApexSenseBridge.Common.NetworkFeatures.ReportRelayAvailable
+                ? Visibility.Visible : Visibility.Collapsed;
             LstScreenshots.ItemsSource = screenshots;
             initialized = true;
             ApplyCategory();
@@ -249,6 +252,7 @@ namespace ApexSenseBridgeTray
         private void OnContinueGithubClick(object sender, RoutedEventArgs e)
         {
             if (BtnContinueGithub.IsEnabled == false) return;
+            if (!ApexSenseBridge.Common.NetworkFeatures.IssueTrackerAvailable) return;
 
             try
             {
@@ -262,7 +266,7 @@ namespace ApexSenseBridgeTray
                         bundlePath, BuildReportText(false, null), null, true);
                 }
 
-                string url = GitHubNewIssueUrl +
+                string url = ApexSenseBridge.Common.NetworkFeatures.IssueTrackerUrl +
                              "?title=" + Uri.EscapeDataString(BuildIssueTitle()) +
                              "&body=" + Uri.EscapeDataString(BuildIssueBody(true, bundlePath));
 
@@ -293,6 +297,7 @@ namespace ApexSenseBridgeTray
         private async void OnSendAnonymouslyClick(object sender, RoutedEventArgs e)
         {
             if (sending || !IsReportComplete()) return;
+            if (!ApexSenseBridge.Common.NetworkFeatures.ReportRelayAvailable) return;
 
             if (MessageBox.Show(
                     this,
@@ -333,7 +338,7 @@ namespace ApexSenseBridgeTray
                 }
 
                 result = await System.Threading.Tasks.Task.Run(() => ReportRelayClient.Send(
-                    ReportRelayClient.DefaultEndpoint, category, title, description, gameInfo,
+                    ApexSenseBridge.Common.NetworkFeatures.ReportRelayUrl, category, title, description, gameInfo,
                     diagnosticText, reportId, bundlePath, images));
             }
             catch (Exception ex)

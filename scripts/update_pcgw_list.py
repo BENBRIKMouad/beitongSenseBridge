@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 PCGW_API = "https://www.pcgamingwiki.com/w/api.php"
 STEAM_SEARCH_API = "https://store.steampowered.com/api/storesearch/"
 DISCORD_DETECTABLE_API = "https://discord.com/api/v9/applications/detectable"
-USER_AGENT = "ApexSenseBridge-Updater/1.0 (https://github.com/ReynArts/ApexSenseBridge)"
+USER_AGENT = "BeitongSenseBridge-GameList/1.0"
 
 ADAPTIVE_PAGES = [
     "List of games that support PlayStation adaptive triggers",

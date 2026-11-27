@@ -233,7 +233,14 @@ internal static class UpdatePackageTests
     private static void TestAssetPolicy()
     {
         const string url =
-            "https://github.com/ReynArts/ApexSenseBridge/releases/download/v1.1.0/ApexSenseBridge-Update.zip";
+            "https://github.com/Example/BeitongSenseBridge/releases/download/v1.1.0/ApexSenseBridge-Update.zip";
+        string configured = ReleaseSecurity.ReleaseRepository;
+        ReleaseSecurity.ReleaseRepository = "";
+        Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip", url),
+            "with no release repository configured, no download may be trusted");
+        ReleaseSecurity.ReleaseRepository = "Example/BeitongSenseBridge";
+        try
+        {
         Assert(UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip", url),
             "official update asset must be accepted");
         Assert(UpdatePackage.IsExpectedUpdateAsset("apexsensebridge-update.ZIP", url),
@@ -247,13 +254,18 @@ internal static class UpdatePackageTests
         Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
             url.Replace("github.com", "example.com")), "other hosts must be rejected");
         Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
-            url.Replace("/ReynArts/", "/Someone/")), "other repositories must be rejected");
+            url.Replace("/Example/", "/Someone/")), "other repositories must be rejected");
         Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip", null),
             "null url must be rejected");
         Assert(!UpdatePackage.IsExpectedUpdateAsset(null, url), "null name must be rejected");
         Assert(!UpdatePackage.IsExpectedUpdateAsset("ApexSenseBridge-Update.zip",
-            "https://github.com.evil.com/ReynArts/ApexSenseBridge/releases/download/v1/x"),
+            "https://github.com.evil.com/Example/BeitongSenseBridge/releases/download/v1/x"),
             "look-alike host must be rejected");
+        }
+        finally
+        {
+            ReleaseSecurity.ReleaseRepository = configured;
+        }
     }
 
     private static void TestValidPackage()

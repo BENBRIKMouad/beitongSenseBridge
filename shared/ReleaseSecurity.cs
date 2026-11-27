@@ -11,8 +11,21 @@ namespace ApexSenseBridge.Security
     public static class ReleaseSecurity
     {
         private const string ExpectedAssetName = "ApexSenseBridge-Setup.exe";
-        private const string ExpectedProductName = "ApexSenseBridge";        private const string ExpectedDownloadPrefix =
-            "/ReynArts/ApexSenseBridge/releases/download/";
+        private const string ExpectedProductName = "ApexSenseBridge";
+
+        // "<owner>/<repo>" whose GitHub release downloads are trusted. Empty
+        // (the default, see NetworkFeatures) means no download is trusted.
+        // Tests point it at a sample repository.
+        internal static string ReleaseRepository = global::ApexSenseBridge.Common.NetworkFeatures.ReleaseRepository;
+
+        private static string ExpectedDownloadPrefix
+        {
+            get
+            {
+                string repository = (ReleaseRepository ?? string.Empty).Trim('/');
+                return repository.Length == 0 ? null : "/" + repository + "/releases/download/";
+            }
+        }
 
         private static readonly Guid WinTrustActionGenericVerifyV2 =
             new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
@@ -59,14 +72,7 @@ namespace ApexSenseBridge.Security
                 return false;
             }
 
-            Uri uri;
-            return Uri.TryCreate(downloadUrl, UriKind.Absolute, out uri) &&
-                   string.Equals(uri.Scheme, Uri.UriSchemeHttps,
-                       StringComparison.OrdinalIgnoreCase) &&
-                   string.Equals(uri.Host, "github.com",
-                       StringComparison.OrdinalIgnoreCase) &&
-                   uri.AbsolutePath.StartsWith(ExpectedDownloadPrefix,
-                       StringComparison.OrdinalIgnoreCase);
+            return IsGithubReleaseDownloadUrl(downloadUrl);
         }
 
         public static bool VerifyInstaller(
@@ -189,13 +195,15 @@ namespace ApexSenseBridge.Security
 
         internal static bool IsGithubReleaseDownloadUrl(string downloadUrl)
         {
+            string prefix = ExpectedDownloadPrefix;
             Uri uri;
-            return Uri.TryCreate(downloadUrl, UriKind.Absolute, out uri) &&
+            return prefix != null &&
+                   Uri.TryCreate(downloadUrl, UriKind.Absolute, out uri) &&
                    string.Equals(uri.Scheme, Uri.UriSchemeHttps,
                        StringComparison.OrdinalIgnoreCase) &&
                    string.Equals(uri.Host, "github.com",
                        StringComparison.OrdinalIgnoreCase) &&
-                   uri.AbsolutePath.StartsWith(ExpectedDownloadPrefix,
+                   uri.AbsolutePath.StartsWith(prefix,
                        StringComparison.OrdinalIgnoreCase);
         }
 
