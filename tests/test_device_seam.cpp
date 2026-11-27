@@ -324,6 +324,21 @@ void feedbackReachesTheSelectedController() {
     assert(controller->resetTriggers(false, resetError) && recorded.triggersReset);
 }
 
+void triggerMotorOverrideDefaultsToUnsupported() {
+    // A family without trigger motors of its own refuses the diagnostic override,
+    // so test-rumble --lt/--rt fails cleanly instead of silently doing nothing.
+    Recorded recorded;
+    const ControllerFamily families[] = {fakeFamily({interfaceAt(L"fake-0", 1)}, {L"fake-0"},
+                                                    recorded)};
+    std::string error;
+    auto failure = ControllerOpenFailure::Other;
+    const auto controller = asb::devices::openControllerAt(families, std::nullopt, {}, error,
+                                                           failure);
+    assert(controller);
+    assert(!controller->setTriggerMotorOverride(asb::devices::TriggerMotorLevels{1, 2}));
+    assert(!controller->setTriggerMotorOverride(std::nullopt));
+}
+
 } // namespace
 
 int main() {
@@ -331,6 +346,7 @@ int main() {
     candidatesKeepFamilyOrder();
     reportsSelectionFailures();
     feedbackReachesTheSelectedController();
+    triggerMotorOverrideDefaultsToUnsupported();
     std::cout << "device seam tests passed\n";
     return 0;
 }

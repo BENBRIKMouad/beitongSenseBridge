@@ -208,6 +208,7 @@ public:
     void releaseFeedback() noexcept override;
     void handleFeedback(const dualsense::DualSenseFeedback& feedback) override;
     void updateTriggerPositions(std::uint8_t left, std::uint8_t right) override;
+    bool setTriggerMotorOverride(std::optional<devices::TriggerMotorLevels> levels) override;
     bool startFeedback(std::string& error) override;
     [[nodiscard]] bool feedbackFailed() override;
     [[nodiscard]] std::optional<devices::ControllerFailure> feedbackFailure() const override;
@@ -254,6 +255,7 @@ private:
     mutable std::mutex translatorMutex_;
     std::unique_ptr<FeedbackTranslator> translator_;
     bool translating_ = false;
+    std::optional<devices::TriggerMotorLevels> triggerOverride_;
 
     std::unique_ptr<MotorStopGuard> stopGuard_;
     std::string writeFailure_;

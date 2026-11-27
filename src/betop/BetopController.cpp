@@ -739,6 +739,7 @@ void BetopController::releaseFeedback() noexcept {
         std::lock_guard lock(translatorMutex_);
         translating_ = false;
         translator_.reset();
+        triggerOverride_.reset();
     }
     link_.stop();
     writeFailure_.clear();
@@ -754,10 +755,21 @@ void BetopController::updateTriggerPositions(std::uint8_t left, std::uint8_t rig
     if (translator_) translator_->onTriggerPositions(left, right);
 }
 
+bool BetopController::setTriggerMotorOverride(std::optional<devices::TriggerMotorLevels> levels) {
+    std::lock_guard lock(translatorMutex_);
+    triggerOverride_ = levels;
+    return true;
+}
+
 MotorFrame BetopController::nextFrame(Clock::time_point now) {
     std::lock_guard lock(translatorMutex_);
     if (!translating_ || !translator_) return MotorFrame{};
-    return translator_->tick(now);
+    auto frame = translator_->tick(now);
+    if (triggerOverride_) {
+        frame.triggerLeft = triggerOverride_->left;
+        frame.triggerRight = triggerOverride_->right;
+    }
+    return frame;
 }
 
 bool BetopController::startFeedback(std::string& error) {

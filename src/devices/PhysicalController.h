@@ -75,6 +75,13 @@ struct BatteryTelemetry {
 
 enum class SummarySection { Triggers, Rumble, Controller };
 
+// Fixed levels for a pad whose trigger motors are driven separately from its
+// grips (0..255 each).
+struct TriggerMotorLevels {
+    std::uint8_t left = 0;
+    std::uint8_t right = 0;
+};
+
 // One open physical pad. It owns its HID handle, its feedback pipeline (the
 // translation from DualSense output reports to its own writes) and the guards
 // that put its outputs back to neutral. The session owns the virtual
@@ -166,6 +173,14 @@ public:
         (void)right;
     }
     virtual void pollFeedback() {}
+    // Diagnostics only (test-rumble --lt/--rt): replaces what the pipeline renders for
+    // the trigger motors with fixed levels until cleared with std::nullopt. Grips are
+    // untouched, and writes still go through the controller's own writer. Returns false
+    // when the pad has no trigger motors of its own (the default).
+    virtual bool setTriggerMotorOverride(std::optional<TriggerMotorLevels> levels) {
+        (void)levels;
+        return false;
+    }
     // Starts writers and streams; on failure, error is the complete message.
     virtual bool startFeedback(std::string& error) = 0;
     // Restarts the writer after a reattach; error is the raw cause.
