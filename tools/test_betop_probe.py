@@ -1,0 +1,402 @@
+"""Offline tests for betop_probe.py (no device, no `hid` module needed).
+
+Run: python -m unittest tools/test_betop_probe.py -v   (or: python -m pytest tools)
+"""
+import io
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import betop_probe as bp  # noqa: E402
+
+
+class FakeDevice:
+    """Stands in for hid.device(): records every write that reaches it."""
+
+    def __init__(self):
+        self.writes = []
+        self.features = []
+
+    def write(self, data):
+        self.writes.append(bytes(data))
+        return len(data)
+
+    def send_feature_report(self, data):
+        self.features.append(bytes(data))
+        return len(data)
+
+    def read(self, size, timeout_ms):
+        return []
+
+    def close(self):
+        pass
+
+
+def quiet_log():
+    return bp.Log(False, stream=io.StringIO())
+
+
+class DenyListTest(unittest.TestCase):
+    MUST_DENY = (0x31, 0x32, 0x33, 0x27, 0x37,  # T1.3 brief
+                 0x13, 0x23)                     # saveAppConfig / reloadAppConfig per kp70c.js
+
+    def test_deny_list_contains_required_opcodes(self):
+        for cmd in self.MUST_DENY:
+            self.assertIn(cmd, bp.DENIED_COMMANDS)
+
+    def test_deny_list_matches_js_op_sub_encoding(self):
+        self.assertEqual(bp.cmd_byte(0x3, 0x1), 0x13)  # saveAppConfig
+        self.assertEqual(bp.cmd_byte(0x3, 0x2), 0x23)  # reloadAppConfig
+        self.assertEqual(bp.cmd_byte(0x3, 0x3), 0x33)  # setRestoreFW
+        self.assertEqual(bp.cmd_byte(0x7, 0x2), 0x27)  # setMac
+        self.assertEqual(bp.cmd_byte(0x7, 0x3), 0x37)  # setTargetMac
+        self.assertEqual(bp.cmd_byte(0x1, 0x3), 0x31)  # exitMode
+
+    def test_denied_and_allowed_are_disjoint(self):
+        self.assertFalse(set(bp.DENIED_COMMANDS) & set(bp.ALLOWED_COMMANDS))
+
+    def test_send_raises_before_any_write_hid_output(self):
+        dev = FakeDevice()
+        t = bp.HidTransport(dev, 64, "output", quiet_log())
+        for cmd in self.MUST_DENY:
+            for payload in (b"", bytes(4), bytes(range(1, 7))):
+                pkt = bytes([0x02, cmd]) + payload
+                pkt += bytes(64 - len(pkt))
+                with self.assertRaises(bp.ForbiddenCommandError):
+                    t.send(pkt)
+        self.assertEqual(dev.writes, [])
+        self.assertEqual(t.tx, [])
+
+    def test_send_raises_before_any_write_feature_mode(self):
+        dev = FakeDevice()
+        t = bp.HidTransport(dev, 64, "feature", quiet_log())
+        for cmd in self.MUST_DENY:
+            with self.assertRaises(bp.ForbiddenCommandError):
+                t.send(bytes([0x02, cmd]) + bytes(62))
+        self.assertEqual(dev.features, [])
+
+    def test_io_layer_rechecks_even_if_send_is_bypassed(self):
+        dev = FakeDevice()
+        t = bp.HidTransport(dev, 64, "output", quiet_log())
+        with self.assertRaises(bp.ForbiddenCommandError):
+            t._io_write(bytes([0x02, 0x33]) + bytes(62))
+        self.assertEqual(dev.writes, [])
+
+    def test_build_packet_refuses_denied(self):
+        for cmd in self.MUST_DENY:
+            with self.assertRaises(bp.ForbiddenCommandError):
+                bp.build_packet(cmd)
+
+    def test_only_allow_list_passes_for_every_byte(self):
+        passed = set()
+        for cmd in range(256):
+            spec = bp.ALLOWED_COMMANDS.get(cmd)
+            payload = (spec[2] if spec and spec[2] is not None else bytes(spec[1] if spec else 0))
+            pkt = bytes([0x02, cmd]) + payload
+            pkt += bytes(64 - len(pkt))
+            try:
+                bp.assert_packet_allowed(pkt)
+                passed.add(cmd)
+            except bp.ForbiddenCommandError:
+                pass
+        self.assertEqual(passed, set(bp.ALLOWED_COMMANDS))
+
+    def test_brief_nibble_swapped_bytes_are_refused(self):
+        for cmd in (0x51, 0x52, 0x53, 0x54, 0x81):
+            with self.assertRaises(bp.ForbiddenCommandError):
+                bp.assert_packet_allowed(bytes([0x02, cmd]) + bytes(62))
+
+    def test_wrong_report_id_or_trailing_garbage_refused(self):
+        with self.assertRaises(bp.ForbiddenCommandError):
+            bp.assert_packet_allowed(bytes([0x01, 0x16]) + bytes(62))
+        bad = bytearray(bp.build_packet(0x15))
+        bad[40] = 0x33
+        with self.assertRaises(bp.ForbiddenCommandError):
+            bp.assert_packet_allowed(bytes(bad))
+        with self.assertRaises(bp.ForbiddenCommandError):  # test mode payload is fixed
+            bp.assert_packet_allowed(bytes([0x02, 0x17, 0x02]) + bytes(61))
+
+    def test_no_raw_send_subcommand(self):
+        sub = next(a for a in bp.build_parser()._actions if a.dest == "command")
+        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture"})
+
+
+class PacketTest(unittest.TestCase):
+    def test_vibrate_packet(self):
+        pkt = bp.build_packet(0x16, bp.vibrate_payload(1, 2, 3, 4), 64)
+        self.assertEqual(len(pkt), 64)
+        self.assertEqual(pkt[:6], bytes([0x02, 0x16, 1, 2, 3, 4]))
+        self.assertEqual(pkt[6:], bytes(58))
+
+    def test_vibrate_range(self):
+        with self.assertRaises(ValueError):
+            bp.vibrate_payload(256, 0, 0, 0)
+
+    def test_fixed_packets(self):
+        self.assertEqual(bp.build_packet(0x36, b"", 8), bytes([2, 0x36, 0, 0, 0, 0, 0, 0]))
+        self.assertEqual(bp.build_packet(0x17, b"\x01", 4), bytes([2, 0x17, 1, 0]))
+        self.assertEqual(bp.build_packet(0x21, b"\x00\x10", 4), bytes([2, 0x21, 0, 0x10]))
+        self.assertEqual(bp.cmd_byte(0x5, 0x1), 0x15)
+        self.assertEqual(bp.cmd_byte(0x8, 0x1), 0x18)
+        self.assertEqual(bp.cmd_byte(0x6, 0x1), 0x16)
+
+    def test_too_long(self):
+        with self.assertRaises(ValueError):
+            bp.build_packet(0x16, bytes(4), 4)
+
+    def test_motor_levels(self):
+        self.assertEqual(bp.motor_levels("gripL", 9), (9, 0, 0, 0))
+        self.assertEqual(bp.motor_levels("trigR", 9), (0, 0, 0, 9))
+        self.assertEqual(bp.motor_levels("all", 9), (9, 9, 9, 9))
+
+    def test_trim_packet(self):
+        self.assertEqual(bp.trim_packet(bp.build_packet(0x16, bytes(4))), bytes([2, 0x16, 0, 0, 0, 0]))
+        self.assertEqual(bp.trim_packet(bp.build_packet(0x21, b"\x00\x10")), bytes([2, 0x21, 0, 0x10]))
+
+
+class ModelTest(unittest.TestCase):
+    def test_pid_table(self):
+        self.assertEqual(bp.model_for_pid(0x5173)["slug"], "KP70C")
+        self.assertEqual(bp.model_for_pid(0x5173)["connection"], "wired")
+        d = bp.model_for_pid(0x5174)
+        self.assertEqual((d["slug"], d["connection"], d["pad_pid"]), ("KP70C", "dongle", 0x5173))
+        self.assertEqual(bp.model_for_pid(0x5130)["slug"], "KP70")
+        self.assertEqual(bp.model_for_pid(0x518B)["slug"], "KP70C1")
+        self.assertEqual(bp.model_for_pid(0x519E)["slug"], "KP70C4")
+        self.assertIsNone(bp.model_for_pid(0x1234))
+
+    def test_select_prefers_vendor_usage_page(self):
+        infos = [
+            {"index": 0, "path": "a", "vid": bp.VID, "pid": 0x5173, "model": "BTP-KP70C", "usage_page": 0x01},
+            {"index": 1, "path": "b", "vid": bp.VID, "pid": 0x5173, "model": "BTP-KP70C", "usage_page": 0xFF00},
+            {"index": 2, "path": "c", "vid": bp.VID, "pid": 0x5130, "model": "BTP-KP70A", "usage_page": 0xFF00},
+        ]
+        self.assertEqual(bp.select_interface(infos, None, None)["index"], 1)
+        self.assertEqual(bp.select_interface(infos, None, 0x5130)["index"], 2)
+        self.assertEqual(bp.select_interface(infos, "0", None)["index"], 0)
+        self.assertEqual(bp.select_interface(infos, "c", None)["index"], 2)
+        with self.assertRaises(LookupError):
+            bp.select_interface(infos, "9", None)
+        with self.assertRaises(LookupError):
+            bp.select_interface([], None, None)
+
+    def test_capture_filename(self):
+        import datetime
+        when = datetime.datetime(2026, 11, 26, 22, 5, 9)
+        self.assertEqual(bp.capture_filename("KP70C", "dongle", when), "KP70C-dongle-20261126-220509.txt")
+
+
+class DescriptorTest(unittest.TestCase):
+    def test_vendor_descriptor(self):
+        desc = bytes([
+            0x06, 0x00, 0xFF,  # Usage Page (Vendor 0xFF00)
+            0x09, 0x01,        # Usage 1
+            0xA1, 0x01,        # Collection (Application)
+            0x85, 0x02,        #   Report ID 2
+            0x75, 0x08,        #   Report Size 8
+            0x95, 0x3F,        #   Report Count 63
+            0x09, 0x01, 0x81, 0x02,  # Input
+            0x09, 0x01, 0x91, 0x02,  # Output
+            0x85, 0x03, 0x95, 0x07,
+            0x09, 0x01, 0xB1, 0x02,  # Feature, ID 3, 7 bytes
+            0xC0,
+        ])
+        r = bp.parse_report_descriptor(desc)
+        self.assertEqual(r["input"], {2: 64})
+        self.assertEqual(r["output"], {2: 64})
+        self.assertEqual(r["feature"], {3: 8})
+        self.assertEqual(bp.packet_len_from_descriptor(r, "output"), 64)
+        self.assertIsNone(bp.packet_len_from_descriptor(r, "feature"))
+
+    def test_no_report_id(self):
+        desc = bytes([0x75, 0x08, 0x95, 0x20, 0x91, 0x02])
+        self.assertEqual(bp.parse_report_descriptor(desc)["output"], {0: 32})
+
+
+class DecodeTest(unittest.TestCase):
+    def test_base_info(self):
+        d = bytes([2, 0x15, 87, 0, 0x21, 0, 0, 0x34, 0x12, 0xFF, 0x00]) + bytes(53)
+        r = bp.decode_reply(d)
+        self.assertEqual((r["kind"], r["battery_level"], r["charge_state"], r["panel"], r["panel_mask"]),
+                         ("base_info", 87, 1, 0x1234, 0x00FF))
+
+    def test_fw_info(self):
+        r = bp.decode_reply(bytes([2, 0x55, 1, 2, 3, 9]) + bytes(58))
+        self.assertEqual((r["kind"], r["fw"], r["fw_conn"]), ("fw_info", "1.2.3", 9))
+        self.assertEqual(bp.decode_reply(bytes([2, 0x18, 4, 5, 6]))["fw"], "4.5.6")
+
+    def test_test_data_signed(self):
+        d = bytearray(64)
+        d[0:2] = bytes([2, 0x35])
+        d[2:4] = (-5 & 0xFFFF).to_bytes(2, "little")
+        d[12:14] = (4000).to_bytes(2, "little")
+        r = bp.decode_reply(bytes(d))
+        self.assertEqual(r["kind"], "test_data")
+        self.assertEqual(r["gyr"][0], -5)
+        self.assertEqual(r["acc"][2], 4000)
+
+    def test_unknown_and_foreign(self):
+        self.assertEqual(bp.decode_reply(bytes([2, 0x99]))["kind"], "unknown")
+        self.assertIsNone(bp.decode_reply(bytes([1, 0x15])))
+
+    def test_percentile(self):
+        self.assertEqual(bp.percentile([3, 1, 2, 4], 50), 2)
+        self.assertEqual(bp.percentile(list(range(1, 101)), 99), 99)
+        self.assertIsNone(bp.percentile([], 50))
+
+
+class CliTest(unittest.TestCase):
+    def parse(self, *argv):
+        return bp.build_parser().parse_args(list(argv))
+
+    def test_rumble_options(self):
+        a = self.parse("rumble", "--motor", "trigL", "--level", "0x40", "--ms", "250", "--json", "--dry-run")
+        self.assertEqual((a.motor, a.level, a.ms, a.json, a.dry_run), ("trigL", 64, 250, True, True))
+
+    def test_bad_values(self):
+        for argv in (["rumble", "--level", "256"], ["rumble", "--motor", "nope"],
+                     ["info", "--packet-len", "2"], ["raw", "02", "33"]):
+            with self.assertRaises(SystemExit):
+                with unittest.mock.patch("sys.stderr", io.StringIO()):
+                    self.parse(*argv)
+
+    def test_pid_parsing(self):
+        self.assertEqual(self.parse("info", "--pid", "5174").pid, 0x5174)
+        self.assertEqual(self.parse("info", "--pid", "0x512F").pid, 0x512F)
+
+    def run_json(self, *argv):
+        out = io.StringIO()
+        with unittest.mock.patch("sys.stderr", io.StringIO()):
+            rc = bp.main(list(argv), stdout=out)
+        self.assertEqual(rc, 0)
+        return json.loads(out.getvalue())
+
+    def test_dry_run_rumble_always_ends_with_stop(self):
+        r = self.run_json("rumble", "--dry-run", "--json", "--ms", "100", "--level", "200")
+        tx = [e["hex"] for e in r["tx"]]
+        self.assertEqual(tx[-3:], ["02 16 00 00 00 00", "02 16 00 00 00 00", "02 36"])
+        self.assertIn("02 16 C8 00 00 00", tx)
+        self.assertIn("02 16 00 00 00 C8", tx)
+        self.assertIn("02 16 C8 C8 C8 C8", tx)
+
+    def test_dry_run_info(self):
+        r = self.run_json("info", "--dry-run", "--json")
+        self.assertEqual([e["hex"] for e in r["tx"]], ["02 15", "02 55", "02 18"])
+
+    def test_dry_run_read_test_mode(self):
+        r = self.run_json("read", "--dry-run", "--json", "--test-mode")
+        tx = [e["hex"] for e in r["tx"]]
+        self.assertEqual(tx[0], "02 17 01")
+        self.assertIn("02 35", tx)
+        self.assertIn("02 45", tx)
+        self.assertEqual(tx[-1], "02 36")
+        self.assertNotIn("02 13", tx)
+
+    def test_dry_run_rate(self):
+        r = self.run_json("rate", "--dry-run", "--json")
+        self.assertEqual(r["writes"], 4)
+        self.assertEqual(r["tx"][-1]["hex"], "02 36")
+
+    def test_dry_run_capture_writes_nothing(self):
+        r = self.run_json("capture", "--dry-run", "--json", "--pid", "5174", "--test-mode")
+        self.assertTrue(r["file"].endswith(".txt"))
+        self.assertIn("KP70C-dongle-", r["file"])
+        self.assertFalse(Path(r["file"]).exists())
+
+    def test_guard_stops_on_interrupt(self):
+        t = bp.DryRunTransport(64, "output", quiet_log())
+        with self.assertRaises(KeyboardInterrupt):
+            with bp.FeedbackGuard(t):
+                bp.send_vibrate(t, (255, 255, 255, 255))
+                raise KeyboardInterrupt
+        self.assertEqual([e["hex"] for e in t.tx][-3:], ["02 16 00 00 00 00", "02 16 00 00 00 00", "02 36"])
+
+
+VENDOR_DESC = bytes([0x06, 0x00, 0xFF, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x02, 0x75, 0x08, 0x95, 0x3F,
+                     0x09, 0x01, 0x81, 0x02, 0x09, 0x01, 0x91, 0x02, 0xC0])
+
+
+class FakeHidModule:
+    """Minimal stand-in for the `hid` package: one KP70C wired vendor interface."""
+
+    def __init__(self, devices):
+        self.devices = devices
+        self.opened = []
+
+    def enumerate(self, vid=0, pid=0):
+        return [d for d in self.devices if d["vendor_id"] == vid]
+
+    def device(self):
+        mod = self
+
+        class Dev(FakeDevice):
+            def __init__(self):
+                super().__init__()
+                self.replies = [bytes([2, 0x55, 1, 2, 3, 0]) + bytes(58)]
+
+            def open_path(self, path):
+                mod.opened.append(self)
+
+            def get_report_descriptor(self):
+                return list(VENDOR_DESC)
+
+            def read(self, size, timeout_ms):
+                return list(self.replies.pop(0)) if self.replies else []
+
+        return Dev()
+
+
+def fake_kp70c():
+    return {"vendor_id": 0x20BC, "product_id": 0x5173, "path": b"\\\\?\\hid#vid_20bc&pid_5173&mi_03",
+            "interface_number": 3, "usage_page": 0xFF00, "usage": 1, "product_string": "KP70C",
+            "manufacturer_string": "BETOP", "serial_number": "", "release_number": 0x100}
+
+
+class FakeHidEndToEndTest(unittest.TestCase):
+    def run_main(self, fake, *argv):
+        out = io.StringIO()
+        with unittest.mock.patch.object(bp, "import_hid", return_value=fake), \
+                unittest.mock.patch("sys.stderr", io.StringIO()):
+            rc = bp.main(list(argv), stdout=out)
+        return rc, json.loads(out.getvalue())
+
+    def test_rumble_via_hid_transport_stops_motors(self):
+        fake = FakeHidModule([fake_kp70c()])
+        rc, r = self.run_main(fake, "rumble", "--motor", "trigL", "--level", "77", "--ms", "20",
+                              "--refresh-ms", "0", "--gap-ms", "5", "--json")
+        self.assertEqual(rc, 0)
+        self.assertEqual(r["device"]["packet_len"], 64)
+        self.assertEqual(r["device"]["packet_len_source"], "report descriptor")
+        writes = fake.opened[-1].writes
+        self.assertTrue(all(len(w) == 64 for w in writes))
+        self.assertEqual(writes[0][:6], bytes([2, 0x16, 0, 0, 77, 0]))
+        self.assertEqual([w[:2] for w in writes[-3:]], [b"\x02\x16", b"\x02\x16", b"\x02\x36"])
+        self.assertEqual(writes[-2][2:6], bytes(4))
+        self.assertEqual(r["steps"][0]["replies"][0]["decoded"]["fw"], "1.2.3")
+
+    def test_info_and_list(self):
+        fake = FakeHidModule([fake_kp70c()])
+        rc, r = self.run_main(fake, "info", "--json", "--wait-ms", "20")
+        self.assertEqual(rc, 0)
+        self.assertEqual([e["hex"] for e in r["tx"]], ["02 15", "02 55", "02 18"])
+        rc, r = self.run_main(fake, "list", "--json")
+        self.assertEqual(r["interfaces"][0]["slug"], "KP70C")
+        self.assertEqual(r["interfaces"][0]["reports"]["output"], {"2": 64})  # JSON keys are strings
+
+    def test_capture_without_device_still_saves_listing(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            with unittest.mock.patch.object(bp, "repo_root", return_value=Path(tmp)):
+                rc, r = self.run_main(FakeHidModule([]), "capture", "--json")
+            self.assertEqual(rc, 2)
+            files = list((Path(tmp) / "docs" / "protocol" / "captures").glob("unknown-unknown-*.txt"))
+            self.assertEqual(len(files), 1)
+            self.assertIn("=== JSON ===", files[0].read_text(encoding="utf-8"))
+
+
+import unittest.mock  # noqa: E402
+
+if __name__ == "__main__":
+    unittest.main()

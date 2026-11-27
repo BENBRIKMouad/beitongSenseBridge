@@ -2,6 +2,8 @@
 
 #include "cli/DeviceOpenRetry.h"
 #include "cli/JsonSupport.h"
+#include "devices/ControllerSelection.h"
+#include "devices/PhysicalController.h"
 #include "diagnostics/HidDiagnostics.h"
 #include "dualsense/DualSenseFirmware.h"
 #include "dualsense/DualSenseInput.h"
@@ -58,17 +60,9 @@ std::optional<asb::flydigi::Apex5Device> openSelectedIndex(
 std::optional<asb::flydigi::Apex5Device> openSelectedIndex(
     std::optional<std::size_t> requested, std::string& error);
 
-struct CandidateSelection {
-    std::size_t candidates = 0;
-    std::size_t selected = 0;
-};
-
 std::vector<asb::HidDeviceInfo> orderedCandidates(std::string& error);
 std::string severalControllersError(std::size_t count);
-std::string describeCandidateSelection(const CandidateSelection& selection,
-                                       const asb::flydigi::Apex5Device& device);
-std::optional<asb::flydigi::Apex5Device> openFirstVerifiedCandidate(
-    const std::function<bool()>& shouldStop, std::string& error,
-    DeviceOpenFailure& failure, CandidateSelection& selection);
+std::string describeCandidateSelection(const asb::devices::ControllerSelection& selection,
+                                       const asb::devices::PhysicalController& controller);
 
 } // namespace asb::cli

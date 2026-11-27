@@ -17,6 +17,7 @@ endif()
 
 add_library(asb_core STATIC
     src/core/ApexProfileRestoreGuard.cpp
+    src/devices/ControllerSelection.cpp
     src/diagnostics/Apex4GyroCapture.cpp
     src/diagnostics/HidDiagnostics.cpp
     src/dualsense/DualSenseFeedback.cpp
@@ -95,6 +96,8 @@ add_executable(ApexSenseBridge
     src/cli/DeviceCommands.cpp
     src/cli/VirtualDualSenseCommand.cpp
     src/cli/BridgeCommand.cpp
+    src/devices/ControllerRegistry.cpp
+    src/flydigi/FlydigiController.cpp
     ${ASB_RC_FILE}
 )
 target_link_libraries(ApexSenseBridge PRIVATE asb_core)
@@ -554,6 +557,15 @@ if(BUILD_TESTING)
     add_test(NAME audio_endpoint_identity_guard
              COMMAND ApexSenseBridgeAudioEndpointProtectionTests)
 
+    add_executable(ApexSenseBridgeDeviceSeamTests tests/test_device_seam.cpp)
+    target_link_libraries(ApexSenseBridgeDeviceSeamTests PRIVATE asb_core)
+    if(MSVC)
+        target_compile_options(ApexSenseBridgeDeviceSeamTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ApexSenseBridgeDeviceSeamTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME device_seam COMMAND ApexSenseBridgeDeviceSeamTests)
+
     if(WIN32)
         add_test(NAME trigger_position_capture_analysis
                  COMMAND powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass
@@ -623,4 +635,26 @@ if(BUILD_TESTING)
                          -ExecutionPolicy Bypass
                          -File ${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify-version-consistency.ps1)
     endif()
+endif()
+
+# ---- Betop (BEITONG KP70/KP70C) pure protocol module (T3.1) ----
+add_library(asb_betop_protocol STATIC src/betop/BetopProtocol.cpp)
+target_include_directories(asb_betop_protocol PUBLIC src)
+if(MSVC)
+    target_compile_options(asb_betop_protocol PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(asb_betop_protocol PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+if(BUILD_TESTING)
+    add_executable(ApexSenseBridgeBetopProtocolTests tests/test_betop_protocol.cpp)
+    target_link_libraries(ApexSenseBridgeBetopProtocolTests PRIVATE asb_betop_protocol)
+    target_include_directories(ApexSenseBridgeBetopProtocolTests PRIVATE tests)
+    target_compile_definitions(ApexSenseBridgeBetopProtocolTests PRIVATE
+        BETOP_GOLDEN_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/betop_golden.json")
+    if(MSVC)
+        target_compile_options(ApexSenseBridgeBetopProtocolTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ApexSenseBridgeBetopProtocolTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME betop_protocol COMMAND ApexSenseBridgeBetopProtocolTests)
 endif()

@@ -4,6 +4,7 @@
 #include "core/RumbleResetGuard.h"
 #include "core/ApexMotionDiagnosticGuard.h"
 #include "core/MotionTilt.h"
+#include "devices/ControllerRegistry.h"
 #include "diagnostics/Apex4GyroCapture.h"
 #include "diagnostics/HidDiagnostics.h"
 #include "dualsense/DualSenseFirmware.h"
@@ -312,7 +313,8 @@ int commandInputStatus(int argc, char** argv) {
 
 int commandList() {
     std::string error;
-    const auto candidates = orderedCandidates(error);
+    const auto candidates = asb::devices::findControllerCandidates(
+        asb::devices::registeredControllerFamilies(), error);
     if (!error.empty()) {
         std::cerr << "HID enumeration warning: " << error << "\n";
     }
@@ -322,7 +324,7 @@ int commandList() {
     }
     std::cout << "Found " << candidates.size() << " candidate(s):\n\n";
     for (std::size_t i = 0; i < candidates.size(); ++i) {
-        printDevice(candidates[i], i);
+        printDevice(candidates[i].info, i);
     }
     return 0;
 }
@@ -349,41 +351,15 @@ int commandDryRun() {
 
 int commandIdentify(int argc, char** argv) {
     std::string error;
-    auto device = openSelected(argc, argv, error);
-    if (!device) {
+    auto failure = asb::devices::ControllerOpenFailure::Other;
+    const auto controller = asb::devices::openControllerAt(
+        asb::devices::registeredControllerFamilies(), parseIndex(argc, argv), {}, error,
+        failure);
+    if (!controller) {
         std::cerr << "Identity check failed: " << error << '\n';
         return 3;
     }
-
-    const auto& identity = device->identity();
-    std::cout << "Verified: " << identity->describe() << '\n'
-              << "Connection: " << (identity->isWired() ? "wired" : "dongle")
-              << " (raw " << static_cast<unsigned int>(identity->connectionTypeRaw()) << ")\n";
-    if (identity->hasBatteryLevel()) {
-        std::cout << "Battery level: "
-                  << static_cast<unsigned int>(identity->batteryLevel())
-                  << " (" << static_cast<unsigned int>(identity->batteryPercent()) << "%)"
-                  << (identity->isCharging() ? " (charging)" : "") << '\n';
-    } else if (identity->isApex6()) {
-        std::cout << "Battery level: not reported by the controller\n";
-    }
-    std::cout << "Adaptive triggers: ";
-    const auto apex4Capability =
-        asb::flydigi::classifyApex4TriggerInterface(device->info());
-    if (apex4Capability ==
-        asb::flydigi::Apex4TriggerInterfaceCapability::Degraded32Byte) {
-        std::cout << "partial (degraded 32-byte Apex 4 interface; LT may work, RT unavailable)\n"
-                  << "Action: reconnect the controller/receiver until this command reports "
-                     "the full 64-byte Apex 4 interface.\n";
-    } else if (apex4Capability ==
-               asb::flydigi::Apex4TriggerInterfaceCapability::Full64Byte) {
-        std::cout << "yes (full 64-byte Apex 4 interface)\n";
-    } else {
-        std::cout << (identity->supportsAdaptiveTriggers() ? "yes" : "no") << '\n';
-    }
-    std::cout
-              << "Realtime voice-coil haptics: "
-              << (identity->supportsRealtimeHaptics() ? "yes" : "no") << '\n';
+    controller->writeIdentity(std::cout);
     return 0;
 }
 

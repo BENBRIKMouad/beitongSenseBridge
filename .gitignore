@@ -1,3 +1,9 @@
+# Proprietary Betop app (reverse-engineering reference only, never commit)
+betopgame/
+# Extracted Betop JS (proprietary, untrusted data, never commit)
+re/betop-asar-js/
+
+# ---- Upstream ApexSenseBridge .gitignore (45258a2) ----
 # Compilation / build outputs
 build/
 build-win/
@@ -176,3 +182,15 @@ ISSUE_TRIAGE_*.md
 *GYRO_CAPTURE*
 *GYRO_VALIDATION*
 *TRIAGE*
+
+# ---- Beitong Sense Bridge overrides ----
+# Upstream ignores every captures/ dir; keep the T1.3 protocol captures tracked.
+!docs/protocol/captures/
+# *GYRO_CAPTURE* matches this build input on case-insensitive filesystems (upstream tracks it).
+!tests/test_apex4_gyro_capture.cpp
+# Probe virtualenv (T1.3)
+tools/.venv/
+
+# T1.2 static RE outputs and venv (never commit)
+re/native/
+re/.venv/

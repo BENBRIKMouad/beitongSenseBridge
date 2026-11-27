@@ -1,0 +1,973 @@
+#!/usr/bin/env python3
+"""Safe hidapi probe for BEITONG (Betop) KP70 / KP70 6D controllers (task T1.3).
+
+Run `python tools/betop_probe.py --help`. Every subcommand takes --json, --device,
+--pid, --dry-run, --packet-len and --write-mode. --dry-run never opens a device and
+needs no `hid` module.
+
+Protocol source: Betop's app JS (kp70c.js and siblings), read as data only.
+Wire command byte = op | (sub << 4); every packet starts with report ID 0x02.
+
+IMPORTANT, differs from docs/PLAN.md and the T1.3 brief: the JS builds these bytes
+    getBaseInfo   0x5|1<<4 = 0x15    (not 0x51)     getKeyEvent    0x25 (not 0x52)
+    getTestData   0x5|3<<4 = 0x35    (not 0x53)     getTestDataExt 0x45 (not 0x54)
+    getRemoteInfo 0x8|1<<4 = 0x18    (not 0x81)     getFWInfo      0x55
+    saveAppConfig 0x3|1<<4 = 0x13    FLASH WRITE: this is NOT "exit test mode"
+    reloadAppConfig 0x23, setRestoreFW 0x33, exitMode 0x1|3<<4 = 0x31
+The nibble-swapped bytes from the brief (0x51, 0x52, 0x53, 0x54, 0x81) are unknown
+op/sub pairs (0x53 is op 3 = the flash family) and are never sent. The app has no
+"exit test mode" command: it just closes. This probe leaves test mode by asking you
+to unplug / power-cycle the pad.
+
+SAFETY: Transport.send() is the only path to the device. It calls
+assert_packet_allowed() before any write: denied bytes raise ForbiddenCommandError,
+anything not on the small allow-list raises too. There is no raw-bytes command.
+"""
+from __future__ import annotations
+
+import argparse
+import atexit
+import ctypes
+import datetime as _dt
+import json
+import math
+import os
+import signal
+import sys
+import time
+from pathlib import Path
+
+# --------------------------------------------------------------------------- tables
+
+VID = 0x20BC
+ALT_VID = 0x20DD  # the app registers DONGLE_PID under this VID too (likely update/boot mode); listed, never opened
+REPORT_ID = 0x02
+DEFAULT_PACKET_LEN = 64  # RegisterDev2(..., 64, ...) in every kp70*.js
+APP_WRITE_DELAY_MS = 16  # SetHidWriteDelay(16) in every kp70*.js
+
+# pad PID -> (Betop model id, short slug, description). Dongle PID = pad PID + 1.
+MODELS: dict[int, tuple[str, str, str]] = {
+    0x512F: ("BTP-KP70A", "KP70", "KP70 AI flagship"),
+    0x515F: ("BTP-KP70B", "KP70B", "KP70 AI smart-control flagship"),
+    0x516D: ("BTP-KP70A1", "KP70A1", "KP70 Year-of-the-Horse limited"),
+    0x5173: ("BTP-KP70C", "KP70C", "KP70 6D upgrade (KP706D)"),
+    0x518A: ("BTP-KP70C1", "KP70C1", "KP70 6D collab edition 1"),
+    0x518C: ("BTP-KP70C2", "KP70C2", "KP70 6D collab edition 2"),
+    0x519B: ("BTP-KP70C3", "KP70C3", "KP70 6D collab edition 3"),
+    0x519D: ("BTP-KP70C4", "KP70C4", "KP70 6D collab edition 4"),
+}
+
+
+def cmd_byte(op: int, sub: int) -> int:
+    """Wire command byte, exactly as the JS builds it: op | (sub << 4)."""
+    if not (0 <= op <= 0xF and 0 <= sub <= 0xF):
+        raise ValueError("op and sub are nibbles")
+    return op | (sub << 4)
+
+
+# Hard-coded deny-list. Checked first, in the single send path, before any write.
+DENIED_COMMANDS: dict[int, str] = {
+    0x13: "saveAppConfig (op 3 sub 1): writes config to flash",
+    0x23: "reloadAppConfig (op 3 sub 2): reloads config from flash",
+    0x33: "setRestoreFW (op 3 sub 3): restore firmware / factory config",
+    0x31: "exitMode (op 1 sub 3): on the T1.3 deny-list",
+    0x32: "op 2 sub 3 (unknown profile op): on the T1.3 deny-list",
+    0x27: "getMac/setMac (op 7 sub 2): pairing MAC",
+    0x37: "getTargetMac/setTargetMac (op 7 sub 3): pairing target MAC",
+    0x22: "setProfileData (op 2 sub 2, type 0): profile write",
+    0x62: "setProfileData (op 2 sub 2, type 1): profile write",
+    0xA2: "setProfileData (op 2 sub 2, type 2): profile write",
+    0xE2: "setProfileData (op 2 sub 2, type 3): profile write",
+    0x14: "firmware-update handshake (T1.2)",
+    0x0F: "firmware-data tunnel (T1.2)",
+    0x86: "macro recording (T1.2)",
+}
+
+# Allow-list: cmd -> (name, payload length, fixed payload or None). Bytes after the
+# payload must be zero (the vibrate's 8 trailing zero bytes are covered by that).
+ALLOWED_COMMANDS: dict[int, tuple[str, int, bytes | None]] = {
+    0x15: ("getBaseInfo", 0, b""),
+    0x25: ("getKeyEvent", 0, b""),
+    0x55: ("getFWInfo", 0, b""),
+    0x18: ("getRemoteInfo", 0, b""),
+    0x16: ("setVibrate", 4, None),
+    0x36: ("setFuncReset", 0, b""),
+    0x17: ("enterTestMode", 1, b"\x01"),
+    0x35: ("getTestData", 0, b""),
+    0x45: ("getTestDataExt", 0, b""),
+    0x21: ("ping (syncMode type 2)", 2, b"\x00\x10"),
+}
+
+CMD_BASE_INFO, CMD_KEY_EVENT, CMD_FW_INFO, CMD_REMOTE_INFO = 0x15, 0x25, 0x55, 0x18
+CMD_VIBRATE, CMD_RESET, CMD_TEST_MODE, CMD_TEST_DATA, CMD_TEST_DATA_EXT, CMD_PING = (
+    0x16, 0x36, 0x17, 0x35, 0x45, 0x21)
+
+MOTORS = ("gripL", "gripR", "trigL", "trigR")
+
+
+class ForbiddenCommandError(RuntimeError):
+    """Raised before any write when a packet is denied or not on the allow-list."""
+
+
+def assert_packet_allowed(packet: bytes) -> None:
+    packet = bytes(packet)
+    if len(packet) < 2:
+        raise ForbiddenCommandError("packet shorter than report ID + command byte")
+    if packet[0] != REPORT_ID:
+        raise ForbiddenCommandError(f"report ID 0x{packet[0]:02X} refused (only 0x02)")
+    cmd = packet[1]
+    if cmd in DENIED_COMMANDS:
+        raise ForbiddenCommandError(f"command 0x{cmd:02X} is deny-listed: {DENIED_COMMANDS[cmd]}")
+    spec = ALLOWED_COMMANDS.get(cmd)
+    if spec is None:
+        raise ForbiddenCommandError(f"command 0x{cmd:02X} is not on the allow-list")
+    name, plen, fixed = spec
+    payload = packet[2:2 + plen]
+    if len(payload) != plen:
+        raise ForbiddenCommandError(f"{name}: payload must be {plen} bytes")
+    if fixed is not None and payload != fixed:
+        raise ForbiddenCommandError(f"{name}: payload must be {fixed.hex(' ')}")
+    if any(packet[2 + plen:]):
+        raise ForbiddenCommandError(f"{name}: bytes after the payload must be zero")
+
+
+def build_packet(cmd: int, payload: bytes = b"", length: int = DEFAULT_PACKET_LEN) -> bytes:
+    """Report ID + command + payload, zero-padded to `length` (which includes the ID)."""
+    body = bytes([REPORT_ID, cmd]) + bytes(payload)
+    if len(body) > length:
+        raise ValueError(f"packet needs {len(body)} bytes, packet length is {length}")
+    packet = body + bytes(length - len(body))
+    assert_packet_allowed(packet)
+    return packet
+
+
+def vibrate_payload(grip_l: int, grip_r: int, trig_l: int, trig_r: int) -> bytes:
+    levels = (grip_l, grip_r, trig_l, trig_r)
+    if any(not (0 <= v <= 255) for v in levels):
+        raise ValueError("vibrate levels are 0..255")
+    return bytes(levels)  # + 8 zero bytes in the JS, provided by the zero padding
+
+
+def motor_levels(motor: str, level: int) -> tuple[int, int, int, int]:
+    if motor == "all":
+        return (level,) * 4  # type: ignore[return-value]
+    return tuple(level if m == motor else 0 for m in MOTORS)  # type: ignore[return-value]
+
+
+# --------------------------------------------------------------------------- pure helpers
+
+def model_for_pid(pid: int) -> dict | None:
+    """{'model', 'slug', 'name', 'connection', 'pad_pid'} or None for unknown PIDs."""
+    if pid in MODELS:
+        mid, slug, name = MODELS[pid]
+        return {"model": mid, "slug": slug, "name": name, "connection": "wired", "pad_pid": pid}
+    if pid - 1 in MODELS:
+        mid, slug, name = MODELS[pid - 1]
+        return {"model": mid, "slug": slug, "name": name, "connection": "dongle", "pad_pid": pid - 1}
+    return None
+
+
+def hexs(data) -> str:
+    return bytes(data).hex(" ").upper()
+
+
+def trim_packet(packet: bytes) -> bytes:
+    """Drop the zero padding but keep report ID, command and the full defined payload."""
+    packet = bytes(packet)
+    keep = 2 + ALLOWED_COMMANDS.get(packet[1], ("", 0, None))[1] if len(packet) > 1 else len(packet)
+    return packet[:max(keep, len(packet.rstrip(b"\x00")))]
+
+
+def _u16(d: bytes, i: int) -> int:
+    return d[i] | (d[i + 1] << 8)  # PROT_BE = 0: little-endian
+
+
+def _i16(d: bytes, i: int) -> int:
+    v = _u16(d, i)
+    return v - 0x10000 if v & 0x8000 else v
+
+
+def decode_reply(data) -> dict | None:
+    """Decode a vendor reply (byte 0 = report ID 0x02) using the JS _datacb layout."""
+    d = bytes(data)
+    if len(d) < 2 or d[0] != REPORT_ID:
+        return None
+    h = d[1]
+    op, sub = h & 0xF, h >> 4
+    out: dict = {"op": op, "sub": sub}
+
+    def need(n: int) -> bool:
+        return len(d) >= n
+
+    if op == 0x1 and sub in (1, 2) and need(5):
+        out.update(kind="sync" if sub == 1 else "ping", mode_cur=d[2] & 0xF, mode_default=d[2] >> 4,
+                   profile_cur=d[3] & 0xF, app_channel=d[3] >> 4,
+                   default_profile_xinput=d[4] & 0xF, default_profile_ns=d[4] >> 4)
+    elif op == 0x5 and sub == 1 and need(11):
+        out.update(kind="base_info", battery_level=d[2], charge_state=d[4] & 0xF,
+                   panel=_u16(d, 7), panel_mask=_u16(d, 9))
+    elif op == 0x5 and sub == 5 and need(6):
+        out.update(kind="fw_info", fw=f"{d[2]}.{d[3]}.{d[4]}", fw_conn=d[5])
+    elif op == 0x8 and sub == 1 and need(5):
+        out.update(kind="remote_fw_info", fw=f"{d[2]}.{d[3]}.{d[4]}")
+    elif op == 0x5 and sub == 2 and need(21):
+        out.update(kind="key_event", raw10=hexs(d[2:12]), key9=hexs(d[12:21]))
+    elif op == 0x5 and sub in (3, 4) and need(15):
+        out.update(kind="test_data" if sub == 3 else "test_data_ext",
+                   gyr=[_i16(d, 2), _i16(d, 4), _i16(d, 6)],
+                   acc=[_i16(d, 8), _i16(d, 10), _i16(d, 12)], mode_sw=d[14])
+        if sub == 3 and need(20):
+            out.update(cali_result=_u16(d, 15), stick_level_l=d[17], stick_level_r=d[18],
+                       stick_touch_l=d[19] & 1, stick_touch_r=(d[19] >> 1) & 1)
+        if sub == 4 and need(51):
+            names = ["lx_adc", "ly_adc", "rx_adc", "ry_adc", "lt_adc", "rt_adc",
+                     "lx_max", "ly_max", "rx_max", "ry_max", "lx_min", "ly_min", "rx_min", "ry_min",
+                     "lt_max", "rt_max", "lt_min", "rt_min"]
+            out.update({n: _u16(d, 15 + 2 * i) for i, n in enumerate(names)})
+    elif op == 0x7 and sub == 1:
+        out.update(kind="test_mode_ack")
+    else:
+        out.update(kind="unknown")
+    return out
+
+
+# HID report descriptor: we only need report sizes per (kind, report ID).
+def parse_report_descriptor(desc) -> dict:
+    """Return {'input'|'output'|'feature': {report_id: bytes_including_id_if_nonzero}}."""
+    d = bytes(desc)
+    bits: dict[str, dict[int, int]] = {"input": {}, "output": {}, "feature": {}}
+    state = {"size": 0, "count": 0, "id": 0}
+    stack: list[dict] = []
+    i = 0
+    while i < len(d):
+        prefix = d[i]
+        if prefix == 0xFE:  # long item
+            if i + 1 >= len(d):
+                break
+            i += 3 + d[i + 1]
+            continue
+        size = (0, 1, 2, 4)[prefix & 3]
+        typ, tag = (prefix >> 2) & 3, prefix >> 4
+        val = int.from_bytes(d[i + 1:i + 1 + size], "little") if size else 0
+        i += 1 + size
+        if typ == 1:  # global
+            if tag == 0x7:
+                state["size"] = val
+            elif tag == 0x8:
+                state["id"] = val
+            elif tag == 0x9:
+                state["count"] = val
+            elif tag == 0xA:
+                stack.append(dict(state))
+            elif tag == 0xB and stack:
+                state = stack.pop()
+        elif typ == 0 and tag in (0x8, 0x9, 0xB):  # Input / Output / Feature
+            kind = {0x8: "input", 0x9: "output", 0xB: "feature"}[tag]
+            rid = state["id"]
+            bits[kind][rid] = bits[kind].get(rid, 0) + state["size"] * state["count"]
+    out: dict[str, dict[int, int]] = {}
+    for kind, per_id in bits.items():
+        out[kind] = {rid: (b + 7) // 8 + (1 if rid else 0) for rid, b in per_id.items() if b}
+    return out
+
+
+def packet_len_from_descriptor(desc_info: dict | None, write_mode: str) -> int | None:
+    if not desc_info:
+        return None
+    return desc_info.get("feature" if write_mode == "feature" else "output", {}).get(REPORT_ID)
+
+
+def percentile(values: list[float], p: float) -> float | None:
+    if not values:
+        return None
+    s = sorted(values)
+    k = max(0, min(len(s) - 1, math.ceil(p / 100.0 * len(s)) - 1))  # nearest rank
+    return s[k]
+
+
+def capture_filename(slug: str, connection: str, when: _dt.datetime) -> str:
+    return f"{slug}-{connection}-{when.strftime('%Y%m%d-%H%M%S')}.txt"
+
+
+def select_interface(infos: list[dict], device: str | None, pid: int | None) -> dict:
+    """Pick the interface to open. `device` is a `list` index or a HID path."""
+    if device is not None:
+        if device.isdigit():
+            idx = int(device)
+            for info in infos:
+                if info["index"] == idx:
+                    return info
+            raise LookupError(f"no interface with index {idx}; run `list`")
+        for info in infos:
+            if info["path"] == device:
+                return info
+        raise LookupError(f"no interface with path {device!r}; run `list`")
+    cands = [i for i in infos if i["vid"] == VID and i["model"] is not None]
+    if pid is not None:
+        cands = [i for i in cands if i["pid"] == pid]
+    vendor = [i for i in cands if i["usage_page"] >= 0xFF00]
+    pick = vendor or cands
+    if not pick:
+        raise LookupError("no known KP70 interface found; run `list` and pass --device")
+    return pick[0]
+
+
+# --------------------------------------------------------------------------- environment
+
+def import_hid():
+    try:
+        import hid  # noqa: PLC0415 (lazy on purpose: --dry-run and tests work without it)
+    except ImportError as e:
+        raise SystemExit("The `hid` module is missing. Install it with `pip install hidapi` "
+                         "(see tools/requirements.txt), or use --dry-run.") from e
+    return hid
+
+
+def xinput_slots() -> list[dict] | None:
+    """XInputGetState on slots 0..3. None if XInput is unavailable (non-Windows)."""
+    if os.name != "nt":
+        return None
+
+    class GAMEPAD(ctypes.Structure):
+        _fields_ = [("wButtons", ctypes.c_ushort), ("bLeftTrigger", ctypes.c_ubyte),
+                    ("bRightTrigger", ctypes.c_ubyte), ("sThumbLX", ctypes.c_short),
+                    ("sThumbLY", ctypes.c_short), ("sThumbRX", ctypes.c_short),
+                    ("sThumbRY", ctypes.c_short)]
+
+    class STATE(ctypes.Structure):
+        _fields_ = [("dwPacketNumber", ctypes.c_uint), ("Gamepad", GAMEPAD)]
+
+    dll = None
+    for name in ("xinput1_4", "xinput1_3", "xinput9_1_0"):
+        try:
+            dll = ctypes.WinDLL(name)
+            break
+        except OSError:
+            continue
+    if dll is None:
+        return None
+    slots = []
+    for i in range(4):
+        st = STATE()
+        rc = dll.XInputGetState(i, ctypes.byref(st))
+        g = st.Gamepad
+        slots.append({"slot": i, "connected": rc == 0, "rc": rc,
+                      "buttons": f"0x{g.wButtons:04X}" if rc == 0 else None,
+                      "lt": g.bLeftTrigger if rc == 0 else None,
+                      "rt": g.bRightTrigger if rc == 0 else None})
+    return slots
+
+
+def _s(v) -> str:
+    if v is None:
+        return ""
+    return v.decode(errors="replace") if isinstance(v, bytes) else str(v)
+
+
+def enumerate_interfaces(hid, with_descriptor: bool = True) -> list[dict]:
+    raw = [d for vid in (VID, ALT_VID) for d in hid.enumerate(vid, 0)]
+    raw.sort(key=lambda d: (d["vendor_id"], d["product_id"], d.get("interface_number", -1),
+                            d.get("usage_page", 0), d.get("usage", 0), _s(d["path"])))
+    infos = []
+    for idx, d in enumerate(raw):
+        m = model_for_pid(d["product_id"]) if d["vendor_id"] == VID else None
+        info = {
+            "index": idx, "path": _s(d["path"]), "_raw_path": d["path"],
+            "vid": d["vendor_id"], "pid": d["product_id"],
+            "model": m["model"] if m else None, "slug": m["slug"] if m else None,
+            "model_name": m["name"] if m else None,
+            "connection": m["connection"] if m else ("alt-vid (update mode?)" if d["vendor_id"] == ALT_VID else "unknown"),
+            "interface_number": d.get("interface_number"),
+            "usage_page": d.get("usage_page", 0), "usage": d.get("usage", 0),
+            "product": _s(d.get("product_string")), "manufacturer": _s(d.get("manufacturer_string")),
+            "serial": _s(d.get("serial_number")), "release": d.get("release_number"),
+        }
+        if with_descriptor and d["vendor_id"] == VID:  # read-only open, no writes
+            try:
+                dev = hid.device()
+                dev.open_path(d["path"])
+                try:
+                    desc = bytes(dev.get_report_descriptor())
+                finally:
+                    dev.close()
+                info["descriptor_hex"] = hexs(desc)
+                info["reports"] = parse_report_descriptor(desc)
+            except Exception as e:  # noqa: BLE001 (record, never fail the listing)
+                info["descriptor_error"] = repr(e)
+        infos.append(info)
+    return infos
+
+
+# --------------------------------------------------------------------------- output
+
+class Log:
+    def __init__(self, json_mode: bool, stream=None):
+        self.stream = stream or (sys.stderr if json_mode else sys.stdout)
+        self.lines: list[str] = []
+
+    def __call__(self, msg: str = "") -> None:
+        self.lines.append(msg)
+        print(msg, file=self.stream, flush=True)
+
+
+# --------------------------------------------------------------------------- transports
+
+class Transport:
+    """The only object that writes to a device. send() is the single write path."""
+
+    dry_run = False
+
+    def __init__(self, packet_len: int, write_mode: str, log: Log, read_len: int = 64):
+        self.packet_len = packet_len
+        self.write_mode = write_mode
+        self.read_len = read_len
+        self.log = log
+        self.record_tx = True
+        self.tx: list[dict] = []
+        self._t0 = time.perf_counter()
+
+    def now(self) -> float:
+        return time.perf_counter() - self._t0
+
+    def sleep(self, seconds: float) -> None:
+        if seconds > 0:
+            time.sleep(seconds)
+
+    def send(self, packet: bytes) -> float:
+        """Check, then write. Returns write latency in seconds."""
+        packet = bytes(packet)
+        assert_packet_allowed(packet)  # raises before any byte leaves the process
+        t = self.now()
+        self._io_write(packet)
+        dt = self.now() - t
+        if self.record_tx:
+            self.tx.append({"t": round(t, 4), "hex": hexs(trim_packet(packet)),
+                            "name": ALLOWED_COMMANDS[packet[1]][0]})
+        return dt
+
+    def _io_write(self, packet: bytes) -> None:
+        raise NotImplementedError
+
+    def read(self, timeout_ms: int) -> bytes | None:
+        raise NotImplementedError
+
+    def close(self) -> None:
+        pass
+
+
+class HidTransport(Transport):
+    def __init__(self, dev, packet_len: int, write_mode: str, log: Log, read_len: int = 64):
+        super().__init__(packet_len, write_mode, log, read_len)
+        self.dev = dev
+
+    def _io_write(self, packet: bytes) -> None:
+        assert_packet_allowed(packet)  # defence in depth: checked again next to the I/O call
+        if self.write_mode == "feature":
+            n = self.dev.send_feature_report(packet)
+        else:
+            n = self.dev.write(packet)
+        if n is not None and n < 0:
+            raise OSError(f"hid write returned {n}")
+
+    def read(self, timeout_ms: int) -> bytes | None:
+        data = self.dev.read(self.read_len, timeout_ms)
+        return bytes(data) if data else None
+
+    def close(self) -> None:
+        try:
+            self.dev.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+class DryRunTransport(Transport):
+    """Prints packets instead of writing them. Virtual clock so loops end instantly."""
+
+    dry_run = True
+
+    def __init__(self, packet_len: int, write_mode: str, log: Log, read_len: int = 64):
+        super().__init__(packet_len, write_mode, log, read_len)
+        self._vt = 0.0
+
+    def now(self) -> float:
+        return self._vt
+
+    def sleep(self, seconds: float) -> None:
+        self._vt += max(0.0, seconds)
+
+    def _io_write(self, packet: bytes) -> None:
+        assert_packet_allowed(packet)
+        self._vt += 0.001
+        head = trim_packet(packet)
+        self.log(f"  TX[dry-run] {hexs(head):<18} + {len(packet) - len(head)} zero bytes = {len(packet)}"
+                 f"  ({ALLOWED_COMMANDS[packet[1]][0]})")
+
+    def read(self, timeout_ms: int) -> bytes | None:
+        self._vt += timeout_ms / 1000.0
+        return None
+
+
+def send_command(t: Transport, cmd: int, payload: bytes = b"") -> float:
+    return t.send(build_packet(cmd, payload, t.packet_len))
+
+
+def send_vibrate(t: Transport, levels: tuple[int, int, int, int]) -> float:
+    return send_command(t, CMD_VIBRATE, vibrate_payload(*levels))
+
+
+class FeedbackGuard:
+    """Zero vibrate (twice, like the app's vib_change=2) + 0x36 reset on exit, Ctrl+C and atexit."""
+
+    def __init__(self, t: Transport):
+        self.t = t
+        self.armed = False
+
+    def __enter__(self):
+        self.armed = True
+        atexit.register(self.stop)
+        return self
+
+    def __exit__(self, *exc):
+        self.stop()
+        atexit.unregister(self.stop)
+        return False
+
+    def stop(self) -> None:
+        if not self.armed:
+            return
+        self.armed = False
+        was = self.t.record_tx
+        self.t.record_tx = True
+        for cmd, payload in ((CMD_VIBRATE, bytes(4)), (CMD_VIBRATE, bytes(4)), (CMD_RESET, b"")):
+            try:
+                send_command(self.t, cmd, payload)
+            except Exception as e:  # noqa: BLE001 (keep trying the remaining stop packets)
+                self.t.log(f"  ! stop packet 0x{cmd:02X} failed: {e!r}")
+        self.t.record_tx = was
+        self.t.log("  stop sent: vibrate 0 0 0 0 (x2) + reset 0x36")
+
+
+# --------------------------------------------------------------------------- device opening
+
+def open_transport(args, log: Log) -> tuple[Transport, dict]:
+    if args.dry_run:
+        pid = args.pid if args.pid is not None else 0x5173
+        m = model_for_pid(pid) or {"slug": f"unknown-{pid:04X}", "connection": "unknown", "model": None}
+        plen = args.packet_len or DEFAULT_PACKET_LEN
+        log(f"[dry-run] no device opened; PID 0x{pid:04X} ({m['slug']}, {m['connection']}), "
+            f"packet length {plen}, write mode {args.write_mode}")
+        info = {"index": None, "path": None, "vid": VID, "pid": pid, "slug": m["slug"],
+                "connection": m["connection"], "model": m.get("model"), "packet_len": plen}
+        return DryRunTransport(plen, args.write_mode, log), info
+
+    hid = import_hid()
+    infos = enumerate_interfaces(hid, with_descriptor=False)
+    info = select_interface(infos, args.device, args.pid)
+    if info["vid"] != VID:
+        raise SystemExit("refusing to open a non-0x20BC interface (alt VID is likely update mode)")
+    dev = hid.device()
+    dev.open_path(info["_raw_path"])
+    desc_info = None
+    try:
+        desc = bytes(dev.get_report_descriptor())
+        desc_info = parse_report_descriptor(desc)
+        info["descriptor_hex"] = hexs(desc)
+        info["reports"] = desc_info
+    except Exception as e:  # noqa: BLE001
+        info["descriptor_error"] = repr(e)
+    from_desc = packet_len_from_descriptor(desc_info, args.write_mode)
+    plen = args.packet_len or from_desc or DEFAULT_PACKET_LEN
+    read_len = max([64] + list((desc_info or {}).get("input", {}).values()))
+    info["packet_len"] = plen
+    info["packet_len_source"] = ("--packet-len" if args.packet_len else
+                                 "report descriptor" if from_desc else "fallback 64")
+    log(f"opened #{info['index']} {info['slug'] or 'unknown'} ({info['connection']}) "
+        f"PID 0x{info['pid']:04X} if={info['interface_number']} "
+        f"usage {info['usage_page']:04X}:{info['usage']:04X} "
+        f"packet length {plen} ({info['packet_len_source']}), write mode {args.write_mode}")
+    if desc_info is not None and from_desc is None:
+        log(f"  ! descriptor has no {args.write_mode} report with ID 0x02 on this interface "
+            f"(reports: {desc_info}); the write may fail, try another --device or --write-mode")
+    info.pop("_raw_path", None)
+    return HidTransport(dev, plen, args.write_mode, log, read_len), info
+
+
+def reply_entry(t: Transport, data: bytes, t_rx: float) -> dict:
+    return {"t": round(t_rx, 4), "len": len(data), "hex": hexs(data), "decoded": decode_reply(data)}
+
+
+def collect(t: Transport, seconds: float, log: Log, label: str = "RX") -> list[dict]:
+    out = []
+    end = t.now() + seconds
+    while t.now() < end:
+        data = t.read(max(1, min(10, int((end - t.now()) * 1000))))
+        if data:
+            e = reply_entry(t, data, t.now())
+            out.append(e)
+            log(f"  {label} t={e['t']:9.4f} len={e['len']:3d} {e['hex']}  {fmt_decoded(e['decoded'])}")
+    return out
+
+
+def fmt_decoded(d: dict | None) -> str:
+    if not d:
+        return ""
+    return "{" + ", ".join(f"{k}={v}" for k, v in d.items() if k not in ("op", "sub")) + "}"
+
+
+# --------------------------------------------------------------------------- subcommands
+
+def cmd_list(args, log: Log) -> dict:
+    if args.dry_run:
+        log("[dry-run] would enumerate VID 0x20BC (+0x20DD) HID interfaces and call XInputGetState 0..3")
+        table = [{"pad_pid": f"0x{p:04X}", "dongle_pid": f"0x{p + 1:04X}", "model": v[0], "slug": v[1],
+                  "name": v[2]} for p, v in MODELS.items()]
+        for r in table:
+            log(f"  {r['pad_pid']} / {r['dongle_pid']}  {r['model']:<11} {r['name']}")
+        return {"dry_run": True, "known_models": table}
+    hid = import_hid()
+    infos = enumerate_interfaces(hid, with_descriptor=not getattr(args, "no_descriptor", False))
+    for i in infos:
+        i.pop("_raw_path", None)
+    xin = xinput_slots()
+    log(f"{len(infos)} HID interface(s) for VID 0x20BC/0x20DD:")
+    for i in infos:
+        log(f"  #{i['index']} VID {i['vid']:04X} PID {i['pid']:04X} {i['slug'] or '?':<7} {i['connection']:<7} "
+            f"if={i['interface_number']} usage {i['usage_page']:04X}:{i['usage']:04X} "
+            f"product={i['product']!r}")
+        log(f"      path={i['path']}")
+        if "reports" in i:
+            log(f"      report sizes (bytes incl. ID): {json.dumps(i['reports'])}")
+        if "descriptor_error" in i:
+            log(f"      descriptor: {i['descriptor_error']}")
+    if xin is None:
+        log("XInput: not available")
+    else:
+        log("XInput: " + ", ".join(f"slot {s['slot']}={'CONNECTED' if s['connected'] else '-'}" for s in xin))
+    return {"interfaces": infos, "xinput": xin, "xinput_present": bool(xin and any(s["connected"] for s in xin))}
+
+
+def cmd_info(args, t: Transport, log: Log) -> dict:
+    log("info: draining unsolicited reports for 0.3 s")
+    unsolicited = collect(t, 0.3, log)
+    cmds = [CMD_BASE_INFO, CMD_FW_INFO, CMD_REMOTE_INFO] + ([CMD_PING] if args.ping else [])
+    exchanges = []
+    for cmd in cmds:
+        payload = ALLOWED_COMMANDS[cmd][2] or b""
+        log(f"info: send 0x{cmd:02X} {ALLOWED_COMMANDS[cmd][0]}")
+        t_tx = t.now()
+        send_command(t, cmd, payload)
+        replies = collect(t, args.wait_ms / 1000.0, log)
+        exchanges.append({"cmd": f"0x{cmd:02X}", "name": ALLOWED_COMMANDS[cmd][0], "t": round(t_tx, 4),
+                          "replies": replies})
+        t.sleep(APP_WRITE_DELAY_MS / 1000.0)
+    return {"unsolicited": unsolicited, "exchanges": exchanges}
+
+
+def cmd_rumble(args, t: Transport, log: Log) -> dict:
+    motors = list(MOTORS) + ["all"] if args.motor == "each" else [args.motor]
+    steps = []
+    with FeedbackGuard(t):
+        if args.ping:
+            send_command(t, CMD_PING, b"\x00\x10")
+            collect(t, 0.1, log)
+        for motor in motors:
+            levels = motor_levels(motor, args.level)
+            log(f"rumble: {motor:<5} levels {levels} for {args.ms} ms")
+            start = t.now()
+            end = start + args.ms / 1000.0
+            writes = 0
+            while True:
+                send_vibrate(t, levels)
+                writes += 1
+                if args.refresh_ms <= 0 or t.now() + args.refresh_ms / 1000.0 >= end:
+                    break
+                t.sleep(args.refresh_ms / 1000.0)
+            t.sleep(max(0.0, end - t.now()))
+            send_vibrate(t, (0, 0, 0, 0))
+            steps.append({"motor": motor, "levels": list(levels), "ms": args.ms, "writes": writes})
+            replies = collect(t, args.gap_ms / 1000.0, log)
+            steps[-1]["replies"] = replies
+    return {"steps": steps}
+
+
+def cmd_read(args, t: Transport, log: Log, seconds: float | None = None, test_mode: bool | None = None) -> dict:
+    seconds = args.seconds if seconds is None else seconds
+    test_mode = args.test_mode if test_mode is None else test_mode
+    if t.dry_run:
+        seconds = min(seconds, 0.25)
+        log(f"[dry-run] read shortened to {seconds} s of virtual time")
+    reports: list[dict] = []
+    result: dict = {"seconds": seconds, "test_mode": test_mode, "poll_ms": args.poll_ms, "reports": reports}
+
+    def run() -> None:
+        polls = [CMD_TEST_DATA, CMD_TEST_DATA_EXT] if test_mode else [CMD_KEY_EVENT]
+        period = (100 if test_mode else args.poll_ms) / 1000.0
+        log(f"read: {seconds} s, polling {', '.join(f'0x{c:02X}' for c in polls) if period > 0 else 'nothing'}"
+            f"{f' every {period * 1000:.0f} ms' if period > 0 else ''}")
+        end = t.now() + seconds
+        next_poll, k = t.now(), 0
+        while t.now() < end:
+            if period > 0 and t.now() >= next_poll:
+                send_command(t, polls[k % len(polls)])
+                k += 1
+                next_poll += period
+            data = t.read(5)
+            if data:
+                e = reply_entry(t, data, t.now())
+                reports.append(e)
+                log(f"  RX t={e['t']:9.4f} len={e['len']:3d} {e['hex']}  {fmt_decoded(e['decoded'])}")
+
+    if test_mode:
+        log("read: entering factory test mode 02 17 01 (there is no safe exit command; "
+            "unplug / power-cycle the pad afterwards)")
+        with FeedbackGuard(t):
+            send_command(t, CMD_TEST_MODE, b"\x01")
+            result["test_mode_ack"] = collect(t, 0.3, log)
+            run()
+        result["after"] = "UNPLUG or power-cycle the pad (and replug the dongle) to leave test mode"
+        log("read: " + result["after"])
+    else:
+        run()
+    kinds: dict[str, int] = {}
+    for r in reports:
+        key = r["hex"][:5]
+        kinds[key] = kinds.get(key, 0) + 1
+    result["counts_by_first_two_bytes"] = kinds
+    log(f"read: {len(reports)} report(s); by first two bytes: {kinds}")
+    return result
+
+
+def cmd_rate(args, t: Transport, log: Log) -> dict:
+    seconds = args.rate_seconds
+    if t.dry_run:
+        seconds = 0.004
+        log("[dry-run] rate shortened to 4 virtual writes")
+    lat: list[float] = []
+    errors: list[str] = []
+    with FeedbackGuard(t):
+        t.record_tx = t.dry_run
+        try:
+            start = t.now()
+            end = start + seconds
+            i = 0
+            while t.now() < end:
+                v = args.rate_level_a if i % 2 == 0 else args.rate_level_b
+                try:
+                    lat.append(send_vibrate(t, (v, v, 0, 0)))
+                except ForbiddenCommandError:
+                    raise
+                except Exception as e:  # noqa: BLE001 (count and continue)
+                    errors.append(repr(e))
+                i += 1
+                if args.interval_ms > 0:
+                    t.sleep(args.interval_ms / 1000.0)
+            elapsed = t.now() - start
+        finally:
+            t.record_tx = True
+    res = {
+        "seconds": round(elapsed, 4), "writes": len(lat), "errors": len(errors),
+        "error_samples": errors[:5], "interval_ms": args.interval_ms,
+        "writes_per_s": round(len(lat) / elapsed, 1) if elapsed > 0 else None,
+        "latency_ms_p50": None if not lat else round(percentile(lat, 50) * 1000, 3),
+        "latency_ms_p99": None if not lat else round(percentile(lat, 99) * 1000, 3),
+        "latency_ms_max": None if not lat else round(max(lat) * 1000, 3),
+        "betop_app_pacing_ms": APP_WRITE_DELAY_MS,
+    }
+    log(f"rate: {res['writes']} writes in {res['seconds']} s = {res['writes_per_s']} /s, "
+        f"p50 {res['latency_ms_p50']} ms, p99 {res['latency_ms_p99']} ms, max {res['latency_ms_max']} ms, "
+        f"errors {res['errors']}")
+    return res
+
+
+def repo_root() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def cmd_capture(args, log: Log) -> dict:
+    when = _dt.datetime.now()
+    result: dict = {"tool": "betop_probe.py capture", "started": when.isoformat(timespec="seconds"),
+                    "argv": sys.argv[1:]}
+    log(f"=== capture started {result['started']} ===")
+    log("=== list ===")
+    result["list"] = cmd_list(args, log)
+    try:
+        t, info = open_transport(args, log)
+    except (LookupError, OSError) as e:
+        # Still save the listing: it is what tells us which interface to use.
+        log(f"error: {e}")
+        result["error"] = str(e)
+        _write_capture(args, log, result, "unknown", "unknown", when)
+        raise
+    try:
+        result["device"] = info
+        log("=== info ===")
+        result["info"] = cmd_info(args, t, log)
+        log("=== read (do the physical steps from docs/protocol/captures/README.md NOW) ===")
+        log("    sticks: full circles each; triggers: slow pull to max and release; every button incl. "
+            "M1-M6; then rotate/tilt the pad")
+        for n in range(3, 0, -1):
+            log(f"    starting in {n} ...")
+            t.sleep(1.0)
+        result["read"] = cmd_read(args, t, log, seconds=args.seconds, test_mode=False)
+        log("=== rate (the grips will buzz softly) ===")
+        result["rate"] = cmd_rate(args, t, log)
+        if args.test_mode:
+            log("=== read in factory test mode (move the pad for gyro now) ===")
+            result["read_test_mode"] = cmd_read(args, t, log, seconds=args.test_seconds, test_mode=True)
+    except BaseException as e:  # Ctrl+C or I/O error mid-capture: keep what we have
+        result["error"] = repr(e)
+        _write_capture(args, log, result, info["slug"] or "unknown", info["connection"], when)
+        raise
+    finally:
+        t.close()
+    _write_capture(args, log, result, info["slug"] or "unknown", info["connection"], when)
+    return result
+
+
+def _write_capture(args, log: Log, result: dict, slug: str, connection: str, when: _dt.datetime) -> None:
+    path = repo_root() / "docs" / "protocol" / "captures" / capture_filename(slug, connection, when)
+    result["file"] = str(path)
+    if args.dry_run:
+        log(f"[dry-run] would write {path}")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = "\n".join(log.lines) + "\n\n=== JSON ===\n" + json.dumps(result, indent=2, default=str) + "\n"
+    path.write_text(body, encoding="utf-8")
+    log(f"capture written to {path}")
+
+
+# --------------------------------------------------------------------------- CLI
+
+def byte_value(s: str) -> int:
+    v = int(s, 0)
+    if not 0 <= v <= 255:
+        raise argparse.ArgumentTypeError("must be 0..255")
+    return v
+
+
+def pid_value(s: str) -> int:
+    v = int(s, 16) if not s.lower().startswith("0x") else int(s, 0)
+    if not 0 <= v <= 0xFFFF:
+        raise argparse.ArgumentTypeError("PID is 16-bit")
+    return v
+
+
+def packet_len_value(s: str) -> int:
+    v = int(s, 0)
+    if not 8 <= v <= 1024:
+        raise argparse.ArgumentTypeError("packet length must be 8..1024 (includes the report ID)")
+    return v
+
+
+def build_parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--json", action="store_true", help="print a JSON result on stdout (log goes to stderr)")
+    common.add_argument("--device", help="interface index from `list`, or a HID path")
+    common.add_argument("--pid", type=pid_value, help="only consider this PID (hex); in --dry-run, the PID to pretend")
+    common.add_argument("--dry-run", action="store_true", help="print the packets, open nothing, need no `hid`")
+    common.add_argument("--packet-len", type=packet_len_value,
+                        help="total bytes per packet incl. report ID (default: from the report descriptor, else 64)")
+    common.add_argument("--write-mode", choices=("output", "feature"), default="output",
+                        help="output report (hid_write, default) or feature report")
+    common.add_argument("--ping", action="store_true",
+                        help="also send ping 02 21 00 10 (the app's keepalive) in info/rumble")
+    common.add_argument("--wait-ms", type=int, default=300, help="info: how long to collect replies per command")
+
+    p = argparse.ArgumentParser(
+        prog="betop_probe.py",
+        description="Safe probe for BEITONG KP70 / KP70 6D (VID 0x20BC). Flash and MAC commands "
+                    "are impossible to send. Close betopgame.exe / aipan70.exe / newAIPan.exe first.",
+        epilog="examples:\n  betop_probe.py list\n  betop_probe.py rumble --motor trigL --level 96 --ms 500\n"
+               "  betop_probe.py read --seconds 20\n  betop_probe.py capture --test-mode\n"
+               "  betop_probe.py rumble --dry-run",
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sp = sub.add_parser("list", parents=[common], help="list 0x20BC HID interfaces and XInput slots")
+    sp.add_argument("--no-descriptor", action="store_true", help="do not open interfaces to read report descriptors")
+
+    sub.add_parser("info", parents=[common], help="send 0x15 base, 0x55 fw, 0x18 remote info; dump replies")
+
+    sp = sub.add_parser("rumble", parents=[common], help="drive motors; always ends with vibrate 0 + reset")
+    sp.add_argument("--motor", choices=list(MOTORS) + ["all", "each"], default="each",
+                    help="one motor, all four, or each in turn then all (default)")
+    sp.add_argument("--level", type=byte_value, default=128, help="0..255 (default 128)")
+    sp.add_argument("--ms", type=int, default=1000, help="hold time per step (default 1000)")
+    sp.add_argument("--refresh-ms", type=int, default=200, help="re-send period while holding, 0 = once")
+    sp.add_argument("--gap-ms", type=int, default=400, help="pause between steps (default 400)")
+
+    def add_read_opts(sp, seconds_default):
+        sp.add_argument("--seconds", type=float, default=seconds_default, help="read duration")
+        sp.add_argument("--poll-ms", type=int, default=100, help="poll 0x25 key event every N ms, 0 = off")
+        sp.add_argument("--test-mode", action="store_true",
+                        help="enter factory test mode 02 17 01 and poll 0x35/0x45 (replug the pad afterwards)")
+
+    sp = sub.add_parser("read", parents=[common], help="dump input reports for N seconds")
+    add_read_opts(sp, 10.0)
+
+    def add_rate_opts(sp):
+        sp.add_argument("--rate-seconds", type=float, default=5.0, help="rate test duration")
+        sp.add_argument("--interval-ms", type=float, default=0.0, help="sleep between writes, 0 = flat out")
+        sp.add_argument("--rate-level-a", type=byte_value, default=16)
+        sp.add_argument("--rate-level-b", type=byte_value, default=32)
+
+    sp = sub.add_parser("rate", parents=[common], help="max sustained vibrate write rate and latency")
+    add_rate_opts(sp)
+
+    sp = sub.add_parser("capture", parents=[common],
+                        help="list + info + read + rate, saved to docs/protocol/captures/")
+    add_read_opts(sp, 30.0)
+    add_rate_opts(sp)
+    sp.add_argument("--test-seconds", type=float, default=15.0, help="test-mode read duration")
+    return p
+
+
+def _install_signal_handlers() -> None:
+    def to_kbi(signum, frame):  # noqa: ARG001
+        raise KeyboardInterrupt
+    for name in ("SIGBREAK", "SIGTERM"):
+        sig = getattr(signal, name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, to_kbi)
+            except (ValueError, OSError):
+                pass
+
+
+def main(argv: list[str] | None = None, stdout=None) -> int:
+    args = build_parser().parse_args(argv)
+    out = stdout or sys.stdout
+    log = Log(args.json, stream=(sys.stderr if args.json else out))
+    _install_signal_handlers()
+    result: dict = {"command": args.command, "dry_run": args.dry_run}
+    rc = 0
+    t = None
+    try:
+        if args.command == "list":
+            result.update(cmd_list(args, log))
+        elif args.command == "capture":
+            result.update(cmd_capture(args, log))
+        else:
+            t, info = open_transport(args, log)
+            result["device"] = info
+            fn = {"info": cmd_info, "rumble": cmd_rumble, "read": cmd_read, "rate": cmd_rate}[args.command]
+            result.update(fn(args, t, log))
+    except KeyboardInterrupt:
+        log("interrupted (stop packets were sent by the guard if motors were active)")
+        result["interrupted"] = True
+        rc = 130
+    except (LookupError, OSError, ForbiddenCommandError) as e:
+        log(f"error: {e}")
+        result["error"] = str(e)
+        rc = 2
+    finally:
+        if t is not None:
+            result["tx"] = t.tx
+            t.close()
+    if args.json:
+        print(json.dumps(result, indent=2, default=str), file=out)
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())

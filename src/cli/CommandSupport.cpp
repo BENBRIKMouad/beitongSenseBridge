@@ -226,66 +226,19 @@ std::vector<asb::HidDeviceInfo> orderedCandidates(std::string& error) {
 }
 
 std::string severalControllersError(std::size_t count) {
-    return "Several APEX controllers are connected (" + std::to_string(count) +
-           " vendor interfaces). ApexSenseBridge drives one controller at a time: "
-           "switch off or unplug the other controllers, or pass the index printed by "
-           "the 'ApexSenseBridge.exe list' command.";
+    return asb::devices::severalControllersError(count);
 }
 
-std::string describeCandidateSelection(const CandidateSelection& selection,
-                                       const asb::flydigi::Apex5Device& device) {
+std::string describeCandidateSelection(const asb::devices::ControllerSelection& selection,
+                                       const asb::devices::PhysicalController& controller) {
     std::ostringstream output;
     output << "Several APEX controllers are connected (" << selection.candidates
-           << " vendor interfaces); bridging candidate [" << selection.selected << "] ";
-    if (device.identity()) {
-        output << device.identity()->describe() << " over "
-               << (device.identity()->isWired() ? "USB cable" : "2.4 GHz dongle");
-    } else {
-        output << "APEX";
-    }
-    output << " at " << narrowAscii(device.info().path)
+           << " vendor interfaces); bridging candidate [" << selection.selected << "] "
+           << controller.selectionSummary()
+           << " at " << narrowAscii(controller.info().path)
            << ". ApexSenseBridge bridges one controller at a time: the first "
               "interface in 'list' order that answers the identity check.";
     return output.str();
-}
-
-std::optional<asb::flydigi::Apex5Device> openFirstVerifiedCandidate(
-    const std::function<bool()>& shouldStop, std::string& error,
-    DeviceOpenFailure& failure, CandidateSelection& selection) {
-    failure = DeviceOpenFailure::Other;
-    selection = {};
-    const auto candidates = orderedCandidates(error);
-    if (candidates.size() <= 1) {
-        error.clear();
-        return openSelectedIndex(std::nullopt, shouldStop, error, failure);
-    }
-    error.clear();
-    selection.candidates = candidates.size();
-    std::optional<asb::flydigi::Apex5Device> device;
-    std::size_t unanswered = 0;
-    std::string lastError;
-    const auto chosen = asb::diagnostics::firstVerifiedCandidate(
-        candidates.size(),
-        [&](std::size_t index) {
-            std::string attemptError;
-            auto opened = asb::flydigi::Apex5Device::open(candidates[index], attemptError);
-            if (opened && opened->verifyIdentity(attemptError, shouldStop)) {
-                device = std::move(opened);
-                return true;
-            }
-            if (opened && opened->identityUnanswered()) ++unanswered;
-            lastError = "[" + std::to_string(index) + "] " + attemptError;
-            return false;
-        },
-        shouldStop);
-    if (!chosen) {
-        if (unanswered == candidates.size()) failure = DeviceOpenFailure::IdentityUnanswered;
-        error = "None of the " + std::to_string(candidates.size()) +
-                " APEX vendor interfaces answered the identity check; last error: " + lastError;
-        return std::nullopt;
-    }
-    selection.selected = *chosen;
-    return device;
 }
 
 std::optional<asb::flydigi::Apex5Device> openSelected(int argc, char** argv, std::string& error) {
@@ -294,8 +247,7 @@ std::optional<asb::flydigi::Apex5Device> openSelected(int argc, char** argv, std
         return std::nullopt;
     }
     if (candidates.empty()) {
-        error = "No APEX 4/5/6 vendor HID interface found. For Apex 4, use USB or "
-                "the 2.4 GHz dongle in DInput mode; for Apex 5, wake the controller.";
+        error = std::string(asb::devices::kNoControllerCandidates);
         return std::nullopt;
     }
 
@@ -338,8 +290,7 @@ std::optional<asb::flydigi::Apex5Device> openSelectedIndex(
     auto candidates = orderedCandidates(error);
     if (!error.empty() && candidates.empty()) return std::nullopt;
     if (candidates.empty()) {
-        error = "No APEX 4/5/6 vendor HID interface found. For Apex 4, use USB or "
-                "the 2.4 GHz dongle in DInput mode; for Apex 5, wake the controller.";
+        error = std::string(asb::devices::kNoControllerCandidates);
         return std::nullopt;
     }
     if (!requested && candidates.size() > 1) {
