@@ -593,6 +593,26 @@ Sniper, Trigger Lock, Vibration.
 | (c) `0x56` | **Trigger side selector, not an on/off toggle** (corrects T1.2 item 14). Sender `0x14004aa30` reads `[obj+0x18]`: 0 → `02 56 00 00`, 1 → `02 56 01 00` (`cmp al,1` at `0x14004ab0f`), any other value → no packet. `TriggerMode::setProperty` (`0x1400529a0`) rejects side ≥ 2 ("invalid trigger side=%d") and stores the side there (`0x140052a51`); the JSON handler stores `key != "leftTriggerSequence"` there (`0x140051df2`, compared string at `0x1401791b8`). So 0 = left, 1 = right. Vtable slot 7 (`0x140052c00`) stores 0 or 1 and sends; for any other argument it skips the store and resends the old value. One member found that neither the trigger page's apply nor the JSON apply sends `0x56` (not confirmed by the other). The left/right naming follows the JSON key, not a hardware test. Who calls slot 7, and what the pad does on receipt, are unknown | Semantics: confirmed (checked directly). Effect on pad: unknown |
 | (d) Helpers | `btGameCenterDet.exe` (generic, 72 games incl. FH4/5/6, FM), per-game `bt*det.exe`, `btMusicMode.exe`, `AudioRecord.exe`. Launched as `"<path> <int>"` by the `.node`; gated by a resource pack; per-game flags in `AIDetectionConfig.json` (`AITrigger`, `AIVibration`, ...) | FH6 mapping (`game_monitor.json`), 72 games, CDN string, `config.ini` `downpath`: checked. `btMusicMode.exe`, the `"<path> <int>"` launch format and `AIDetectionConfig.json` keys: one member's reading. Internals: unknown |
 
+### T1.4.2b Betop's "supported games" (checked 2026-11-27)
+
+- **The 72-game list is Betop's own detection, not native game support.** `bin/newAIPan/game_monitor.json`
+  maps 72 game executables to Betop helpers (`btGameCenterDet.exe` for 67; per-game `btb1det`, `btgsdet`,
+  `bttlou1det`, `bttlou2det`, `bteldenringdet`). It includes games with no DualSense trigger support on PC
+  (Elden Ring, Sekiro, Genshin Impact, Hollow Knight Silksong, Fallout 4, The Witcher 3, Dave the Diver), so
+  the helpers can't be reading the game's own trigger effects. newAIPan carries per-game screen-capture
+  names (`pbz_red_screenCapture`, `falldown_gray_screenCapture`, ...), which suggests the helpers recognise
+  game events (inferred), and then drive presets through the overlay as described above.
+- **"Native game" trigger vibration exists, over Bluetooth only.** The trigger-vibration mode list
+  (`shake_openmode`) offers "Follow Grip Vibration", "Custom Trigger Travel" and "Native Game (Bluetooth
+  Only)": "uses supported in-game trigger vibration over Bluetooth only" (asar UI strings; Chinese
+  "原生游戏震动(需通过蓝牙连接方可生效)"). That is trigger *vibration* from games, probably Xbox-style
+  impulse-trigger rumble over Bluetooth (inferred), not resistance. It matches the earlier profile note
+  that host trigger-motor data is honoured only in that mode over Bluetooth, which is a risk for `0x16`
+  trigger motors on wired/dongle (hardware item).
+- **Consequence for the bridge:** games with native DualSense support send their real trigger effects to
+  the virtual DualSense, which is richer input than Betop's detection. The open problem stays the output
+  side: a safe way to make the pad's resistance follow.
+
 ### T1.4.3 Recommendation
 
 - **Bridge now:** keep vibration "by meaning" (`docs/design/betop-feedback.md`). No live resistance
