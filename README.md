@@ -25,9 +25,9 @@ software. No KP70 has been tested with this version yet.
 
 ## What to expect
 
-- **Trigger effects become trigger vibration.** Each KP70 trigger has its own rumble motor but
-  no mechanical resistance. DualSense adaptive-trigger effects play as vibration patterns,
-  never as resistance.
+- **Trigger effects play as trigger vibration for now.** The KP70 triggers have motorized
+  resistance, but how a PC can drive it live isn't worked out yet. Until it is, this version
+  plays DualSense adaptive-trigger effects as vibration patterns on each trigger's motor.
 - **Close Betop's apps first.** The bridge warns when Betop's own software is running, because
   it also drives the motors.
 - **No online features.** Update checks, online reports and the cloud game list are switched

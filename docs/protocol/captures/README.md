@@ -101,6 +101,14 @@ tools\.venv\Scripts\python.exe tools\betop_probe.py rumble --write-mode feature
 and say which variant worked. The motors always stop at the end, and on Ctrl+C. If a motor
 ever keeps running, unplug the pad and report it.
 
+## Trigger resistance: not in this probe yet
+
+The KP70 triggers have motorized resistance, but this probe only drives the vibration motors.
+Single-shot resistance tests (`0x56` TriggerMode, and maybe a profile write without saving) are
+planned in `docs/PLAN.md` §6. They wait for the static research task T1.4, and the probe refuses
+those commands until then. While you run the captures, you can still write down whether the
+triggers feel stiffer or looser than a normal trigger at rest.
+
 ## Troubleshooting
 
 - `no known KP70 interface found`: Betop's app is still running, the pad is in Switch or

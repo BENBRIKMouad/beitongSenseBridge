@@ -380,10 +380,16 @@ Diffed function by function. kp70c1–c4 and kp70a1/kp70b were diffed on every l
 
   Default values are in `kp70c.js:1104-1117`. The vocabulary (damping start and strength, breakthrough resistance and
   travel, trigger lock) is DualSense-like. On hardware with only a vibration motor per trigger, these
-  are presumably rendered as vibration patterns keyed to trigger travel (inferred). **Whether KP70/KP70C
-  has any real resistance is unknown and must be checked by hand.** The PLAN assumes it doesn't.
+  are presumably rendered as vibration patterns keyed to trigger travel (inferred). **Correction
+  (2026-11-27):** the KP70 triggers do have motorized resistance. A NetEase hands-on review describes
+  a "haptic feedback servo and high-precision gear set" that "dynamically adjusts the trigger's
+  resistance curve", driven live in Forza Horizon 6 by Betop's PC app from the game's telemetry
+  ("Data Out" IP and port). The earlier "PLAN assumes it doesn't" came from finding no live command
+  in the JS, which doesn't show that none exists. How the PC drives resistance live is open: see
+  PLAN task T1.4.
 - These settings reach the pad only through `setProfileData` (0x62) and are persisted by `0x13`, both
-  forbidden. Using them would mean writing live profile RAM. That is not v1 scope.
+  forbidden. Whether a profile write without `0x13` changes RAM only, which would be a live path
+  that never writes flash, is T1.4 lead (b). Both stay forbidden until that is settled.
 - Other vibration settings in the profile: `key_motorCtrl` (0 fine, 1 strong, 2 dynamic curve), per-motor
   intensity 0–4 (`shake_*_intensity`), `shake_openmode` (§3.3), and shoulder (LB/RB) motor step patterns
   `config_lbrb_motor` (`kp70c.js:769-785`). The KP70C profile mentions **shoulder-button motors** too (`config_lbrb_motor`), but

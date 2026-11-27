@@ -5,9 +5,11 @@ KP70 rumble motors (grip L/R, trigger L/R, 0–255) sent with the `0x16` vibrate
 It is pure: no I/O and no threads. Time comes in through `onFeedback(…, now)` and
 `tick(now)`, so the same inputs at the same times always give the same frames.
 
-The KP70 has no resistance mechanism and no voice coils. Trigger effects are therefore
-rendered **by meaning** as vibration (the APEX 6 Pro approach from upstream), with one
-difference: each KP70 trigger has its own motor, so left and right effects are independent.
+The KP70 has no voice coils. Its triggers do have motorized resistance, but no safe way for the
+PC to drive it live is known yet (PLAN task T1.4). Until there is, trigger effects are rendered
+**by meaning** as vibration (the APEX 6 Pro approach from upstream), with one difference: each
+KP70 trigger has its own motor, so left and right effects are independent. If T1.4 finds a live
+resistance path, this table becomes the fallback.
 
 ## Grip motors
 

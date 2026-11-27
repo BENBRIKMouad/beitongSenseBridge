@@ -194,7 +194,7 @@ int runControllerTriggerTest(devices::PhysicalController& controller,
     auto& err = *environment.err;
     out << usingLine(controller);
 
-    // A weapon preset is a named DualSense effect; this pad has no resistance, so
+    // A weapon preset is a named DualSense effect; its resistance can't be driven yet, so
     // it is rendered by meaning, as the APEX 4/5 path already does: rhythmic
     // trains as vibration, everything else as a weapon break.
     std::optional<dualsense::Apex6TestEffect> effect;

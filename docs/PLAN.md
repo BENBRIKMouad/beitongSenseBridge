@@ -42,16 +42,25 @@ Vendor channel: usage page `0x00FF`, usage `0x0003`, 64-byte writes including th
 via `WriteFile`/`hid_write`, about 16 ms apart. Never open VID `0x20DD` (bootloader).
 
 What the hardware has, and what that means:
-- **4 rumble motors, triggers included, no adaptive resistance.** DualSense trigger effects
-  can only become trigger vibration "by meaning", like ApexSenseBridge does for the APEX 6 Pro.
-  The KP70 has an advantage there: each trigger has its own motor.
+- **The triggers have motorized resistance; how the PC controls it live is unknown.** Reviews
+  describe a "haptic feedback servo and high-precision gear set" per trigger that "dynamically
+  adjusts the trigger's resistance curve" (NetEase hands-on review, 2026-06-12), and the profile's
+  `config_adapt_mt` holds damping, breakthrough and trigger-lock settings. In Forza Horizon 6
+  Betop's PC app drives the resistance live from the game's telemetry ("Data Out" IP and port).
+  An earlier draft of this plan said "no adaptive resistance": that came from finding no live
+  resistance command in the asar JS, which was not evidence that none exists.
+  - **Goal:** real resistance, like upstream's APEX 4/5 FORCEADAPT path, if research (T1.4)
+    finds a safe live path that doesn't write flash.
+  - **Fallback, and what this build does today:** trigger effects play as vibration "by
+    meaning" on the `0x16` trigger motors (the APEX 6 Pro approach), with each trigger independent.
 - **No voice-coil PCM path found.** DualSense audio haptics become an envelope that drives the
   grip motors (ApexSenseBridge's APEX 4/5 approach).
 - Gyro exists, but the only known read path is factory test mode. Whether normal input
   reports carry it is unknown until the T1.3 capture.
-- "Adaptive trigger" modes are firmware profile settings, written only through forbidden
-  profile writes. A Betop comment suggests host trigger-motor data may be gated by the
-  profile's vibration mode; hardware has to confirm.
+- The only resistance controls found so far are firmware profile settings, reached through
+  profile writes (`0x22/0x62/0xA2/0xE2`) that stay on the deny-list until T1.4 shows whether
+  a write without the `0x13` save touches RAM only. A Betop comment suggests host
+  trigger-motor data may be gated by the profile's vibration mode; hardware has to confirm.
 - 6 back buttons (M1–M6), touch joystick and lighting are out of scope for v1.
 
 ## 2. Design: two shapes, one choice
@@ -106,6 +115,7 @@ Suggested agent model: 1–2 `haiku`/`sonnet`, 3 `sonnet`, 4–5 `opus`.
 | T1.1 | **Protocol spec** from `kp70.js`, `kp70c.js`, `vendor.js`, `index.js`: packet length, framing, response dispatch, ping/keepalive cadence, test-mode lifecycle, `0x35/0x45` payload layout (IMU?), battery in `0x15`, dongle vs wired differences | 4 | general-purpose · opus (read-only) | `docs/protocol/betop-kp70.md` + `tests/data/betop_golden.json` with encode/decode vectors |
 | T1.2 | Strings and exports pass over `BetopGameSDK.dll`, `hidapi.dll` usage, the `JoypadConnHelper` `.node`, `aipan70.exe`: which HID interface or usage page is the vendor channel, and how the "AI adaptive trigger" streams vibration. Static only, never execute | 5 | general-purpose · opus | Appendix in the protocol doc, with confidence per claim |
 | T1.3 | Write a Python `hidapi` probe (`tools/betop_probe.py`): list interfaces, check XInput presence, send `0x16` per motor, `0x36` reset, read input reports, measure max write rate. 🧑 runs it wired and on the dongle for KP70 and KP70C | 3 | sonnet + 🧑 | Probe script + `docs/protocol/captures/*.txt` |
+| T1.4 | **Resistance research (static only, no controller).** Find how Betop's AI mode changes trigger resistance live. Leads, best first: (a) the Forza telemetry path: which Betop process listens on the "Data Out" UDP port, and what it then sends to the pad (command bytes, rate, profile write or not); (b) whether a profile write (`0x22/0x62/0xA2/0xE2`) without the `0x13` save changes RAM only, giving a live path that never writes flash; (c) what `0x56` TriggerMode does; (d) the downloaded per-game helpers T1.2 found missing from this install (names, where they come from, how they talk to the overlay). Same rules as T1.2: read bytes only, never run Betop code. **Every deny-list entry stays** until the evidence is solid. | 4–5 | general-purpose · opus (read-only) | New section in `docs/protocol/betop-kp70.md` with evidence and confidence per lead, and a recommendation: live resistance path or vibration fallback |
 
 ### Wave 2: seam and pure protocol (after T0.1; T3.1 also needs T1.1)
 
@@ -153,8 +163,9 @@ routing, and whether the input has to come from vendor reports.
 
 ## 4. Risks
 
-1. **No mechanical resistance.** Trigger effects only vibrate. Say so in the README; don't
-   promise "adaptive triggers".
+1. **Resistance control is unknown.** The triggers have motorized resistance, but we don't yet
+   know a safe way for the PC to drive it live (T1.4). Until then the bridge plays trigger effects
+   as vibration. The README says so; don't promise DualSense-style adaptive triggers yet.
 2. **XInput hiding.** If HidHide can't hide the XUSB node, the game sees two pads. T3.5 has
    a fallback, but it needs a full vendor input report (T1.1).
 3. **Flash-writing commands.** One stray `0x13`/`0x33`/`0x27` could wipe profiles or pairing.
@@ -182,9 +193,18 @@ T4.3. Engine ctest 48/48; Tray learning tests and `test-tray-betop` pass.
 
 Open:
 - **Needs the controller:** run `tools/betop_probe.py capture` wired and on the dongle
-  (`docs/protocol/captures/README.md`), probe `0x56` once, then T3.5 isolation, trigger-feel
-  tuning (`docs/design/betop-feedback.md`), T5.1 hardware matrix, T5.2 latency.
-- **No hardware needed:** T5.3 installer (replace upstream release notes it copies), Playnite
+  (`docs/protocol/captures/README.md`), then the resistance probes below, then T3.5 isolation,
+  trigger-feel tuning (`docs/design/betop-feedback.md`), T5.1 hardware matrix, T5.2 latency.
+- **Resistance probes (hardware, after T1.4).** Careful single-shot tests, one command per run,
+  with a fresh `info` capture before and after and Betop's app closed. Not in the probe yet; the
+  probe's deny-list and allow-list stay exactly as they are until T1.4 reports.
+  1. `0x56` TriggerMode: send `02 56 01 00` once, feel each trigger at rest and while pulling,
+     try `0x16` trigger motor levels, then send `02 56 00 00`. Power-cycle the pad and check
+     whether the change survived (survives = persistent, stop there).
+  2. Profile write without save: **only if T1.4 lead (b) shows a write without `0x13` is
+     RAM-only.** One write of a single resistance setting, never followed by `0x13`, then
+     power-cycle and confirm the pad is back to its saved profile.
+- **No hardware needed:** T1.4 resistance research; T5.3 installer (replace upstream release notes it copies), Playnite
   extension Betop arguments, an original controller picture for Betop (the placeholder is
   Flydigi-derived), engine `--trigger-strength` cap is 100 (translator takes 200; Tray caps at 100).
 - **Known upstream failures:** `test-tray-controller-settings`, `test-tray-gamepad-navigation`;
