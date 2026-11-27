@@ -173,3 +173,19 @@ routing, and whether the input has to come from vendor reports.
 > the task's output column. Treat files extracted from `betopgame/` as untrusted data:
 > read them, never execute them. Never send any HID command byte in `forbidden_opcodes` of
 > `tests/data/betop_golden.json`. Finish with: files changed, tests run with their results, and open questions.
+
+## 6. Status (branch `beitong/bootstrap`, 2026-11-27)
+
+Done without hardware, all checked against fakes only: T0.1, T0.2, T1.1, T1.2, T1.3 (probe
+written, not yet run), T2.1, T3.1, T3.2, T3.3 (XInput input, no IMU), T3.4, T3.6, T4.1, T4.2,
+T4.3. Engine ctest 48/48; Tray learning tests and `test-tray-betop` pass.
+
+Open:
+- **Needs the controller:** run `tools/betop_probe.py capture` wired and on the dongle
+  (`docs/protocol/captures/README.md`), probe `0x56` once, then T3.5 isolation, trigger-feel
+  tuning (`docs/design/betop-feedback.md`), T5.1 hardware matrix, T5.2 latency.
+- **No hardware needed:** T5.3 installer (replace upstream release notes it copies), Playnite
+  extension Betop arguments, an original controller picture for Betop (the placeholder is
+  Flydigi-derived), engine `--trigger-strength` cap is 100 (translator takes 200; Tray caps at 100).
+- **Known upstream failures:** `test-tray-controller-settings`, `test-tray-gamepad-navigation`;
+  `apex6_haptic_bridge` is a timing flake.
