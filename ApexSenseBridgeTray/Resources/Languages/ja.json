@@ -40,7 +40,7 @@
   "Loc_BetopTriggerVibrationStrength": "Trigger vibration strength",
   "Loc_BetopGripVibrationStrength": "Grip vibration strength",
   "Loc_BetopSettingsNote": "Betop KP70, KP70B, KP70A1, KP70 6D (KP70C) and KP70C1 to C4, wired or with the 2.4 GHz dongle. The pad has no adaptive trigger resistance, so trigger effects become trigger vibration (each trigger has its own motor). The grip motors follow game rumble and audio haptics.",
-  "Loc_ControllerTestBetopNote": "The trigger, vibration, lighting and gyro tests are not available for Betop KP70 pads yet. Input mapping and latency tests work.",
+  "Loc_ControllerTestBetopNote": "Lighting and gyro tests are not available for Betop KP70 pads. Trigger tests play vibration on the trigger motors, since these pads have no trigger resistance.",
   "Loc_TriggerStrength": "トリガーの強度",
   "Loc_VibrationStrength": "振動の強度",
   "Loc_VibrationStrengthHint": "APEX 4/5: 0〜200%、デフォルト100%。100%超はモーターのコマンド上限まで既存のグリップ振動を増幅します。しきい値で除外された音声は復元しません。APEX 6は0〜100%を維持します。トリガー抵抗は別設定です。Space Stationの強度も結果に影響します。次回のセッションから適用されます。控えめな引き上げから始めてください。",

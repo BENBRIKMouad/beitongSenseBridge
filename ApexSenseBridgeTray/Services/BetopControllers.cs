@@ -23,10 +23,11 @@ namespace ApexSenseBridgeTray.Services
         internal const int VibrationStrengthMaximum = 200;
         internal const int HapticThresholdMaximum = 95;
 
-        // The Diagnostics window runs engine commands (test-trigger, test-rumble, test-rgb,
-        // clear, test-gyro). Today all of them open APEX devices only. Set this to true
-        // once the engine's test commands accept a Betop pad (task T4.1).
-        internal static readonly bool EngineTestsSupported = false;
+        // The Diagnostics window runs engine commands. test-trigger, test-rumble and clear
+        // accept a Betop pad (same flags as APEX); test-rgb and test-gyro refuse it (exit 15),
+        // because the pad has no host-controlled lightbar and no motion data over PC.
+        internal const bool RgbTestSupported = false;
+        internal const bool GyroTestSupported = false;
 
         internal sealed class Identity
         {

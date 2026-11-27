@@ -72,12 +72,11 @@ namespace ApexSenseBridgeTray
             ResolveControllerModelAsync();
         }
 
-        // The trigger, vibration, lighting and gyro tests run engine commands that open APEX pads only.
-        // For a Betop pad (identified from the engine's own output) those tabs are hidden; input mapping
-        // (XInput) and the latency tests stay.
+        // For a Betop pad (identified from the engine's own output) the lighting and gyro tabs are
+        // hidden, because the engine refuses those tests on it. Triggers, vibration, input mapping
+        // and latency stay.
         private async void ResolveControllerModelAsync()
         {
-            if (BetopControllers.EngineTestsSupported) return;
             string model;
             try
             {
@@ -95,10 +94,17 @@ namespace ApexSenseBridgeTray
 
         private void ApplyBetopTestTabs()
         {
-            foreach (var tab in new[] { TabTriggers, TabVibration, TabRgb, TabGyro })
-                tab.Visibility = Visibility.Collapsed;
-            bool hiddenTabChecked = TabTriggers.IsChecked == true || TabVibration.IsChecked == true ||
-                                    TabRgb.IsChecked == true || TabGyro.IsChecked == true;
+            bool hiddenTabChecked = false;
+            if (!BetopControllers.RgbTestSupported)
+            {
+                TabRgb.Visibility = Visibility.Collapsed;
+                hiddenTabChecked |= TabRgb.IsChecked == true;
+            }
+            if (!BetopControllers.GyroTestSupported)
+            {
+                TabGyro.Visibility = Visibility.Collapsed;
+                hiddenTabChecked |= TabGyro.IsChecked == true;
+            }
             if (hiddenTabChecked) TabMapping.IsChecked = true;
             TxtTestFeedback.Text = LocalizationManager.Get("Loc_ControllerTestBetopNote");
         }

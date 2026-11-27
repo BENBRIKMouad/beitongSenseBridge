@@ -84,11 +84,13 @@ English text until translated.
 
 ## Diagnostics window
 
-Its trigger, vibration, lighting and gyro tests run `test-trigger`, `test-rumble`, `test-rgb`,
-`clear` and `test-gyro`. All of them open APEX devices only today (`openSelectedIndex`), so for a
-Betop pad (identified when the window loads) those four tabs are hidden and a note is shown. Input
-mapping (XInput) and the latency tests stay. When the engine's test commands accept Betop (T4.1), set
-`BetopControllers.EngineTestsSupported` to true and give the Betop path the flags that exist then.
+Its tests run `test-trigger`, `test-rumble`, `test-rgb`, `clear` and `test-gyro`. Since T4.1 the
+engine runs `test-trigger` (every mode and weapon preset the window offers), `test-rumble` and `clear`
+on a Betop pad with the same flags as on APEX, so those tabs stay. `test-rgb` and `test-gyro` refuse a
+Betop pad (exit 15), so for a Betop pad (identified when the window loads) the lighting and gyro tabs
+are hidden (`BetopControllers.RgbTestSupported` / `GyroTestSupported`) and a note is shown. The
+Vibration tab drives the grip motors only; the trigger motors are tested from the Triggers tab or with
+`test-rumble --lt/--rt` on the command line.
 
 ## Not covered
 
