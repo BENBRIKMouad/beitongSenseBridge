@@ -165,7 +165,39 @@ state, not needed in v1. **NEVER** = flash, pairing or config write.
 The brief also mentions a `0x41` / `0x14` command. No `op 4` builder exists in kp70/kp70c except dead
 test code `test2()`. That code wraps `0x14 01 00 00 00 03` in a `uartPack` frame (`7E 00 0000 len … CRC16 E7`)
 for a **devid 2 "screen"** device (`kp70.js:2495-2505`, `3921-3936`). It is a template leftover with no
-caller and should be ignored. Confirmed.
+caller and should be ignored. Confirmed. The live `0x14` is the
+firmware updater's bootloader-entry command (§2b).
+
+### 2b. Commands outside `kp70*.js` (checked 2026-11-28)
+
+`re/tools/opcode_coverage.py` lists every command byte built in `kp70*.js` and every `02 xx` packet
+that Betop's native binaries store, then fails when a byte has no row in a section-2 table. Its
+sources: newAIPan and aipan70 (with their `BetopGameSDK.dll`), `BetopJoyCommon*.dll`,
+`BetopFirmwareExt.exe` and the Electron addon `20261125.node` (betoplib). These five bytes come only
+from the native code. All five were read by static disassembly. **confirmed** unless marked.
+
+| Wire | op/sub | Function | Request bytes | Reply | Safe? | Evidence |
+|---|---|---|---|---|---|---|
+| `0x56` | 6/5 | `TriggerMode` side select (newAIPan, aipan70) | `02 56 00 00` (left), `02 56 01 00` (right). Any other side value sends nothing | none parsed | caution: off the allow-list, see T1.4 probe 1 | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500` |
+| `0x86` | 6/8 | Macro record on the pad. `k` = `0x10`–`0x15` starts recording on M1–M6, `0xFF` stops. The sender rejects any other `k` | `02 86 k` | not traced | **NEVER** (records into the pad's macro memory) | newAIPan `0x140037490`: range check `k-0x10 ≤ 5 or k == 0xFF`, log `[MACRO_RECORD] rejected invalid command keyCode`; the stop caller at `0x1400fc192` passes `0xFF` after `stop request accepted` |
+| `0x14` | 4/1 | Firmware update: ask the pad to reboot into its bootloader. Resent every 1000 ms until a VID `0x20DD` device appears | `02 14 01 00 00 00 0N`, N = 1, 2, 3 | none (the pad re-enumerates) | **NEVER** | betoplib update types 15 and 17–20 reach it. KP70/KP70C pad = type 19, KP70C dongle = type 20 (`SetUpdateInfo(0, 19, "KP70C_gamepad.bin")`, `kp70c.js:3027-3037`). Builder `0x1008330c`; `cmp esi,0x20dd` at `0x10083360` |
+| `0x34` | 4/3 | Firmware update: image verification. The updater first hashes the image with SHA-256 (IV constants at `0x10081656`) | `02 34 n s`, s = 0, 1, 2 | checks `02 34 n 00`; later bytes not decoded | **NEVER** | betoplib `0x10082443`–`0x1008246d` (types 17–20), `0x10081748` (types 15/16) |
+| `0x85` | 5/8 | **PG01A only** (Betop's steering-wheel pad, PIDs `0x5161`/`0x5196`, `pgv1.js:17-21`): steering-angle poll for the "steering HUD", every 1000 ms while `enable_steering_hud` is on | `02 85` | `02 85`; b2–3 = u16 (stored raw); b4–5 = s16, × 180 / 32767 = degrees | not a KP70 command: never sent to KP70/KP70C | newAIPan `PG01ADevice` vtable slot 11 → `0x1400b6c70`; reply parse at `0x1400b8e43`; floats 180.0 at `0x1401909a4`, 32767.0 at `0x140190a00` |
+
+**Who sends what in newAIPan (the KP70C overlay).** newAIPan has one class per model (`KP70Device`,
+`KP70CDevice`, `KP70C1Device`–`KP70C4Device`, `KP70A1Device`, `PG01ADevice`, KP20/KP40/KP50 classes),
+all built on a shared `HIDDevice` base. `re/tools/class_opcodes.py` walks each class's virtual
+methods and their direct calls three levels deep. From `KP70CDevice`, the only command reached is
+`0x16`, through two base-class methods:
+- slot 23 (`0x140037770`): `Sleep(300)`, then `02 16 L R 00 00` with each grip at `0x00` or `0xFF`;
+- slot 24 (`0x140037ac0`): `02 16 00 00 00 00` (stop).
+
+Betop's own apps never send trigger-motor values (bytes 4–5) or KP70C bytes 6–13. Ping, the key and
+battery polls, `0x56` and the CfgSync writes (`0x62`, `0x13`) run on worker threads that a
+direct-call walk doesn't reach. They are attributed by address in A.2 and T1.4.
+
+**Deny-list fix.** `0x34` was not on the deny-lists, although A.3 item 4's "low nibble `0x4`" rule
+covers it. It is now forbidden in `kForbiddenOpcodes`, `forbidden_opcodes` and the probe.
 
 ### Reply dispatch
 
@@ -448,6 +480,11 @@ Ordered by impact. T1.2 status is marked per item; details are in the
     as `0x20DD` (bootloader). The bridge must ignore any `0x20DD` device.
 16. **New (T1.2): unsolicited input on the vendor collection.** Do any input reports arrive on `0x00FF/0x0003`
     without a request, and with which report IDs? Betop forwards everything it reads there without filtering.
+17. **New (2026-11-28): KP70C shoulder motors.** The KP70C profile configures LB/RB motors
+    (`config_lbrb_motor`, `config_motor_common.shake_lbrb_openmode`: 0 = follow the game, 1 = follow
+    the grips), but no command found drives them directly. Do `0x16` bytes 6–13, always zero in
+    Betop's code, reach them? The probe forces those bytes to zero today, so testing needs a probe
+    change and its own review. Hypothesis only.
 
 ---
 
@@ -522,8 +559,9 @@ of this document.
 3. **The feedback path stays `0x16`.** No better host feedback channel exists in the native layer: no PCM/voice-coil
    path, no trigger-effect stream, no XInput trigger rumble. Adaptive-trigger "modes" are firmware profile settings
    (forbidden writes). `0x56` is the only unexplained live command (T1.4: a trigger side selector) and needs a careful probe.
-4. **Extend the deny-list** with wire bytes **`0x14`** (update handshake), **`0x0F`** (firmware tunnel), **`0x56`**
-   (until probed) and **`0x86`** (macro record), on top of everything already listed in §0/§2. Safest rule: deny any
+4. **Extend the deny-list** with wire bytes **`0x14`** (bootloader entry), **`0x34`** (image verification, added
+   2026-11-28, §2b), **`0x0F`** (firmware tunnel), **`0x56`** (until probed) and **`0x86`** (macro record), on top of
+   everything already listed in §0/§2. Safest rule: deny any
    byte whose low nibble is `0x4` or `0xF`.
 5. **Never open VID `0x20DD`.** If one is present, the device is in its bootloader. Report "updating / bootloader"
    and stay away.
@@ -617,8 +655,9 @@ Sniper, Trigger Lock, Vibration.
 
 - **Bridge now:** keep vibration "by meaning" (`docs/design/betop-feedback.md`). No live resistance
   path that avoids flash is proven.
-- **Deny-list:** unchanged. `0x13 0x23 0x33 0x27 0x37 0x22 0x62 0xA2 0xE2 0x14 0x0F 0x86` stay
-  forbidden in the bridge and in the general probe; `0x56` stays off the allow-list.
+- **Deny-list:** `0x13 0x23 0x33 0x27 0x37 0x22 0x62 0xA2 0xE2 0x14 0x0F 0x86` stay forbidden in
+  the bridge and in the general probe, and `0x34` was added on 2026-11-28 (§2b). `0x56` stays off
+  the allow-list.
 - **Possible resistance path, to test on hardware:** if a single `0x62` block write *without* `0x13`
   changes resistance and reverts after a power cycle, the bridge could map DualSense effects to the
   closest firmware preset (or preset parameters) per trigger, rate-limited, never saving. That needs
@@ -636,10 +675,18 @@ Pad wired, Betop's apps closed, one test per run, `info` capture before and afte
    noise or stuck trigger.
 2. **Read the trigger profile block (read-only).** Needs the profile-read command (`0x52`), not yet
    in the probe. Handshake: `0x21` ping first; never add `0x11`; if `0x52` gets no reply, stop.
-   Offsets from one member's struct parse (cross-checked against a 53-byte native stride), **unverified**:
-   - KP70C: `config_adapt_mt` in block 8 (bytes 384–431), read `02 52 18 0C`, sports-car strength at byte 413.
-   - KP70: block 5 (bytes 240–287), read `02 52 0F 0C`, sports-car strength at byte 272.
-   Both strength offsets assume Sports Car (`id` 2); for another `id`, use its `mt_race_param[id].streng` byte.
+   Offsets computed by `re/tools/profile_layout.py` (see the profile-layout appendix; checked
+   against `PROFILE_SIZE`). `config_adapt_mt[0]` and `[1]` are 53 bytes each and span three
+   48-byte blocks, so read all three:
+   - KP70C: `[0]` bytes 404–456, `[1]` bytes 457–509. Read blocks 8, 9, 10: `02 52 18 0C`,
+     `02 52 1B 0C`, `02 52 1E 0C`. Sports-car strength: byte 413 (`[0]`, block 8) and byte 466
+     (`[1]`, block 9).
+   - KP70: `[0]` bytes 263–315, `[1]` bytes 316–368. Read blocks 5, 6, 7: `02 52 0F 0C`,
+     `02 52 12 0C`, `02 52 15 0C`. Sports-car strength: byte 272 (`[0]`, block 5) and byte 325
+     (`[1]`, block 6).
+   - Which index is the left trigger is not stated in the JS; `[0]` = left is the likely reading.
+   Both strength offsets assume Sports Car (`mt_race_param[2]`; the JS comment orders the table
+   heavy truck, kart, sports car, trigger lock). For another preset, use its `streng` byte.
    Confirm the read shows the race-damping preset (`mt_type == 0`) and note its `id` before going on.
 3. **`0x62` write without save, then power cycle.** Only after (2) works and after a separate review.
    - Precondition: set the **Sports Car** preset on both triggers in Betop's app and save it there
@@ -650,3 +697,78 @@ Pad wired, Betop's apps closed, one test per run, `info` capture before and afte
    - Feel the trigger, power-cycle, re-read. Reverted = the write did not survive a reboot (a
      RAM-only path likely exists). Survived = persistent, probably flash: stop, and restore by
      writing the original block once.
+
+---
+
+## Appendix: profile layout (computed, 2026-11-28)
+
+`re/tools/profile_layout.py JS VAR` reads a struct of bit widths from a model's JS (for example
+`appset_baseData_o`) and lays it out the way `profile_helper.js` `convProfilePos` does: declaration
+order, LSB first, little endian, no padding. It prints byte, bit, width and 48-byte block for each
+field. The computed sizes equal the sizes the JS declares, which checks the model:
+
+| Struct | KP70C (and C1–C4) | KP70 (and A1) | KP70B | Declared |
+|---|---|---|---|---|
+| `appset_baseData_o` (profile, `0x52`/`0x62`) | 720 B, 997 fields | 624 B, 816 fields | 480 B | `PROFILE_SIZE = 720` (`kp70c.js:20`); `getProfileData(0x1, 0, 624)` (`kp70.js:1970`) |
+| `appset_globalData_o` (`0x92`/`0xA2`) | 48 B (activation flag, PC and NS profile selection) | 4 B (activation flag) | | |
+| `appset_macrobuf_o` (`0xD2`/`0xE2`) | 160 B per macro: 32 steps × {key 8, keyboard flag 1, hold 13, next 13, reserve 5} bits | 160 B | | `MACRO_SIZE = 160`; KP70 reads `macroid * 160` (`kp70.js:2000`) |
+| `appset_keyEvent_o` (`0x25` reply body) | 10 B | 10 B | | §4.2 |
+
+This is the layout Betop's software writes. The firmware is the authority: confirm with the
+read-only probe 2 before relying on any offset.
+
+### KP70C profile sections (`kp70c.js`, 720 bytes, blocks of 48)
+
+| Bytes | Blocks | Section | What it holds (from the JS comments) |
+|---|---|---|---|
+| 0–3 | 0 | `activateFlag` | `0xC3A5963C`, written on save |
+| 4–11 | 0 | `config_base_index0` | light type and RGB, flash on vibration, breathing rate, light off, damping visualisation, dock wake, `key_motorCtrl` (0 fine, 1 strong, 2 dynamic curve) |
+| 12–15 | 0 | `config_base_index1` | light brightness; trigger and grip vibration strength 0–4 per side; `shake_openmode` (§3.3) |
+| 16–19 | 0 | `config_base_index1_subsidiary` | trigger-vibration travel point per side, quick trigger per side, turbo rate and mode, trigger curve (high/low performance) |
+| 20–31 | 0 | `config_adv_led` | left and right RGB, rate, brightness, per-side off, animation |
+| 32–89 | 0–1 | `config_stick_index0[2]` | per stick: mapping target, sensitivity curves (two curves plus a custom one), dead zone |
+| 90–117 | 1–2 | `joyMsKbMapping[2][7]` | pad, mouse and keyboard key mapping |
+| 118–163 | 2–3 | `config_feeling_index5`, `feeling_reverse`, `feeling_joyMsKbMapping[12]` | motion (gyro) mapping: target (stick, keys, mouse), sensitivity, activation button, axis inversion, mouse dead zone, curve |
+| 164–167 | 3 | `config_mouse_index6` | mouse mode: which stick moves and scrolls, speeds, button mapping |
+| 168–171 | 3 | `config_function_index7` | calibration flags (touch, sticks, triggers, motion), sleep timeout |
+| 172–363 | 3–7 | `macro_turbo_0[MAP_KEY_MAX]` | per button: default or macro, turbo rate and mode, screenshot mode, 3 mapping targets |
+| 364–403 | 7–8 | `macro_fun[MACRO_KEY_NUM]` | per macro: long press or click, loop on/off, loop time |
+| 404–509 | 8–10 | `config_adapt_mt[2]` | adaptive trigger per trigger (§6): `ui_type`, `mt_type`, `id`, `sync_motor`, race / gun / shot parameter tables |
+| 510–513 | 10 | `config_perf` | polling rate: 0 = 500 Hz, 1 = 1000 Hz |
+| 514–521 | 10 | `config_trigger[2]` | trigger travel: start, end, valid start, valid end (0–255) |
+| 522–569 | 10–11 | `config_stick_touch[2]` | **KP70C only:** touch-sensitive sticks. On touch and release: key, macro or camera turn, source stick, ratio and speed, motion on touch |
+| 570–637 | 11–13 | `config_lbrb_motor[2]` | **KP70C only:** shoulder-button motors: strength 0–4, curve (crisp, soft, heavy), 10-step pattern |
+| 638–651 | 13 | `config_motor_common` | **KP70C only:** shoulder motors follow the game (0) or the grips (1); preset or custom curve |
+| 652–699 | 13–14 | `profile_name` | 48 bytes |
+| 700–719 | 14 | `config_reserve` | 20 bytes |
+
+### KP70 profile sections (`kp70.js`, 624 bytes)
+
+Same building blocks in a different order, with no touch sticks or shoulder motors:
+`config_base_index0/1/subsidiary` 4–16, `config_stick_index0` 17–40, `joyMsKbMapping` 41–68,
+motion 69–100, mouse 101–104, functions 105–108, `macro_turbo_0/1` 109–262, **`config_adapt_mt` 263–368**
+(blocks 5–7), `config_adv_led` 369–378, `config_perf` 379–382, `macro_fun` 383–394,
+`second_curve_coordinate` 395–410, `config_AI` 411–422, `config_reserve` 423–455, `motor_interface`
+456–463, `customize_curve_coordinate` 464–479, `macro_turbo_2` 480–567, `config_reserve1` 568–623.
+
+### KP70 vs KP70C (6D) at a glance
+
+| | KP70 | KP70C (6D) |
+|---|---|---|
+| Commands | §2 table | the same plus `0x18` remote FW info (dongle) |
+| `0x16` vibrate | `02 16 gL gR tL tR` | the same plus 8 zero bytes (meaning unknown, §7 item 17) |
+| Key event | LT/RT bits | adds `LTOUCH`/`RTOUCH` (touch sticks) |
+| Profile | 624 B, adaptive trigger at 263–368 | 720 B, adaptive trigger at 404–509 |
+| Global config | 4 B | 48 B, read every sync (§5) |
+| Extra hardware in the profile | | touch sticks, shoulder (LB/RB) motors |
+| Firmware update (never) | betoplib type 19 | pad 19, dongle 20 |
+
+### Re-checking
+
+```
+re/.venv/Scripts/python -I re/tools/opcode_coverage.py      # exit 1 lists undocumented command bytes
+re/.venv/Scripts/python -I re/tools/class_opcodes.py betopgame/uQPyfSxx/bin/newAIPan/newAIPan.exe "^KP70CDevice$" 3
+re/.venv/Scripts/python -I re/tools/profile_layout.py re/betop-asar-js/kp70c.js appset_baseData_o --filter adapt_mt
+```
+All three read Betop's files as data and never run them. They need the git-ignored `betopgame/`
+and `re/betop-asar-js/` trees.

@@ -191,6 +191,12 @@ Done without hardware, all checked against fakes only: T0.1, T0.2, T1.1, T1.2, T
 written, not yet run), T1.4 (resistance research), T2.1, T3.1, T3.2, T3.3 (XInput input, no IMU), T3.4, T3.6, T4.1, T4.2,
 T4.3. Engine ctest 48/48; Tray learning tests and `test-tray-betop` pass.
 
+Protocol deep dive (2026-11-28, static only): every command byte that Betop's JS or native code can
+send now has a row in `docs/protocol/betop-kp70.md` §2/§2b (`re/tools/opcode_coverage.py` checks
+this). `0x34`, a firmware-update step, was added to every deny-list. The KP70/KP70C profile layout
+is computed from Betop's struct declarations (profile-layout appendix), which corrects the T1.4
+probe-2 reads to cover both triggers.
+
 Open:
 - **Needs the controller:** run `tools/betop_probe.py capture` wired and on the dongle
   (`docs/protocol/captures/README.md`), then the resistance probes below, then T3.5 isolation,
@@ -203,7 +209,8 @@ Open:
   Hand-run, one test per run, wired, Betop's apps closed, `info` capture before and after; exact
   steps in `docs/protocol/betop-kp70.md`, "Appendix: resistance research (T1.4)", §T1.4.4:
   1. `0x56` side select (`02 56 00 00`, then `02 56 01 00`): expect no visible effect by itself.
-  2. Read the trigger profile block (needs a read command added to the probe first).
+  2. Read the trigger profile blocks (KP70C blocks 8-10, KP70 blocks 5-7; needs a read command
+     added to the probe first).
   3. One `0x62` write without `0x13`, then power cycle: only after (2) works and a separate
      review. The probe's deny-list and allow-list stay as they are until then.
 - **Optional, your call:** let Betop's app download the FH6 helper (`btGameCenterDet.exe`, after

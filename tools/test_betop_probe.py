@@ -40,7 +40,8 @@ def quiet_log():
 
 class DenyListTest(unittest.TestCase):
     MUST_DENY = (0x31, 0x32, 0x33, 0x27, 0x37,  # T1.3 brief
-                 0x13, 0x23)                     # saveAppConfig / reloadAppConfig per kp70c.js
+                 0x13, 0x23,                     # saveAppConfig / reloadAppConfig per kp70c.js
+                 0x14, 0x34, 0x0F)               # firmware update: bootloader entry, image verify
 
     def test_deny_list_contains_required_opcodes(self):
         for cmd in self.MUST_DENY:

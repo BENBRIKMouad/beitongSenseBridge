@@ -47,7 +47,8 @@
     226,
     20,
     15,
-    134
+    134,
+    52
   ],
   "forbidden_detail": [
     {
@@ -130,9 +131,16 @@
     {
       "opcode": "0x86",
       "plan_notation": "n/a",
-      "function": "macro recording",
-      "why": "macro recording (T1.2)",
-      "provenance": "docs/protocol/betop-kp70.md, Appendix: native layer (T1.2)"
+      "function": "macro recording on the pad: 02 86 0x10-0x15 starts M1-M6, 02 86 FF stops",
+      "why": "records a macro into the pad (newAIPan MACRO_RECORD)",
+      "provenance": "docs/protocol/betop-kp70.md, section 2b"
+    },
+    {
+      "opcode": "0x34",
+      "plan_notation": "n/a",
+      "function": "firmware-update image verification (02 34 n 00/01/02, after a SHA-256 of the image)",
+      "why": "firmware update path (betoplib.node updater types 15-20, KP70/KP70C = 19/20)",
+      "provenance": "docs/protocol/betop-kp70.md, section 2b"
     }
   ],
   "encode": [

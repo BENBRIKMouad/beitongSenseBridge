@@ -64,8 +64,8 @@ inline constexpr std::array<ModelInfo, 16> kModels{{
 // Flash saves, config reload, firmware restore, MAC read/write (same opcode),
 // every profile write, firmware-update handshake/tunnel and macro recording.
 // Never encodable. Mirrors forbidden_opcodes in tests/data/betop_golden.json.
-inline constexpr std::array<std::uint8_t, 12> kForbiddenOpcodes{
-    0x13, 0x23, 0x33, 0x27, 0x37, 0x22, 0x62, 0xA2, 0xE2, 0x14, 0x0F, 0x86};
+inline constexpr std::array<std::uint8_t, 13> kForbiddenOpcodes{
+    0x13, 0x23, 0x33, 0x27, 0x37, 0x22, 0x62, 0xA2, 0xE2, 0x14, 0x0F, 0x86, 0x34};
 
 [[nodiscard]] constexpr bool isForbidden(std::uint8_t opcode) noexcept {
     for (const auto f : kForbiddenOpcodes) {

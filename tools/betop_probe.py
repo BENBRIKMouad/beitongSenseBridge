@@ -78,9 +78,10 @@ DENIED_COMMANDS: dict[int, str] = {
     0x62: "setProfileData (op 2 sub 2, type 1): profile write",
     0xA2: "setProfileData (op 2 sub 2, type 2): profile write",
     0xE2: "setProfileData (op 2 sub 2, type 3): profile write",
-    0x14: "firmware-update handshake (T1.2)",
+    0x14: "firmware update: asks the pad to reboot into its bootloader",
+    0x34: "firmware update: image verification step",
     0x0F: "firmware-data tunnel (T1.2)",
-    0x86: "macro recording (T1.2)",
+    0x86: "macro recording into the pad (M1-M6)",
 }
 
 # Allow-list: cmd -> (name, payload length, fixed payload or None). Bytes after the

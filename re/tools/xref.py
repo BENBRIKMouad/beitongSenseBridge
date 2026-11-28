@@ -13,6 +13,7 @@ Commands (run with:  re/.venv/Scripts/python -I re/tools/xref.py ...):
   str   FILE VA                print the ASCII / UTF-16 string at VA
 """
 
+import re
 import struct
 import sys
 
@@ -96,6 +97,38 @@ class Img:
             return "u'" + b[:end].decode("utf-16-le", "replace") + "'"
         end = b.find(b"\0")
         return "a'" + b[: end if end >= 0 else 80].decode("latin-1") + "'"
+
+
+_WORD_STORE = re.compile(r"^(?:word|dword) ptr \[[^\]]+\], (0x[0-9a-f]+)$")
+# byte ptr [base +/- disp], value: group 1 base, 2 sign, 3 displacement, 4 value
+_BYTE_STORE = re.compile(r"^byte ptr \[(\w+)(?: ([+-]) (0x[0-9a-f]+|\d+))?\], (0x[0-9a-f]+|\d+)$")
+
+
+def command_stores(instructions):
+    """Yield (command, address) for each vendor packet built as report id 0x02 + command:
+    a word/dword store whose low byte is 0x02, or a byte store of the command one byte after
+    a byte store of 0x02 to the same base. A command needs a non-zero op nibble (low 4 bits)
+    and a value of at least 0x11."""
+    recent = []  # (base, disp) of the last few byte stores of 0x02
+    for ins in instructions:
+        if ins.mnemonic != "mov":
+            continue
+        m = _WORD_STORE.match(ins.op_str)
+        if m:
+            v = int(m.group(1), 16)
+            cmd = (v >> 8) & 0xFF
+            if v & 0xFF == 0x02 and v <= 0xFFFFFFFF and cmd >= 0x11 and cmd & 0xF:
+                yield cmd, ins.address
+            continue
+        b = _BYTE_STORE.match(ins.op_str)
+        if not b:
+            continue
+        base, val = b.group(1), int(b.group(4), 0)
+        disp = int(b.group(3) or "0", 0) * (-1 if b.group(2) == "-" else 1)
+        if (base, disp - 1) in recent and val >= 0x11 and val & 0xF:
+            yield val, ins.address
+        if val == 0x02:
+            recent = (recent + [(base, disp)])[-4:]
 
 
 def annotate(img, ins):
