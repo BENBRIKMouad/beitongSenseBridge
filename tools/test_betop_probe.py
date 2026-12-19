@@ -131,41 +131,70 @@ class TriggerEffectTest(unittest.TestCase):
         return p + bytes(64 - len(p))
 
     def test_allowed_effects(self):
-        for body in ((0, 0), (1, 0), (1, 1, 0, 20), (0, 1, 100, 1), (1, 1, 50, 70)):
+        for body in ((0, 0), (1, 0), (1, 1, 0, 20), (0, 1, 100, 1), (1, 1, 50, 70),
+                     (1, 2, 0, 30, 30, 20), (1, 2, 10, 70, 0, 99),       # gun
+                     (1, 3, 0, 30, 30), (0, 3, 60, 5, 0),                 # shot
+                     (1, 4, 0, 30, 0, 20), (1, 4, 80, 1, 2, 99)):         # follow
             bp.assert_packet_allowed(self.pkt(*body))
 
     def test_refused_effects(self):
         bad = (
             (2, 0),                    # side other than 0/1
             (0xFF, 0),
-            (1, 2, 0, 20, 0, 0),       # Gun and every other type
-            (1, 5, 1),
+            (1, 5, 1),                 # Multiple and unknown types
+            (1, 6),
             (1, 0, 1),                 # None with a parameter
             (1, 1, 0, 0),              # Race strength 0
-            (1, 1, 0, 71),             # Race strength above Betop's own maximum
+            (1, 1, 0, 71),             # strength above the probe cap
+            (1, 2, 0, 71, 0, 20),
+            (1, 4, 0, 71, 0, 20),
             (1, 1, 101, 20),           # start above 100
+            (1, 2, 0, 30, 71, 20),     # gun start_strength above 70
+            (1, 2, 0, 30, 30, 100),    # freq above 99
+            (1, 3, 0, 30, 61),         # shot range above 60
+            (1, 4, 0, 30, 3, 20),      # follow threshold above 2
+            (1, 4, 0, 30, 0, 0),       # follow freq 0
             (1, 1, 0, 20, 1, 0),       # damp bytes (meaning unknown)
             (1, 1, 0, 20, 0, 1),
-            (1, 1, 0, 20, 0, 0, 1),    # anything after the 6-byte payload
+            (1, 2, 0, 30, 30, 20, 1),  # gun damp byte
+            (1, 3, 0, 30, 30, 0, 0, 1),
+            (1, 4, 0, 30, 0, 20, 0, 0, 1),  # anything after the 8-byte payload
         )
         for body in bad:
             with self.assertRaises(bp.ForbiddenCommandError, msg=str(body)):
                 bp.assert_packet_allowed(self.pkt(*body))
 
     def test_payload_builder(self):
-        self.assertEqual(bp.trigger_effect_payload(1, "race", 0, 20), bytes([1, 1, 0, 20, 0, 0]))
-        self.assertEqual(bp.trigger_effect_payload(0, "none"), bytes(6))
+        self.assertEqual(bp.trigger_effect_payload(1, "race", start=0, strength=20), bytes([1, 1, 0, 20, 0, 0, 0, 0]))
+        self.assertEqual(bp.trigger_effect_payload(0, "none"), bytes(8))
+        self.assertEqual(bp.trigger_effect_payload(1, "gun", strength=30, start_strength=10, freq=5),
+                         bytes([1, 2, 0, 30, 10, 5, 0, 0]))
         with self.assertRaises(bp.ForbiddenCommandError):
-            bp.build_packet(0x56, bp.trigger_effect_payload(1, "race", 0, 90))
+            bp.build_packet(0x56, bp.trigger_effect_payload(1, "race", strength=90))
+        with self.assertRaises(ValueError):
+            bp.trigger_effect_payload(1, "race", freq=3)
+
+    def test_cli_refuses_parameter_the_effect_does_not_take(self):
+        r = json.loads(TriggerEffectTest._run("trigger", "--dry-run", "--json", "--pid", "5174",
+                                              "--effect", "race", "--freq", "3"))
+        self.assertIn("race takes no freq", r["error"])
+        self.assertFalse(any(e["hex"].startswith("02 56") for e in r.get("tx", [])))
+
+    @staticmethod
+    def _run(*argv):
+        out = io.StringIO()
+        with unittest.mock.patch("sys.stderr", io.StringIO()):
+            bp.main(list(argv), stdout=out)
+        return out.getvalue()
 
     def test_guard_clears_both_sides_on_interrupt(self):
         t = bp.DryRunTransport(64, "output", quiet_log())
         with self.assertRaises(KeyboardInterrupt):
             with bp.TriggerEffectGuard(t):
-                bp.send_command(t, 0x56, bp.trigger_effect_payload(1, "race", 0, 20))
+                bp.send_command(t, 0x56, bp.trigger_effect_payload(1, "race", start=0, strength=20))
                 raise KeyboardInterrupt
         self.assertEqual([e["hex"] for e in t.tx],
-                         ["02 56 01 01 00 14 00 00", "02 56 00 00 00 00 00 00", "02 56 01 00 00 00 00 00"])
+                         ["02 56 01 01 00 14 00 00 00 00", "02 56 00 00 00 00 00 00 00 00", "02 56 01 00 00 00 00 00 00 00"])
 
 
 class PacketTest(unittest.TestCase):
@@ -472,8 +501,8 @@ class FakeHidEndToEndTest(unittest.TestCase):
                                  "--hold-s", "1", "--refresh-ms", "250", "--idle-s", "0"))
         effects = [e["hex"] for e in r["tx"] if e["hex"].startswith("02 56 01 01")]
         self.assertGreaterEqual(len(effects), 4)
-        self.assertEqual(set(effects), {"02 56 01 01 00 14 00 00"})
-        self.assertEqual([e["hex"] for e in r["tx"]][-2:], ["02 56 00 00 00 00 00 00", "02 56 01 00 00 00 00 00"])
+        self.assertEqual(set(effects), {"02 56 01 01 00 14 00 00 00 00"})
+        self.assertEqual([e["hex"] for e in r["tx"]][-2:], ["02 56 00 00 00 00 00 00 00 00", "02 56 01 00 00 00 00 00 00 00"])
 
     @staticmethod
     def _dry(*argv):

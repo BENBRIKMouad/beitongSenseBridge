@@ -97,17 +97,24 @@ ALLOWED_COMMANDS: dict[int, tuple[str, int, bytes | None]] = {
     0x35: ("getTestData", 0, b""),
     0x45: ("getTestDataExt", 0, b""),
     0x21: ("ping (syncMode type 2)", 2, b"\x00\x10"),
-    # Live trigger effect (T1.4.5, probe 1b): side, type, 2 params, 2 damp bytes. Only type
-    # None and Race, checked byte by byte in _check_trigger_effect().
-    0x56: ("setTriggerEffect", 6, None),
+    # Live trigger effect (T1.4.5/T1.4.6): side, type, up to 4 params, 2 damp bytes. Checked
+    # byte by byte against TRIGGER_EFFECTS in _check_trigger_effect().
+    0x56: ("setTriggerEffect", 8, None),
 }
 
 CMD_TRIGGER_EFFECT = 0x56
-TRIGGER_TYPES = {"none": 0, "race": 1}
-TRIGGER_SIDES = {"left": 0, "right": 1}  # 0 = left, 1 = right: read from newAIPan, not yet seen on hardware
-# Betop's own game configs (effect.json) never use a Race strength above 69; the helper drops > 100.
-TRIGGER_RACE_STRENGTH_MAX = 70
-TRIGGER_START_MAX = 100
+TRIGGER_SIDES = {"left": 0, "right": 1}  # side 1 = right confirmed on hardware (T1.4.6)
+# type name -> (wire type, [(parameter, min, max), ...] in wire order). Race order is confirmed on
+# hardware; the others follow the key order of Betop's effect.json files (inferred). Strength is capped
+# at 70 for probing (Betop's configs go to 100 for Follow), everything else at Betop's own config range.
+TRIGGER_EFFECTS: dict[str, tuple[int, list[tuple[str, int, int]]]] = {
+    "none": (0, []),
+    "race": (1, [("start", 0, 100), ("strength", 1, 70)]),
+    "gun": (2, [("start", 0, 100), ("strength", 1, 70), ("start_strength", 0, 70), ("freq", 0, 99)]),
+    "shot": (3, [("start", 0, 100), ("strength", 1, 70), ("range", 0, 60)]),
+    "follow": (4, [("start", 0, 100), ("strength", 1, 70), ("threshold", 0, 2), ("freq", 1, 99)]),
+}
+TRIGGER_DEFAULTS = {"start": 0, "strength": 20, "start_strength": 20, "freq": 20, "range": 20, "threshold": 0}
 
 CMD_BASE_INFO, CMD_KEY_EVENT, CMD_FW_INFO, CMD_REMOTE_INFO = 0x15, 0x25, 0x55, 0x18
 CMD_VIBRATE, CMD_RESET, CMD_TEST_MODE, CMD_TEST_DATA, CMD_TEST_DATA_EXT, CMD_PING = (
@@ -145,29 +152,32 @@ def assert_packet_allowed(packet: bytes) -> None:
 
 
 def _check_trigger_effect(packet: bytes) -> None:
-    """02 56 side type a b d1 d2: side 0/1; None = all zero; Race = start, strength, damp 0 0."""
-    side, kind, a, b, d1, d2 = packet[2:8]
+    """02 56 side type params... damp1 damp2: every byte checked against TRIGGER_EFFECTS."""
+    side, kind = packet[2], packet[3]
     if side not in (0, 1):
         raise ForbiddenCommandError(f"setTriggerEffect: side must be 0 or 1, not {side}")
-    if d1 or d2:
-        raise ForbiddenCommandError("setTriggerEffect: damp bytes must be 0 (meaning unknown)")
-    if kind == TRIGGER_TYPES["none"]:
-        if a or b:
-            raise ForbiddenCommandError("setTriggerEffect: type None takes no parameters")
-    elif kind == TRIGGER_TYPES["race"]:
-        if a > TRIGGER_START_MAX:
-            raise ForbiddenCommandError(f"setTriggerEffect: Race start must be <= {TRIGGER_START_MAX}")
-        if not 1 <= b <= TRIGGER_RACE_STRENGTH_MAX:
-            raise ForbiddenCommandError(
-                f"setTriggerEffect: Race strength must be 1..{TRIGGER_RACE_STRENGTH_MAX}")
-    else:
-        raise ForbiddenCommandError(f"setTriggerEffect: only type None (0) and Race (1), not {kind}")
+    spec = next(((name, params) for name, (wire, params) in TRIGGER_EFFECTS.items() if wire == kind), None)
+    if spec is None:
+        raise ForbiddenCommandError(f"setTriggerEffect: type {kind} is not allowed "
+                                    f"(only {', '.join(TRIGGER_EFFECTS)})")
+    name, params = spec
+    for i, (param, lo, hi) in enumerate(params):
+        v = packet[4 + i]
+        if not lo <= v <= hi:
+            raise ForbiddenCommandError(f"setTriggerEffect: {name} {param} must be {lo}..{hi}, not {v}")
+    rest = packet[4 + len(params):10]  # damp1, damp2 and unused parameter slots
+    if any(rest):
+        raise ForbiddenCommandError(f"setTriggerEffect: {name}: damp bytes (meaning unknown) and "
+                                    "unused slots must be 0")
 
 
-def trigger_effect_payload(side: int, kind: str, start: int = 0, strength: int = 0) -> bytes:
-    if kind == "none":
-        return bytes([side, TRIGGER_TYPES["none"], 0, 0, 0, 0])
-    return bytes([side, TRIGGER_TYPES[kind], start, strength, 0, 0])
+def trigger_effect_payload(side: int, kind: str, **values: int) -> bytes:
+    wire, params = TRIGGER_EFFECTS[kind]
+    unknown = set(values) - {p for p, _, _ in params}
+    if unknown:
+        raise ValueError(f"{kind} takes no {', '.join(sorted(unknown))}")
+    body = [side, wire] + [values.get(p, TRIGGER_DEFAULTS[p]) for p, _, _ in params]
+    return bytes(body + [0] * (8 - len(body)))
 
 
 def build_packet(cmd: int, payload: bytes = b"", length: int = DEFAULT_PACKET_LEN) -> bytes:
@@ -814,11 +824,17 @@ def cmd_read(args, t: Transport, log: Log, seconds: float | None = None, test_mo
 
 
 def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
-    """T1.4.4 probe 1b: one 0x56 effect, hold while the user presses, then clear both sides."""
+    """One 0x56 effect (T1.4.4/T1.4.6), held while the user presses, then both sides cleared."""
     side = TRIGGER_SIDES[args.side]
-    payload = trigger_effect_payload(side, args.effect, args.start, args.strength)
+    names = [p for p, _, _ in TRIGGER_EFFECTS[args.effect][1]]
+    values = {p: getattr(args, p) for p in names if getattr(args, p) is not None}
+    extra = [p for p in TRIGGER_DEFAULTS if getattr(args, p, None) is not None and p not in names]
+    if extra:
+        raise ForbiddenCommandError(f"{args.effect} takes no {', '.join(extra)}")
+    payload = trigger_effect_payload(side, args.effect, **values)
+    used = {p: payload[2 + i] for i, p in enumerate(names)}
     effect = build_packet(CMD_TRIGGER_EFFECT, payload, t.packet_len)  # validated here, before anything is sent
-    result: dict = {"side": args.side, "effect": args.effect, "packet": hexs(trim_packet(effect)),
+    result: dict = {"side": args.side, "effect": args.effect, "params": used, "packet": hexs(trim_packet(effect)),
                     "hold_s": args.hold_s, "refresh_ms": args.refresh_ms, "started": _dt.datetime.now().isoformat(timespec="seconds")}
     log(f"trigger: idle check {args.idle_s} s (nothing else may talk to the pad)")
     idle = collect(t, args.idle_s, log)
@@ -829,7 +845,7 @@ def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
     travel: list[dict] = []
     with TriggerEffectGuard(t):
         log(f"trigger: send {result['packet']}  ({args.side}, {args.effect}"
-            + (f", start {args.start}, strength {args.strength})" if args.effect != "none" else ")"))
+            + "".join(f", {p} {v}" for p, v in used.items()) + ")")
         t.send(effect)
         result["replies_after_send"] = collect(t, 0.3, log)
         log(f"trigger: hold {args.hold_s} s. PRESS AND RELEASE THE {args.side.upper()} TRIGGER, slowly, a few times")
@@ -1052,12 +1068,14 @@ def build_parser() -> argparse.ArgumentParser:
     add_rate_opts(sp)
 
     sp = sub.add_parser("trigger", parents=[common],
-                        help="T1.4.4 probe 1b: one 0x56 trigger effect (None or weak Race), then clear both")
+                        help="one 0x56 trigger effect (none/race/gun/shot/follow), then clear both triggers")
     sp.add_argument("--side", choices=list(TRIGGER_SIDES), default="right")
-    sp.add_argument("--effect", choices=list(TRIGGER_TYPES), default="race")
-    sp.add_argument("--start", type=byte_value, default=0, help=f"Race start 0..{TRIGGER_START_MAX} (default 0)")
-    sp.add_argument("--strength", type=byte_value, default=20,
-                    help=f"Race strength 1..{TRIGGER_RACE_STRENGTH_MAX} (default 20)")
+    sp.add_argument("--effect", choices=list(TRIGGER_EFFECTS), default="race")
+    for param in TRIGGER_DEFAULTS:
+        ranges = sorted({f"{n} {lo}..{hi}" for n, (_, ps) in TRIGGER_EFFECTS.items()
+                         for p, lo, hi in ps if p == param})
+        sp.add_argument(f"--{param.replace('_', '-')}", dest=param, type=byte_value, default=None,
+                        help=f"{'; '.join(ranges)} (default {TRIGGER_DEFAULTS[param]})")
     sp.add_argument("--hold-s", type=float, default=10.0, help="seconds to hold the effect (default 10)")
     sp.add_argument("--refresh-ms", type=int, default=0,
                     help="re-send the same effect every N ms during the hold, 0 = once (default)")
