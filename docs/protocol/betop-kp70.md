@@ -815,7 +815,7 @@ Sniper mode 4 wired (8 sends); Pistol mode 2 on the dongle (17 sends); and Pisto
 packets alone do nothing. *Inferred:* the 3-byte steps look like vibration timelines (compare the
 shoulder's strength/time pairs), and the KP70C's trigger motors do not respond to `0x16` either. These
 presets may drive trigger rumble the pad doesn't have, or doesn't enable outside Betop's Bluetooth mode.
-Not pursued: `0x56` is the working trigger path.
+A later re-test on the dongle (Machine Gun, mode 4, 14 sends, `KP70C-preset-dongle-20261219-180033.txt`) also gave nothing, while a `0x56` Shot run just before it (`KP70C-trigger-dongle-20261219-175917.txt`) worked as before. Not pursued: `0x56` is the working trigger path.
 
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.
