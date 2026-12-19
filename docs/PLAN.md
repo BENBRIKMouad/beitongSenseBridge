@@ -212,8 +212,9 @@ expiring after a few seconds unless re-sent, and gone after power-off (spec T1.4
 **`0x16` trigger motors do nothing on the dongle** (grips do vibrate), as Betop's profile comment
 predicted (host trigger-motor data only in `shake_openmode` 5 over Bluetooth). So the current
 "trigger effects as vibration" fallback is silent on the KP70C dongle, and trigger feedback has to go
-through `0x56`. Still to do: confirm the grip order (`gripL`/`gripR`), wired captures, and the
-DualSense → `0x56` mapping in the engine.
+through `0x56`. Grip order confirmed (byte 2 left, byte 3 right). **Wired works the same:** `0x56` Shot felt the
+same over the cable, writes 250/s, input still only polled (spec T1.4.6). Still to do: the
+DualSense → `0x56` mapping in the engine, then T3.5 isolation and the T5.1 hardware matrix.
 
 Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI
 Adaptive turned on for FH5). It sends **live trigger effects with `0x56`** (`02 56 side type params…`:

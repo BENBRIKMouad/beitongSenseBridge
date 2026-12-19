@@ -758,6 +758,15 @@ Every run ended with `02 56 00 00` and `02 56 01 00`. After a power-cycle the tr
 **Not shown:** the trigger travel from `0x25` reached 255 on every press, so a Race effect at strength
 ≤ 40 does not stop the trigger. Press speed varied too much for travel timing to measure resistance.
 
+**Wired (USB cable, PID `0x5173`), same day:** Shot (`02 56 01 03 00 1E 1E 00 00 00`, re-sent every 500 ms)
+felt the same as on the dongle, so `0x56` works wired too. Wired capture `KP70C-wired-20261219-123648.txt`:
+vibration writes 250/s at about 4 ms each (as on the dongle, so the 4 ms is the pad's USB interval, not the
+radio); `0x25` replies about 22/s (dongle about 12/s), raw block (bytes 2–11) at rest on both links, mapped block
+live; wired replies carry no trailer, while dongle replies end in 2 checksum-like bytes plus `E7`; `0x18` gets no
+reply wired (it is dongle-only).
+
+**Grip order confirmed** (2026-12-19, slow `rumble` run): byte 2 = left grip (the heavy motor), byte 3 = right grip.
+
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.
 
