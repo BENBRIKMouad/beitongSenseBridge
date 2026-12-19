@@ -780,7 +780,7 @@ a press effect rather than a vibration that plays by itself. So the KP70C has ha
 of the run, both buttons felt normal again without a power-cycle, so `02 76 01 side 01 00 01` clears it.
 No reply on `0x76`.
 
-**Trigger presets (`0x76` subs `02`/`04`), the bytes (static, 2026-12-19; not yet tried on hardware).**
+**Trigger presets (`0x76` subs `02`/`04`), the bytes (static, 2026-12-19; tried on hardware, nothing felt, see below).**
 The builder `0x1401de880` compares the preset name (GBK) and fills a 31-byte body: a step count, then
 `count` × 3 bytes, the rest zero. The sender `0x1401de000` makes `02 76 mode side` + that body (35 bytes) and
 sends only side 0/1. Of the builder's 61 call sites, 50 pass mode 2 (48 of them with 无, usually to both sides
@@ -807,6 +807,15 @@ No call passes 3 or 5. What the three step bytes mean is unknown: the middle one
 An unknown name falls through to the 无 body. `betop_probe.py preset` sends exactly these bodies in mode 2 or 4,
 re-sends on each pull (as Betop does on the LT/RT rising edge), and ends with mode 2 + 无 to both sides plus
 `0x56` None to both sides.
+
+**Hardware, same day: nothing felt.** Four runs on the right trigger: Pistol mode 4 wired (19 sends, one per pull);
+Sniper mode 4 wired (8 sends); Pistol mode 2 on the dongle (17 sends); and Pistol mode 4 on the dongle, sent once
+(`KP70C-preset-*-20261219-1520*`/`-1521*`/`-1522*`). Every write succeeded and the pulls show in `0x25`
+(travel 0 → 255), but the user felt nothing on any pull, and there was no reply. So on KP70C fw 1.0.5 these
+packets alone do nothing. *Inferred:* the 3-byte steps look like vibration timelines (compare the
+shoulder's strength/time pairs), and the KP70C's trigger motors do not respond to `0x16` either. These
+presets may drive trigger rumble the pad doesn't have, or doesn't enable outside Betop's Bluetooth mode.
+Not pursued: `0x56` is the working trigger path.
 
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.
