@@ -112,9 +112,14 @@ TRIGGER_EFFECTS: dict[str, tuple[int, list[tuple[str, int, int]]]] = {
     "race": (1, [("start", 0, 100), ("strength", 1, 70)]),
     "gun": (2, [("start", 0, 100), ("strength", 1, 70), ("start_strength", 0, 70), ("freq", 0, 99)]),
     "shot": (3, [("start", 0, 100), ("strength", 1, 70), ("range", 0, 60)]),
-    "follow": (4, [("start", 0, 100), ("strength", 1, 70), ("threshold", 0, 2), ("freq", 1, 99)]),
+    # Follow's last byte is the helper's `followVibration` flag (stored with setne, so 0/1; parser
+    # 0x1402cce4b-0x1402cce72, builder 0x1401dd011). The byte before it (e+0x30) stays 0.
+    "follow": (4, [("start", 0, 100), ("strength", 1, 70), ("threshold", 0, 2), ("freq", 1, 99),
+                   ("_damp", 0, 0), ("follow_vibration", 0, 1)]),
 }
-TRIGGER_DEFAULTS = {"start": 0, "strength": 20, "start_strength": 20, "freq": 20, "range": 20, "threshold": 0}
+# Parameters starting with "_" are fixed at their default and get no CLI option.
+TRIGGER_DEFAULTS = {"start": 0, "strength": 20, "start_strength": 20, "freq": 20, "range": 20, "threshold": 0,
+                    "follow_vibration": 0, "_damp": 0}
 
 CMD_BASE_INFO, CMD_KEY_EVENT, CMD_FW_INFO, CMD_REMOTE_INFO = 0x15, 0x25, 0x55, 0x18
 CMD_VIBRATE, CMD_RESET, CMD_TEST_MODE, CMD_TEST_DATA, CMD_TEST_DATA_EXT, CMD_PING = (
@@ -165,9 +170,9 @@ def _check_trigger_effect(packet: bytes) -> None:
         v = packet[4 + i]
         if not lo <= v <= hi:
             raise ForbiddenCommandError(f"setTriggerEffect: {name} {param} must be {lo}..{hi}, not {v}")
-    rest = packet[4 + len(params):10]  # damp1, damp2 and unused parameter slots
+    rest = packet[4 + len(params):10]  # the two trailing bytes and unused parameter slots
     if any(rest):
-        raise ForbiddenCommandError(f"setTriggerEffect: {name}: damp bytes (meaning unknown) and "
+        raise ForbiddenCommandError(f"setTriggerEffect: {name}: trailing bytes (meaning unknown) and "
                                     "unused slots must be 0")
 
 
@@ -827,12 +832,13 @@ def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
     """One 0x56 effect (T1.4.4/T1.4.6), held while the user presses, then both sides cleared."""
     side = TRIGGER_SIDES[args.side]
     names = [p for p, _, _ in TRIGGER_EFFECTS[args.effect][1]]
-    values = {p: getattr(args, p) for p in names if getattr(args, p) is not None}
-    extra = [p for p in TRIGGER_DEFAULTS if getattr(args, p, None) is not None and p not in names]
+    values = {p: getattr(args, p) for p in names if getattr(args, p, None) is not None}
+    extra = [p for p in TRIGGER_DEFAULTS
+             if not p.startswith("_") and getattr(args, p, None) is not None and p not in names]
     if extra:
         raise ForbiddenCommandError(f"{args.effect} takes no {', '.join(extra)}")
     payload = trigger_effect_payload(side, args.effect, **values)
-    used = {p: payload[2 + i] for i, p in enumerate(names)}
+    used = {p: payload[2 + i] for i, p in enumerate(names) if not p.startswith("_")}
     effect = build_packet(CMD_TRIGGER_EFFECT, payload, t.packet_len)  # validated here, before anything is sent
     result: dict = {"side": args.side, "effect": args.effect, "params": used, "packet": hexs(trim_packet(effect)),
                     "hold_s": args.hold_s, "refresh_ms": args.refresh_ms, "started": _dt.datetime.now().isoformat(timespec="seconds")}
@@ -1071,7 +1077,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="one 0x56 trigger effect (none/race/gun/shot/follow), then clear both triggers")
     sp.add_argument("--side", choices=list(TRIGGER_SIDES), default="right")
     sp.add_argument("--effect", choices=list(TRIGGER_EFFECTS), default="race")
-    for param in TRIGGER_DEFAULTS:
+    for param in (p for p in TRIGGER_DEFAULTS if not p.startswith("_")):
         ranges = sorted({f"{n} {lo}..{hi}" for n, (_, ps) in TRIGGER_EFFECTS.items()
                          for p, lo, hi in ps if p == param})
         sp.add_argument(f"--{param.replace('_', '-')}", dest=param, type=byte_value, default=None,

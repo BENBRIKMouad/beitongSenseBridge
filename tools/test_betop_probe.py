@@ -134,7 +134,8 @@ class TriggerEffectTest(unittest.TestCase):
         for body in ((0, 0), (1, 0), (1, 1, 0, 20), (0, 1, 100, 1), (1, 1, 50, 70),
                      (1, 2, 0, 30, 30, 20), (1, 2, 10, 70, 0, 99),       # gun
                      (1, 3, 0, 30, 30), (0, 3, 60, 5, 0),                 # shot
-                     (1, 4, 0, 30, 0, 20), (1, 4, 80, 1, 2, 99)):         # follow
+                     (1, 4, 0, 30, 0, 20), (1, 4, 80, 1, 2, 99),          # follow
+                     (1, 4, 0, 30, 1, 99, 0, 1)):                         # follow + followVibration
             bp.assert_packet_allowed(self.pkt(*body))
 
     def test_refused_effects(self):
@@ -154,6 +155,10 @@ class TriggerEffectTest(unittest.TestCase):
             (1, 3, 0, 30, 61),         # shot range above 60
             (1, 4, 0, 30, 3, 20),      # follow threshold above 2
             (1, 4, 0, 30, 0, 0),       # follow freq 0
+            (1, 4, 0, 30, 1, 99, 0, 2),  # followVibration is a flag: 0 or 1
+            (1, 4, 0, 30, 1, 99, 1, 1),  # the byte before it stays 0
+            (1, 1, 0, 20, 0, 1),       # no other type takes the flag
+            (1, 2, 0, 30, 30, 20, 0, 1),
             (1, 1, 0, 20, 1, 0),       # damp bytes (meaning unknown)
             (1, 1, 0, 20, 0, 1),
             (1, 2, 0, 30, 30, 20, 1),  # gun damp byte
@@ -173,6 +178,13 @@ class TriggerEffectTest(unittest.TestCase):
             bp.build_packet(0x56, bp.trigger_effect_payload(1, "race", strength=90))
         with self.assertRaises(ValueError):
             bp.trigger_effect_payload(1, "race", freq=3)
+
+    def test_follow_vibration_flag_is_the_last_byte(self):
+        self.assertEqual(bp.trigger_effect_payload(1, "follow", strength=60, threshold=1, freq=99, follow_vibration=1),
+                         bytes([1, 4, 0, 60, 1, 99, 0, 1]))
+        r = json.loads(TriggerEffectTest._run("trigger", "--dry-run", "--json", "--pid", "5174",
+                                              "--effect", "race", "--follow-vibration", "1"))
+        self.assertIn("race takes no follow_vibration", r["error"])
 
     def test_cli_refuses_parameter_the_effect_does_not_take(self):
         r = json.loads(TriggerEffectTest._run("trigger", "--dry-run", "--json", "--pid", "5174",
