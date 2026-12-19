@@ -776,7 +776,9 @@ reply wired (it is dongle-only).
 `02 76 01 side 01 A0 14` (one step, strength 160, time 20, a pattern from Betop's Lies of P config) four times
 per side, then `02 76 01 side 01 00 01` to both sides. Felt: **feedback when the shoulder button is clicked**,
 a press effect rather than a vibration that plays by itself. So the KP70C has haptic actuators in LB/RB, and
-`0x76 01` sets their press feedback. No reply on `0x76`.
+`0x76 01` sets their press feedback. Side 0 = LB, side 1 = RB (confirmed). After the strength-0 step at the end
+of the run, both buttons felt normal again without a power-cycle, so `02 76 01 side 01 00 01` clears it.
+No reply on `0x76`.
 
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.
