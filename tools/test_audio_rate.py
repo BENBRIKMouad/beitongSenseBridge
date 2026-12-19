@@ -54,6 +54,28 @@ class MeasureTest(unittest.TestCase):
         self.assertLess(m["level_db"], -100)
 
 
+try:
+    import numpy  # noqa: F401
+    HAVE_NUMPY = True
+except ImportError:
+    HAVE_NUMPY = False
+
+
+@unittest.skipUnless(HAVE_NUMPY, "numpy only in tools/.venv")
+class SpectrumTest(unittest.TestCase):
+    def test_kick_rate_with_harmonics(self):
+        for hz in (2.2, 8.3, 14.4, 23.0):
+            m = ar.spectrum_rates(pulse_train(hz, seconds=2.5))
+            self.assertAlmostEqual(m["pulse_hz"], hz, delta=0.3, msg=str(m))
+
+    def test_buzz_tone(self):
+        tone = [int(6000 * math.sin(2 * math.pi * 46.6 * i / RATE)) for i in range(int(2.5 * RATE))]
+        self.assertAlmostEqual(ar.spectrum_rates(tone)["tone_hz"], 46.6, delta=0.3)
+
+    def test_silence(self):
+        self.assertEqual(ar.spectrum_rates([0] * (2 * RATE))["pulse_hz"], 0.0)
+
+
 class PickDeviceTest(unittest.TestCase):
     DEVICES = [(0, "Voicemeeter Out B1 (VB-Audio Vo"), (1, "Voicemeeter Out A5 (VB-Audio Vo"),
                (3, "Headset (WF-1000XM5)"), (4, "Voicemeeter Out B2 (VB-Audio Vo")]

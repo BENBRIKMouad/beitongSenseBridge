@@ -194,3 +194,6 @@ tools/.venv/
 # T1.2 static RE outputs and venv (never commit)
 re/native/
 re/.venv/
+
+# Room recordings from betop_probe.py gun-sweep stay local
+docs/protocol/captures/*.wav

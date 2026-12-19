@@ -1321,6 +1321,10 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
             a = int((seg["start"] + 0.5) * rate)  # skip the first 0.5 s of each step
             b = int(seg["end"] * rate)
             row.update(audio_rate.measure(samples[a:b], rate))
+            try:
+                row.update(audio_rate.spectrum_rates(samples[a:b], rate))
+            except ImportError:  # numpy is only in tools/.venv
+                pass
         if frames is not None:
             import camera_rate  # noqa: PLC0415
             row.update({f"cam_{k}": v for k, v in camera_rate.measure(frames, seg["start"] + 0.5, seg["end"]).items()})
@@ -1339,6 +1343,12 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
             name = "quiet" if r["freq"] is None else f"{r['freq']:4d}"
             log(f"  {name:>5} | {r['level_db']:8.1f} | {r['depth']:5.2f} | {r['kicks_hz']:7.2f} ({r['kicks_conf']:.2f}) "
                 f"| {r['pitch_hz']:8.1f} ({r['pitch_conf']:.2f}) | {r['travel_min']}")
+        if all("pulse_hz" in r for r in rows):
+            log("  spectrum: freq | pulse Hz (share %) | tone Hz (share %)   [pulse = kicks; tone = buzz; "
+                "share under ~0.4 % is noise]")
+            for r in rows:
+                name = "quiet" if r["freq"] is None else f"{r['freq']:4d}"
+                log(f"  {name:>5} | {r['pulse_hz']:7.1f} ({r['pulse_share']:4.2f}) | {r['tone_hz']:7.1f} ({r['tone_share']:4.2f})")
         if max(r["level_db"] for r in rows) < -85:
             log("gun-sweep: WARNING: the recording is silent. Check that a microphone is connected and unmuted, "
                 "and that Settings > Privacy & security > Microphone lets desktop apps use it.")

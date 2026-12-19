@@ -839,6 +839,24 @@ grip pattern.
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.
 
+**Gun is trigger vibration, and `freq` is close to Hz (2026-12-19, dongle).** Betop's app defines its
+"Vibration" preset as Gun intensity 90, start force 5, freq 87 (`kp70c.js` `mt_gun_param[4]`); sent live with
+`0x56`, the user felt it as a buzz. `betop_probe.py gun-sweep` then ran Gun (start 0, intensity 60, start
+force 5) through 12 freq values for 3 s each, recorded by a phone microphone (DroidCam) next to the right trigger
+(`KP70C-gunsweep-dongle-20261219-192016.txt`; the audio stays local). Loudness-envelope and tone spectra per step:
+
+| freq | 1 | 3 | 6 | 10 | 15 | 20 | 30 | 45 | 60 | 70–100 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| measured Hz | 2.2 | 3.5 | 8.3 | 14.4 | 19.4 | 23.2 | 32.6 | 46.6 | 66.8 | unclear |
+| how | kicks | kicks | kicks | kicks | kicks | kicks + tone | tone | tone | tone | quiet (−63 to −65 dB) |
+
+From 1 to 60 the rate is roughly freq + 2…4 Hz (freq + 7 at 60). Up to about 20 the sound is separate kicks with
+clean harmonics (8.3, 16.6, 24.9 at freq 6). From about 30 it is a continuous tone at the same rate, which is the buzz. The
+louder low steps (−47 to −54 dB against −58 to −65 above 30) fit a motor that can swing fully only at low rates.
+The trigger was not held fully down in every step (the logged minimum travel varies), and freq 70–100 were too quiet
+to measure, so the top end is unconfirmed. Steps 1 and 3 made sound with the trigger at rest, so with start 0
+Gun vibrates without a press. *Open:* the top end, and whether intensity changes the rate.
+
 **Still open:** wired mode; Multiple; what `freq`, `range`, `threshold` and the trailing bytes do in
 detail; the exact expiry time; whether the left trigger (side 0) behaves the same.
 

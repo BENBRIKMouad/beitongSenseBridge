@@ -81,9 +81,9 @@ to 1–100, the range Betop's own presets use (Trigger Lock 100, Vibration 90, S
 | Galloping `0x23` | Gun | start = first zone, intensity 50, start force 1, freq from the cycle rate (Machine Gun) |
 | Unknown or malformed | None | silence beats a guess |
 
-**Frequency** is the one open number. Betop's slider is 1–100 with no unit; DualSense sends Hz. The
-mapping from Hz to that slider needs one hardware pass: count the kicks per second at a few
-low settings, and find where they blur into a buzz. Until then, `freq = clamp(Hz, 1, 100)`.
+**Frequency.** Measured by recording (protocol spec, "Gun is trigger vibration"): Betop's freq value is close to Hz,
+about 2–4 Hz above it between 10 and 45. So `freq = clamp(round(Hz) − 3, 1, 100)`. Kicks up to about 20 Hz,
+a buzz from about 30 Hz. The top end (70–100) is still unmeasured.
 
 ## Sending
 

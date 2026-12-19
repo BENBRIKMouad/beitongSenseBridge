@@ -217,3 +217,42 @@ def measure(samples, rate: int = SAMPLE_RATE) -> dict:
     pitch, pconf = pulse_rate(chunk, float(rate), 20.0, 400.0) if loud else (0.0, 0.0)
     return {"level_db": round(level_db(samples), 1), "depth": round(depth, 2), "kicks_hz": round(kicks, 2), "kicks_conf": round(kconf, 2),
             "pitch_hz": round(pitch, 1), "pitch_conf": round(pconf, 2)}
+
+
+def spectrum_rates(samples, rate: int = SAMPLE_RATE) -> dict:
+    """Needs numpy. {'pulse_hz', 'pulse_share', 'tone_hz', 'tone_share'} from Fourier spectra.
+
+    pulse: the strongest repetition of the loudness (|x| smoothed over 2 ms) between 1.5 and 150 Hz,
+    moved down to half its frequency when that is nearly as strong (a kick train has harmonics).
+    tone: the strongest frequency of the sound itself between 20 and 200 Hz (a buzz).
+    share: that peak's part of the band's power, in %. On the KP70C sweep of 2026-12-19 real
+    rates scored 0.7-1.7 % against 0.1-0.3 % for noise.
+    """
+    import numpy as np  # noqa: PLC0415
+    x = np.asarray(samples, dtype=float)
+    if len(x) < rate // 2 or level_db(samples) <= MIN_LEVEL_DB:
+        return {"pulse_hz": 0.0, "pulse_share": 0.0, "tone_hz": 0.0, "tone_share": 0.0}
+    x = x - x.mean()
+    k = max(1, int(rate * 0.002))
+    env = np.convolve(np.abs(x), np.ones(k) / k, mode="same")[:: max(1, rate // 1000)]
+    env = env - env.mean()
+    env_rate = rate / max(1, rate // 1000)
+
+    def peak(signal, srate, lo, hi):
+        n = 1 << 16 if len(signal) < (1 << 16) else 1 << (int(np.log2(len(signal))) + 1)
+        power = np.abs(np.fft.rfft(signal * np.hanning(len(signal)), n)) ** 2
+        freqs = np.fft.rfftfreq(n, 1 / srate)
+        band = (freqs >= lo) & (freqs <= hi)
+        f, p = freqs[band], power[band]
+        i = int(np.argmax(p))
+        half = f[i] / 2
+        if half >= lo:
+            j = (f >= half * 0.95) & (f <= half * 1.05)
+            if j.any() and p[j].max() >= 0.5 * p[i]:
+                i = int(np.flatnonzero(j)[np.argmax(p[j])])
+        return float(f[i]), float(p[i] / p.sum() * 100)
+
+    pulse, pshare = peak(env, env_rate, 1.5, 150.0)
+    tone, tshare = peak(x, rate, 20.0, 200.0)
+    return {"pulse_hz": round(pulse, 1), "pulse_share": round(pshare, 2),
+            "tone_hz": round(tone, 1), "tone_share": round(tshare, 2)}
