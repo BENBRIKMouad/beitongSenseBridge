@@ -42,6 +42,12 @@ class MeasureTest(unittest.TestCase):
             self.assertAlmostEqual(m["pitch_hz"], hz, delta=hz * 0.03, msg=str(m))
             self.assertLess(m["kicks_conf"], 0.3)  # steady: no kicks
 
+    def test_noise_floor_has_no_rate(self):
+        rnd = random.Random(3)
+        hiss = [rnd.choice((-1, 0, 0, 1)) for _ in range(2 * RATE)]
+        m = ar.measure(hiss)
+        self.assertEqual((m["kicks_hz"], m["pitch_hz"]), (0.0, 0.0))
+
     def test_silence(self):
         m = ar.measure([0] * RATE)
         self.assertEqual((m["kicks_hz"], m["pitch_hz"]), (0.0, 0.0))

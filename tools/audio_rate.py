@@ -191,6 +191,7 @@ def pulse_rate(env: list[float], env_rate: float, min_hz: float = 2.0, max_hz: f
 
 ENVELOPE_MS = 10.0
 MIN_KICK_DEPTH = 0.25
+MIN_LEVEL_DB = -80.0
 
 
 def measure(samples, rate: int = SAMPLE_RATE) -> dict:
@@ -205,12 +206,14 @@ def measure(samples, rate: int = SAMPLE_RATE) -> dict:
         depth = math.sqrt(sum((v - m) ** 2 for v in env) / len(env)) / m
     # A steady buzz still ripples a little in a 10 ms envelope (depth <= 0.11 for tones >= 40 Hz);
     # kicks switch the sound on and off (depth >= 0.8). Below MIN_KICK_DEPTH there are no kicks.
-    kicks, kconf = pulse_rate(env, 1000.0 / ENVELOPE_MS, 1.0, 40.0) if depth >= MIN_KICK_DEPTH else (0.0, 0.0)
+    loud = level_db(samples) > MIN_LEVEL_DB  # below this it is the recorder's own noise floor
+    kicks, kconf = (pulse_rate(env, 1000.0 / ENVELOPE_MS, 1.0, 40.0)
+                    if depth >= MIN_KICK_DEPTH and loud else (0.0, 0.0))
     mid = len(samples) // 2
     chunk = list(samples[max(0, mid - rate // 4): mid + rate // 4])  # 0.5 s from the middle
     if chunk:
         m = sum(chunk) / len(chunk)
         chunk = [v - m for v in chunk]
-    pitch, pconf = pulse_rate(chunk, float(rate), 20.0, 400.0)
+    pitch, pconf = pulse_rate(chunk, float(rate), 20.0, 400.0) if loud else (0.0, 0.0)
     return {"level_db": round(level_db(samples), 1), "depth": round(depth, 2), "kicks_hz": round(kicks, 2), "kicks_conf": round(kconf, 2),
             "pitch_hz": round(pitch, 1), "pitch_conf": round(pconf, 2)}
