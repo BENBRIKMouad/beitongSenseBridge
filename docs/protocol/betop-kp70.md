@@ -855,7 +855,7 @@ clean harmonics (8.3, 16.6, 24.9 at freq 6). From about 30 it is a continuous to
 louder low steps (−47 to −54 dB against −58 to −65 above 30) fit a motor that can swing fully only at low rates.
 The trigger was not held fully down in every step (the logged minimum travel varies), and freq 70–100 were too quiet
 to measure, so the top end is unconfirmed. Steps 1 and 3 made sound with the trigger at rest, so with start 0
-Gun vibrates without a press. *Open:* the top end, and whether intensity changes the rate.
+Gun vibrates without a press. The top end (70–100) is a fast, low-amplitude buzz: too fast for a 30 fps camera and, per the user, too faint for the phone microphone, whose noise suppression probably removes it. It is **assumed** to keep following freq ≈ Hz. *Open:* whether intensity changes the rate.
 
 **Still open:** wired mode; Multiple; what `freq`, `range`, `threshold` and the trailing bytes do in
 detail; the exact expiry time; whether the left trigger (side 0) behaves the same.

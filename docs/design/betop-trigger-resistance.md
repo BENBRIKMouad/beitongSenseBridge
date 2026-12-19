@@ -83,7 +83,7 @@ to 1–100, the range Betop's own presets use (Trigger Lock 100, Vibration 90, S
 
 **Frequency.** Measured by recording (protocol spec, "Gun is trigger vibration"): Betop's freq value is close to Hz,
 about 2–4 Hz above it between 10 and 45. So `freq = clamp(round(Hz) − 3, 1, 100)`. Kicks up to about 20 Hz,
-a buzz from about 30 Hz. The top end (70–100) is still unmeasured.
+a buzz from about 30 Hz. The top end (70–100) can't be measured with a phone or webcam; it is assumed to follow the same line.
 
 ## Sending
 
