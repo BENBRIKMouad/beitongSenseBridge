@@ -1306,6 +1306,19 @@ void kp70cTriggerTestSendsLiveTriggerEffects() {
     const auto pistol = runTrigger(triggerOptions("rt", "pistol", 900ms), kp70cWired());
     assert(pistol.code == 0);
     assert(countTrigger(triggerWrites(pistol.writes), 1, ResistanceType::Shot) >= 1);
+
+    // A rapid-fire preset plays at its fire rate: machinegun fires 11 shots/s -> Gun freq 8 (kicks),
+    // not the generic 130 Hz test vibration (freq 100, a buzz).
+    const auto machinegun = runTrigger(triggerOptions("rt", "machinegun"), kp70cWired());
+    assert(machinegun.code == 0);
+    bool kicks = false;
+    for (const auto& w : triggerWrites(machinegun.writes)) {
+        if (w.effect.type == ResistanceType::Gun) {
+            assert(w.side == 1 && w.effect.frequency == 8);
+            kicks = true;
+        }
+    }
+    assert(kicks);
 }
 
 void kp70cTriggerEffectIsRefreshedThenClearedTwice() {

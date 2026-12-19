@@ -759,6 +759,12 @@ bool apex6WeaponPresetIsTrain(Apex6WeaponPreset preset) noexcept {
     return kPresetTable[static_cast<std::size_t>(preset)].train;
 }
 
+unsigned apex6WeaponPresetShotsPerSecond(Apex6WeaponPreset preset) noexcept {
+    const auto& row = kPresetTable[static_cast<std::size_t>(preset)];
+    if (!row.train || row.periodSamples == 0) return 0;
+    return static_cast<unsigned>(std::lround(1000.0 / row.periodSamples));  // rhythm samples are 1 ms
+}
+
 Apex6TriggerEffect makeApex6WeaponPreset(
     Apex6WeaponPreset preset, unsigned level,
     std::optional<std::uint8_t> startPosition) noexcept {

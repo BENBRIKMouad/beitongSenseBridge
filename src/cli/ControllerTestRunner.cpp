@@ -196,12 +196,15 @@ int runControllerTriggerTest(devices::PhysicalController& controller,
 
     // A weapon preset is a named DualSense effect. It goes through the controller's own
     // translation (a KP70C turns it into a live 0x56 trigger effect; the KP70 family renders it
-    // on its trigger motors). Rhythmic trains are sent as vibration, everything else as a weapon break.
+    // on its trigger motors). Rhythmic trains are sent as vibration at the preset's own fire rate
+    // (machinegun: 11 shots/s), everything else as a weapon break.
     std::optional<dualsense::Apex6TestEffect> effect;
+    unsigned fireRateHz = 0;
     if (const auto preset = dualsense::apex6WeaponPresetFromName(options.mode)) {
         effect = dualsense::apex6WeaponPresetIsTrain(*preset)
                      ? dualsense::Apex6TestEffect::Vibration
                      : dualsense::Apex6TestEffect::Weapon;
+        fireRateHz = dualsense::apex6WeaponPresetShotsPerSecond(*preset);
     } else {
         effect = effectForMode(options.mode);
     }
@@ -216,8 +219,9 @@ int runControllerTriggerTest(devices::PhysicalController& controller,
     const bool right = options.side == "rt" || options.side == "right" || options.side == "r2";
     const bool useLeft = left || !right;
     const bool useRight = right || !left;
-    const auto bytes = dualsense::makeApex6TestTriggerEffect(*effect, options.level,
-                                                             options.start, options.force);
+    auto bytes = dualsense::makeApex6TestTriggerEffect(*effect, options.level, options.start, options.force);
+    // The generic test vibration is a 130 Hz buzz; a rapid-fire preset plays at its fire rate instead.
+    if (fireRateHz != 0 && bytes[0] == 0x26) bytes[9] = static_cast<std::uint8_t>(fireRateHz);
 
     SessionPlan plan;
     plan.routeRumble = false;

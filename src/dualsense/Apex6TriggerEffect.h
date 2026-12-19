@@ -261,6 +261,8 @@ inline constexpr std::size_t kApex6WeaponPresetCount = 12;
     Apex6WeaponPreset preset) noexcept;
 
 [[nodiscard]] bool apex6WeaponPresetIsTrain(Apex6WeaponPreset preset) noexcept;
+// Shots per second of a rhythmic ("train") preset, rounded (machinegun: 11); 0 for one-shot presets.
+[[nodiscard]] unsigned apex6WeaponPresetShotsPerSecond(Apex6WeaponPreset preset) noexcept;
 
 [[nodiscard]] Apex6TriggerEffect makeApex6WeaponPreset(
     Apex6WeaponPreset preset, unsigned level,
