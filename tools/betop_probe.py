@@ -109,17 +109,17 @@ ALLOWED_COMMANDS: dict[int, tuple[str, int, bytes | None]] = {
 
 CMD_TRIGGER_EFFECT = 0x56
 TRIGGER_SIDES = {"left": 0, "right": 1}  # side 1 = right confirmed on hardware (T1.4.6)
-# type name -> (wire type, [(parameter, min, max), ...] in wire order). Race order is confirmed on
-# hardware; the others follow the key order of Betop's effect.json files (inferred). Strength is capped
-# at 70 for probing (Betop's configs go to 100 for Follow), everything else at Betop's own config range.
+# type name -> (wire type, [(parameter, min, max), ...] in wire order). The order matches Betop's own
+# KP70C presets (kp70c.js config_adapt_mt: race start/streng, gun start/streng/start_streng/freq, shot
+# start/streng/range) and hardware; the ranges are the app's 1-100 sliders (Trigger Lock uses 100).
 TRIGGER_EFFECTS: dict[str, tuple[int, list[tuple[str, int, int]]]] = {
     "none": (0, []),
-    "race": (1, [("start", 0, 100), ("strength", 1, 70)]),
-    "gun": (2, [("start", 0, 100), ("strength", 1, 70), ("start_strength", 0, 70), ("freq", 0, 99)]),
-    "shot": (3, [("start", 0, 100), ("strength", 1, 70), ("range", 0, 60)]),
+    "race": (1, [("start", 0, 100), ("strength", 1, 100)]),
+    "gun": (2, [("start", 0, 100), ("strength", 1, 100), ("start_strength", 0, 100), ("freq", 0, 100)]),
+    "shot": (3, [("start", 0, 100), ("strength", 1, 100), ("range", 0, 100)]),
     # Follow's last byte is the helper's `followVibration` flag (stored with setne, so 0/1; parser
     # 0x1402cce4b-0x1402cce72, builder 0x1401dd011). The byte before it (e+0x30) stays 0.
-    # Follow's strength goes to 100: Betop sends 100 itself next to its trigger presets (0x1402a7626).
+    # Its strength goes to 100: Betop sends 100 itself next to its trigger presets (0x1402a7626).
     "follow": (4, [("start", 0, 100), ("strength", 1, 100), ("threshold", 0, 2), ("freq", 1, 99),
                    ("_damp", 0, 0), ("follow_vibration", 0, 1)]),
 }

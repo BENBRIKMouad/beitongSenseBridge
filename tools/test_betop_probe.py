@@ -277,7 +277,8 @@ class TriggerEffectTest(unittest.TestCase):
                      (1, 3, 0, 30, 30), (0, 3, 60, 5, 0),                 # shot
                      (1, 4, 0, 30, 0, 20), (1, 4, 80, 1, 2, 99),          # follow
                      (1, 4, 0, 30, 1, 99, 0, 1),                          # follow + followVibration
-                     (1, 4, 0, 100, 0, 50), (1, 4, 0, 1, 0, 50)):         # Betop's Follow next to presets
+                     (1, 4, 0, 100, 0, 50), (1, 4, 0, 1, 0, 50),
+                     (1, 2, 0, 90, 5, 87), (1, 1, 32, 100), (1, 3, 20, 75, 16)):  # Betop's Vibration, Lock, Sniper         # Betop's Follow next to presets
             bp.assert_packet_allowed(self.pkt(*body))
 
     def test_refused_effects(self):
@@ -288,13 +289,13 @@ class TriggerEffectTest(unittest.TestCase):
             (1, 6),
             (1, 0, 1),                 # None with a parameter
             (1, 1, 0, 0),              # Race strength 0
-            (1, 1, 0, 71),             # strength above the probe cap
-            (1, 2, 0, 71, 0, 20),
+            (1, 1, 0, 101),            # strength above Betop's 100
+            (1, 2, 0, 101, 0, 20),
             (1, 4, 0, 101, 0, 20),     # follow strength above Betop's 100
             (1, 1, 101, 20),           # start above 100
-            (1, 2, 0, 30, 71, 20),     # gun start_strength above 70
-            (1, 2, 0, 30, 30, 100),    # freq above 99
-            (1, 3, 0, 30, 61),         # shot range above 60
+            (1, 2, 0, 30, 101, 20),    # gun start_strength above 100
+            (1, 2, 0, 30, 30, 101),    # freq above 100
+            (1, 3, 0, 30, 101),        # shot range above 100
             (1, 4, 0, 30, 3, 20),      # follow threshold above 2
             (1, 4, 0, 30, 0, 0),       # follow freq 0
             (1, 4, 0, 30, 1, 99, 0, 2),  # followVibration is a flag: 0 or 1
@@ -317,7 +318,7 @@ class TriggerEffectTest(unittest.TestCase):
         self.assertEqual(bp.trigger_effect_payload(1, "gun", strength=30, start_strength=10, freq=5),
                          bytes([1, 2, 0, 30, 10, 5, 0, 0]))
         with self.assertRaises(bp.ForbiddenCommandError):
-            bp.build_packet(0x56, bp.trigger_effect_payload(1, "race", strength=90))
+            bp.build_packet(0x56, bp.trigger_effect_payload(1, "race", strength=101))
         with self.assertRaises(ValueError):
             bp.trigger_effect_payload(1, "race", freq=3)
 

@@ -15,7 +15,7 @@ of its modes:
 |---|---|---|
 | None (0) | — | Clears the effect |
 | Race (1) | `start strength` | Steady resistance from a start point |
-| Gun (2) | `start strength start_strength freq` | Repeated kicks |
+| Gun (2) | `start strength start_strength freq` | Trigger vibration: kicks at low freq, a buzz at high freq |
 | Shot (3) | `start strength range` | A wall, then a break ("sniper trigger") |
 | Follow (4) | `start strength threshold freq 0 flag` | The trigger copies the grip vibration |
 
@@ -30,33 +30,68 @@ to shape these effects.
 - Grip vibration stays exactly as it is.
 - Follow and the `0x76` shoulder feedback are **not** in this step (see "Later").
 
+## Betop's own presets (the guide)
+
+Betop's app (`kp70c.js` `config_adapt_mt`, defaults at lines 1104–1154; the user's screenshots of the
+trigger page match) defines every KP70C trigger preset with the same three modes and the same field order
+as `0x56`. Profile `mt_type` 0/1/2 is wire type 1/2/3. The app stores presets in the profile (a flash
+write, which we never do); the bridge sends the same numbers live with `0x56` instead. All values are
+1–100 sliders in the app.
+
+| App preset | `0x56` type | start | strength | 3rd / 4th field |
+|---|---|---|---|---|
+| Heavy-Duty Truck | Race | 0 | 70 | — |
+| Formula Kart | Race | 0 | 30 | — |
+| Sports Car | Race | 27 | 12 | — |
+| Trigger Lock | Race | 32 | 100 | — |
+| Archery | Gun | 0 | 38 | start force 20, freq 70 |
+| Broadsword | Gun | 0 | 1 | start force 52, freq 1 |
+| Machine Gun | Gun | 0 | 20 | start force 1, freq 6 |
+| Charge Shot | Gun | 0 | 1 | start force 1, freq 50 |
+| **Vibration** | **Gun** | 0 | **90** | start force 5, **freq 87** |
+| Punch | Shot | 50 | 1 | range 60 |
+| Club | Shot | 5 | 55 | range 55 |
+| Pistol | Shot | 0 | 20 | range 0 |
+| Sniper | Shot | 20 | 75 | range 16 |
+
+Field names in the app: Gun = Vibration Start Position, Vibration Intensity, Vibration Start Force,
+Frequency ("higher = faster vibration"); Shot = Break Point, Breakthrough Resistance, Break Travel.
+Each Gun/Shot preset also has `start_data` ("Output From Vibration Start / Break Point", which makes the
+trigger report a press when the effect starts). That changes input, not feel, so the bridge leaves it at 0.
+"Sync Triggers With Grip Vibration" is the profile's `sync_motor`; the live equivalent is Follow.
+
+**So Gun is Betop's trigger vibration.** A low freq gives kicks (Machine Gun 6), a high freq gives a
+buzz (Vibration 87). Our earlier Gun test used freq 20, which is why it felt like kicks.
+
 ## Mapping
 
 Positions: DualSense zone geometry as now (zone *z* starts at `(z·256 + 9) / 10`), converted to the
-`0x56` 0–100 scale with `start = round(position · 100 / 255)`. Strengths: DualSense 1–8 map linearly to
-`10 + (s − 1) · 60 / 7`, which gives 10, 19, 27, 36, 44, 53, 61 and 70. They are then scaled by
-`triggerStrengthPercent` and clamped to 1–70. On hardware, 20 felt light and 30 clearly firm.
+`0x56` 0–100 scale with `start = round(position · 100 / 255)`. Strengths: DualSense 1–8 map linearly onto
+Betop's slider range, `s · 100 / 8` rounded (13…100), then scaled by `triggerStrengthPercent` and clamped
+to 1–100, the range Betop's own presets use (Trigger Lock 100, Vibration 90, Sniper 75).
 
-| DualSense effect | `0x56` | Parameters |
+| DualSense effect | `0x56` | Parameters (modelled on) |
 |---|---|---|
 | Off `0x00`, reset `0x05`, empty zone mask | None | after the existing 100 ms clear hold |
-| Feedback `0x21` (incl. multi-position), Simple/Limited feedback `0x01`/`0x11` | Race | start = first active zone, strength = strongest active zone |
-| Weapon `0x25`, Simple/Limited weapon `0x02`/`0x12` | Shot | start = start zone, strength, range = end − start (0–60, *tune*) |
-| Bow `0x22` | Shot | start, strength = draw strength, range = end − start (*tune*) |
-| Vibration `0x26`, Simple vibration `0x06` | Gun | start = first active zone, strength = amplitude, start_strength = same, freq = min(f, 99) (*tune*) |
-| Galloping `0x23`, Machine `0x27` | Gun | start = first zone, strength = level A or 5, freq = min(f, 99) |
-| Unknown or malformed | None | same rule as today: silence beats a guess |
+| Feedback `0x21` (incl. multi-position), Simple/Limited feedback `0x01`/`0x11` | Race | start = first active zone, strength = strongest active zone (Heavy Truck … Trigger Lock) |
+| Weapon `0x25`, Simple/Limited weapon `0x02`/`0x12` | Shot | start = start zone, strength, range = end − start in % (Pistol, Sniper, Club) |
+| Bow `0x22` | Shot | start, strength = draw strength, range = end − start (Punch: a long break travel) |
+| Vibration `0x26`, Simple vibration `0x06` | Gun | start = first active zone, intensity = amplitude, start force 5, freq from the DualSense Hz (Vibration preset) |
+| Machine `0x27` | Gun | start = first zone, intensity = level A, start force 1, freq from Hz (Machine Gun) |
+| Galloping `0x23` | Gun | start = first zone, intensity 50, start force 1, freq from the cycle rate (Machine Gun) |
+| Unknown or malformed | None | silence beats a guess |
 
-The rows marked *tune* use parameters whose exact meaning we haven't measured (`range`,
-`start_strength`, `freq`). They need one hardware pass with a game or the Tray's effect tester.
+**Frequency** is the one open number. Betop's slider is 1–100 with no unit; DualSense sends Hz. The
+mapping from Hz to that slider needs one hardware pass: count the kicks per second at a few
+low settings, and find where they blur into a buzz. Until then, `freq = clamp(Hz, 1, 100)`.
 
 ## Sending
 
 - **The translator stays pure.** `tick(now)` returns a `FeedbackFrame`: the existing grip levels plus one
   `TriggerCommand` per side (type and parameters). `MotorFrame` keeps working for the KP70 family.
 - **Protocol.** Add `Command::SetTriggerEffect = 0x56` and a typed encoder `setTriggerEffect(side, effect)`.
-  It refuses Multiple (5), strength outside 1–70 (Follow 1–100), the probe's other ranges, and any
-  non-zero trailing byte. This mirrors `tools/betop_probe.py`. Golden encode cases go into
+  It refuses Multiple (5), values outside Betop's 1–100 slider ranges (start 0–100), and any
+  non-zero trailing byte (`start_data` stays 0). This mirrors `tools/betop_probe.py`. Golden encode cases go into
   `tests/data/betop_golden.json`.
 - **Link writer.** A changed trigger command goes out on the next write slot; Race, Gun and Shot are
   then re-sent every 500 ms per side. An unchanged command is not re-sent sooner, so the game's 16 Hz
