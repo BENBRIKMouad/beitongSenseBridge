@@ -100,9 +100,11 @@ ALLOWED_COMMANDS: dict[int, tuple[str, int, bytes | None]] = {
     # Live trigger effect (T1.4.5/T1.4.6): side, type, up to 4 params, 2 damp bytes. Checked
     # byte by byte against TRIGGER_EFFECTS in _check_trigger_effect().
     0x56: ("setTriggerEffect", 8, None),
-    # Shoulder (LB/RB) motors, sub-command 01, the 21-byte "Vibration" form only (found in
-    # btGameCenterDet 2026-12-19): sub, side, step count, 10 x (strength, time).
-    0x76: ("setShoulderVibration", 23, None),
+    # Motor effects (btGameCenterDet 2026-12-19), sub-command in the first payload byte. Payload =
+    # the 35-byte packet of sender 0x1401de000 minus the header. Only two forms pass _check_motor_effect():
+    # sub 01 shoulder "Vibration" (sub, side, step count, 10 x (strength, time), rest zero) and
+    # subs 02/04 trigger presets, byte for byte as Betop builds them (TRIGGER_PRESETS).
+    0x76: ("setMotorEffect", 33, None),
 }
 
 CMD_TRIGGER_EFFECT = 0x56
@@ -128,6 +130,29 @@ SHOULDER_STEPS_MAX = 10
 # Betop's configs use strengths up to 255 and times of 10-20; the probe caps both lower.
 SHOULDER_STRENGTH_MAX = 200
 SHOULDER_TIME_MAX = 50
+SHOULDER_FORM_LEN = 23  # sub, side, step count, 10 x (strength, time)
+
+# Trigger presets: 02 76 mode side + 31 bytes = a step count, then count x 3-byte steps, the rest zero.
+# Copied from btGameCenterDet's preset builder 0x1401de880 (the GBK names it compares against); the
+# meaning of the three step bytes is unknown (the middle one looks like a strength, 30..230). Betop
+# sends only mode 2 (mostly 无 on both sides, as a reset) and mode 4 (the active presets), so only
+# those two modes pass. Name -> (Betop's name, steps).
+TRIGGER_PRESETS: dict[str, tuple[str, list[tuple[int, int, int]]]] = {
+    "none": ("无", [(0, 100, 1)]),
+    "heavy-truck": ("重卡车", [(22, 200, 10)]),
+    "formula-kart": ("方程式卡丁车", [(13, 200, 10)]),
+    "sports-car": ("跑车", [(20, 200, 10)]),
+    "bow": ("弓箭", [(7, 200, 10)]),
+    "greatsword": ("重剑", [(9, 50, 2), (5, 130, 5), (16, 150, 20), (18, 100, 10)]),
+    "fist": ("拳", [(15, 200, 3)]),
+    "club": ("棍棒", [(14, 130, 5), (5, 110, 3), (9, 150, 3)]),
+    "machine-gun": ("机枪", [(9, 100, 3), (0, 100, 1)] * 4),
+    "charge-gun": ("蓄能枪", [(22, 30, 2), (22, 50, 3), (22, 80, 5), (22, 120, 8), (22, 170, 10), (22, 230, 20)]),
+    "pistol": ("手枪", [(9, 150, 3)]),
+    "sniper": ("狙击", [(10, 150, 5), (0, 100, 10), (9, 200, 2), (18, 150, 10)]),
+}
+TRIGGER_PRESET_MODES = (2, 4)
+TRIGGER_PRESET_BODY_LEN = 31
 
 TRIGGER_DEFAULTS = {"start": 0, "strength": 20, "start_strength": 20, "freq": 20, "range": 20, "threshold": 0,
                     "follow_vibration": 0, "_damp": 0}
@@ -166,7 +191,37 @@ def assert_packet_allowed(packet: bytes) -> None:
     if cmd == CMD_TRIGGER_EFFECT:
         _check_trigger_effect(packet)
     if cmd == CMD_SHOULDER:
+        _check_motor_effect(packet)
+
+
+def _check_motor_effect(packet: bytes) -> None:
+    sub = packet[2]
+    if sub == SHOULDER_SUB_VIBRATION:
         _check_shoulder(packet)
+    elif sub in TRIGGER_PRESET_MODES:
+        _check_trigger_preset(packet)
+    else:
+        raise ForbiddenCommandError(f"setMotorEffect: sub-command {sub} is not allowed "
+                                    f"(only 01 shoulder, {'/'.join(f'{m:02}' for m in TRIGGER_PRESET_MODES)} presets)")
+
+
+def preset_body(name: str) -> bytes:
+    steps = TRIGGER_PRESETS[name][1]
+    body = [len(steps)] + [b for step in steps for b in step]
+    return bytes(body + [0] * (TRIGGER_PRESET_BODY_LEN - len(body)))
+
+
+def preset_payload(mode: int, side: int, name: str) -> bytes:
+    return bytes([mode, side]) + preset_body(name)
+
+
+def _check_trigger_preset(packet: bytes) -> None:
+    """02 76 mode side + one of Betop's preset bodies, unchanged."""
+    side, body = packet[3], packet[4:4 + TRIGGER_PRESET_BODY_LEN]
+    if side not in (0, 1):
+        raise ForbiddenCommandError(f"setMotorEffect: preset side must be 0 or 1, not {side}")
+    if not any(body == preset_body(name) for name in TRIGGER_PRESETS):
+        raise ForbiddenCommandError("setMotorEffect: preset body must be one of Betop's presets, byte for byte")
 
 
 def _check_shoulder(packet: bytes) -> None:
@@ -175,6 +230,8 @@ def _check_shoulder(packet: bytes) -> None:
     pairs = packet[5:25]
     if sub != SHOULDER_SUB_VIBRATION:
         raise ForbiddenCommandError(f"setShoulderVibration: only sub-command 01, not {sub}")
+    if any(packet[2 + SHOULDER_FORM_LEN:]):
+        raise ForbiddenCommandError("setShoulderVibration: bytes after the 23-byte form must be zero")
     if side not in (0, 1):
         raise ForbiddenCommandError(f"setShoulderVibration: side must be 0 or 1, not {side}")
     if not 1 <= step <= SHOULDER_STEPS_MAX:
@@ -193,7 +250,7 @@ def shoulder_payload(side: int, steps: list[tuple[int, int]]) -> bytes:
     body = [SHOULDER_SUB_VIBRATION, side, len(steps)]
     for strength, duration in steps:
         body += [strength, duration]
-    return bytes(body + [0] * (23 - len(body)))
+    return bytes(body + [0] * (SHOULDER_FORM_LEN - len(body)))
 
 
 def parse_shoulder_steps(text: str) -> list[tuple[int, int]]:
@@ -1021,6 +1078,115 @@ def cmd_shoulder(args, t: Transport, log: Log, info: dict | None = None) -> dict
     return result
 
 
+class PresetGuard:
+    """Betop's own preset reset on exit, Ctrl+C and atexit: mode 2 + 无 (None) to side 0 and side 1."""
+
+    def __init__(self, t: Transport):
+        self.t = t
+        self.armed = False
+
+    def __enter__(self):
+        self.armed = True
+        atexit.register(self.stop)
+        return self
+
+    def __exit__(self, *exc):
+        self.stop()
+        atexit.unregister(self.stop)
+        return False
+
+    def stop(self) -> None:
+        if not self.armed:
+            return
+        self.armed = False
+        for side in (0, 1):
+            try:
+                send_command(self.t, CMD_SHOULDER, preset_payload(2, side, "none"))
+            except Exception as e:  # noqa: BLE001 (still try the other side)
+                self.t.log(f"  ! preset {side} reset failed: {e!r}")
+            self.t.sleep(APP_WRITE_DELAY_MS / 1000.0)
+        self.t.log("  stop sent: preset none (mode 2) on side 0 and side 1")
+
+
+class PullEdge:
+    """True once per trigger pull: travel rises past `high` after having been below `low`."""
+
+    def __init__(self, low: int = 20, high: int = 60):
+        self.low, self.high, self.ready = low, high, True
+
+    def update(self, value: int) -> bool:
+        if value <= self.low:
+            self.ready = True
+        elif value >= self.high and self.ready:
+            self.ready = False
+            return True
+        return False
+
+
+def cmd_preset(args, t: Transport, log: Log, info: dict | None = None) -> dict:
+    """One of Betop's trigger presets (02 76 mode side ...), re-sent on each pull like Betop does."""
+    side = TRIGGER_SIDES[args.side]
+    packet = build_packet(CMD_SHOULDER, preset_payload(args.mode, side, args.preset), t.packet_len)  # validated
+    betop_name, steps = TRIGGER_PRESETS[args.preset]
+    result: dict = {"side": args.side, "preset": args.preset, "betop_name": betop_name, "mode": args.mode,
+                    "steps": steps, "packet": hexs(trim_packet(packet)), "hold_s": args.hold_s,
+                    "resend_on_pull": not args.no_resend, "started": _dt.datetime.now().isoformat(timespec="seconds")}
+    log(f"preset: idle check {args.idle_s} s (nothing else may talk to the pad)")
+    idle = collect(t, args.idle_s, log)
+    if idle and not args.allow_traffic:
+        raise OSError(f"{len(idle)} report(s) arrived without a request: another program (Betop's app?) "
+                      "is using the pad. Close it, or pass --allow-traffic")
+    index = 12 + 4 + side  # 0x25 mapped block: LT at byte 16, RT at byte 17
+    travel: list[dict] = []
+    sends: list[float] = []
+    edge = PullEdge()
+    with TriggerEffectGuard(t), PresetGuard(t):
+        log(f"preset: send {result['packet']}  ({args.side}, {args.preset}, mode {args.mode})")
+        t.send(packet)
+        sends.append(round(t.now(), 4))
+        result["replies_after_send"] = collect(t, 0.3, log)
+        log(f"preset: hold {args.hold_s} s. PULL AND RELEASE THE {args.side.upper()} TRIGGER, a few times"
+            + ("" if args.no_resend else " (the preset is re-sent on each pull, like Betop's app)"))
+        end = t.now() + args.hold_s
+        next_poll, next_tick = t.now(), t.now()
+        while t.now() < end:
+            if t.now() >= next_tick:
+                log(f"    {max(0, round(end - t.now()))} s left")
+                next_tick += 1.0
+            if t.now() >= next_poll:
+                send_command(t, CMD_KEY_EVENT)
+                next_poll += 0.05
+            data = t.read(5)
+            if not data:
+                continue
+            e = reply_entry(t, data, t.now())
+            if data[:2] == bytes([REPORT_ID, CMD_KEY_EVENT]) and len(data) > index:
+                travel.append({"t": e["t"], "value": data[index]})
+                if edge.update(data[index]) and not args.no_resend:
+                    t.send(packet)  # the same validated packet
+                    sends.append(round(t.now(), 4))
+                    log(f"    pull {len(sends) - 1}: re-sent")
+            else:
+                log(f"  RX t={e['t']:9.4f} len={e['len']:3d} {e['hex']}  {fmt_decoded(e['decoded'])}")
+    result["sends"] = sends
+    result["trigger_travel"] = travel
+    if travel:
+        result["travel_max"] = max(x["value"] for x in travel)
+        log(f"preset: {args.side} trigger travel, {len(travel)} samples, max {result['travel_max']}; "
+            f"{len(sends)} send(s)")
+    log("preset: done. What did the trigger do on each pull? Does it feel normal again now?")
+    if not t.dry_run and info is not None:
+        when = _dt.datetime.now()
+        name = capture_filename(f"{info['slug'] or 'unknown'}-preset", info["connection"], when)
+        path = repo_root() / "docs" / "protocol" / "captures" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        body = ("\n".join(log.lines) + "\n\n=== JSON ===\n"
+                + json.dumps({**result, "device": info, "tx": t.tx}, indent=2, default=str, ensure_ascii=False) + "\n")
+        path.write_bytes(body.encode("utf-8"))
+        log(f"preset: log written to {path}")
+    return result
+
+
 class _null_guard:
     def __enter__(self):
         return self
@@ -1236,6 +1402,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--allow-traffic", action="store_true",
                     help="send even if other reports arrive during the idle check")
 
+    sp = sub.add_parser("preset", parents=[common],
+                        help="one of Betop's trigger presets, 02 76 mode side ..., byte for byte, then Betop's reset")
+    sp.add_argument("--side", choices=list(TRIGGER_SIDES), default="right")
+    sp.add_argument("--preset", choices=list(TRIGGER_PRESETS), default="pistol",
+                    help="Betop's named presets (default pistol)")
+    sp.add_argument("--mode", type=int, choices=TRIGGER_PRESET_MODES, default=4,
+                    help="sub-command byte: 4 = how Betop sends active presets (default), 2 = how it sends none")
+    sp.add_argument("--hold-s", type=float, default=15.0, help="seconds to keep testing (default 15)")
+    sp.add_argument("--no-resend", action="store_true", help="send once only, not again on each pull")
+    sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
+    sp.add_argument("--allow-traffic", action="store_true",
+                    help="send even if other reports arrive during the idle check")
+
     sp = sub.add_parser("capture", parents=[common],
                         help="list + info + read + rate, saved to docs/protocol/captures/")
     add_read_opts(sp, 30.0)
@@ -1276,6 +1455,8 @@ def main(argv: list[str] | None = None, stdout=None) -> int:
                 result.update(cmd_trigger(args, t, log, info))
             elif args.command == "shoulder":
                 result.update(cmd_shoulder(args, t, log, info))
+            elif args.command == "preset":
+                result.update(cmd_preset(args, t, log, info))
             else:
                 fn = {"info": cmd_info, "rumble": cmd_rumble, "read": cmd_read, "rate": cmd_rate}[args.command]
                 result.update(fn(args, t, log))

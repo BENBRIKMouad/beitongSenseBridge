@@ -184,7 +184,7 @@ from the native code. All five were read by static disassembly. **confirmed** un
 | `0x14` | 4/1 | Firmware update: ask the pad to reboot into its bootloader. Resent every 1000 ms until a VID `0x20DD` device appears | `02 14 01 00 00 00 0N`, N = 1, 2, 3 | none (the pad re-enumerates) | **NEVER** | betoplib update types 15 and 17–20 reach it. KP70/KP70C pad = type 19, KP70C dongle = type 20 (`SetUpdateInfo(0, 19, "KP70C_gamepad.bin")`, `kp70c.js:3027-3037`). Builder `0x1008330c`; `cmp esi,0x20dd` at `0x10083360` |
 | `0x34` | 4/3 | Firmware update: image verification. The updater first hashes the image with SHA-256 (IV constants at `0x10081656`) | `02 34 n s`, s = 0, 1, 2 | checks `02 34 n 00`; later bytes not decoded | **NEVER** | betoplib `0x10082443`–`0x1008246d` (types 17–20), `0x10081748` (types 15/16) |
 | `0x85` | 5/8 | **PG01A only** (Betop's steering-wheel pad, PIDs `0x5161`/`0x5196`, `pgv1.js:17-21`): steering-angle poll for the "steering HUD", every 1000 ms while `enable_steering_hud` is on | `02 85` | `02 85`; b2–3 = u16 (stored raw); b4–5 = s16, × 180 / 32767 = degrees | not a KP70 command: never sent to KP70/KP70C | newAIPan `PG01ADevice` vtable slot 11 → `0x1400b6c70`; reply parse at `0x1400b8e43`; floats 180.0 at `0x1401909a4`, 32767.0 at `0x140190a00` |
-| `0x76` | 6/7 | **Motor effects, sub-command in byte 2** (only `btGameCenterDet.exe`, found 2026-12-19). **`01` = shoulder (LB/RB) motors:** `02 76 01 side` + 13 bytes (`SendShoulderEffect(orientation, 13 bytes)`, 17-byte packet; the `[SHOULDER]` log prints these 14 values), or `02 76 01 side step s1 t1 … s10 t10` (21 bytes = an `effect.json` shoulder `Vibration` entry: step count, then strength 0–255 / time pairs; 25-byte packet). **`02`–`05` = trigger presets:** `02 76 mode side` + 33 bytes, a step count then 3-byte steps, from named presets (无 None, 重卡车 Heavy Truck, 方程式卡丁车 Formula Kart, 跑车 Sports Car, 弓箭 Bow, 重剑 Greatsword, 拳 Fist, 棍棒 Club, 机枪 Machine Gun, 蓄能枪 Charge Gun, 手枪 Pistol, 狙击 Sniper); sent on LT/RT pulls. Side 0/1, anything else is not sent | see Function | none seen | sub `01` 21-byte form: probe only (**hardware 2026-12-19:** `02 76 01 side 01 A0 14` gives LB/RB press feedback, see T1.4.6); everything else not allowed | sub `01`: builders `0x1401dcac0` (14 B), `0x1401ddc20` (21 B), `0x1401dd730`, `0x1401ddab0`; near `LeftFollowShoulder`/`RightFollowShoulder` and the `vibration1Strength`… parser. Presets: `0x1401de880` → sender `0x1401de000` (side check at `0x1401de7d8`), `0x1401dec20`; near `LT-rising-edge`, `LT-follow`. *Confirmed:* layouts. *Inferred:* shoulder vs trigger, from the strings |
+| `0x76` | 6/7 | **Motor effects, sub-command in byte 2** (only `btGameCenterDet.exe`, found 2026-12-19). **`01` = shoulder (LB/RB) motors:** `02 76 01 side` + 13 bytes (`SendShoulderEffect(orientation, 13 bytes)`, 17-byte packet; the `[SHOULDER]` log prints these 14 values), or `02 76 01 side step s1 t1 … s10 t10` (21 bytes = an `effect.json` shoulder `Vibration` entry: step count, then strength 0–255 / time pairs; 25-byte packet). **`02`–`05` = trigger presets:** `02 76 mode side` + 31 bytes (35-byte packet, sender `0x1401de000`), a step count then 3-byte steps, from named presets (无 None, 重卡车 Heavy Truck, 方程式卡丁车 Formula Kart, 跑车 Sports Car, 弓箭 Bow, 重剑 Greatsword, 拳 Fist, 棍棒 Club, 机枪 Machine Gun, 蓄能枪 Charge Gun, 手枪 Pistol, 狙击 Sniper); sent on LT/RT pulls. Side 0/1, anything else is not sent | see Function | none seen | sub `01` 21-byte form: probe only (**hardware 2026-12-19:** `02 76 01 side 01 A0 14` gives LB/RB press feedback, see T1.4.6); presets: probe only, Betop's 12 bodies byte for byte in modes 2 and 4 (the only modes Betop sends: 2 mostly with 无 on both sides as a reset, 4 with active presets), table below; everything else not allowed | sub `01`: builders `0x1401dcac0` (14 B), `0x1401ddc20` (21 B), `0x1401dd730`, `0x1401ddab0`; near `LeftFollowShoulder`/`RightFollowShoulder` and the `vibration1Strength`… parser. Presets: `0x1401de880` → sender `0x1401de000` (side check at `0x1401de7d8`), `0x1401dec20`; near `LT-rising-edge`, `LT-follow`. *Confirmed:* layouts. *Inferred:* shoulder vs trigger, from the strings |
 | `0x96` | 6/9 | 10-byte packet `02 96` + 8 bytes copied from a struct. The builder has no direct callers (unused, or reached through a pointer) | `02 96 b0…b7` | not traced | **never** (unknown) | `btGameCenterDet` `0x1401dde70` |
 | `0x3F` | 15/3 | 4-byte packets `02 3F 00 00` and `02 3F 0B 00`, built six times in one function. Meaning unknown | `02 3F n 00` | not traced | **never** (unknown) | `btGameCenterDet` `0x1402882ac`–`0x140288713` |
 | `0xAF` `0xE7` `0xFF` | — | **Not commands** (scanner false positives in `btGameCenterDet`): a table of hash constants (`0x1402fd166`), data bytes `27 02 E7 10 10` (`0x140289d56`), an unrelated byte store and a misaligned decode (`0x1401fd428`, `0x14023e6f0`) | — | — | — | checked by disassembly 2026-12-19 |
@@ -779,6 +779,34 @@ a press effect rather than a vibration that plays by itself. So the KP70C has ha
 `0x76 01` sets their press feedback. Side 0 = LB, side 1 = RB (confirmed). After the strength-0 step at the end
 of the run, both buttons felt normal again without a power-cycle, so `02 76 01 side 01 00 01` clears it.
 No reply on `0x76`.
+
+**Trigger presets (`0x76` subs `02`/`04`), the bytes (static, 2026-12-19; not yet tried on hardware).**
+The builder `0x1401de880` compares the preset name (GBK) and fills a 31-byte body: a step count, then
+`count` × 3 bytes, the rest zero. The sender `0x1401de000` makes `02 76 mode side` + that body (35 bytes) and
+sends only side 0/1. Of the builder's 61 call sites, 50 pass mode 2 (48 of them with 无, usually to both sides
+as a reset; once each 棍棒 and 跑车) and 11 pass mode 4 (Formula Kart ×5, Machine Gun ×4, Greatsword, Club).
+No call passes 3 or 5. What the three step bytes mean is unknown: the middle one ramps 30 → 230 in 蓄能枪
+(Charge Gun), so it is probably a strength; the third looks like a time. `tools/betop_probe.py`
+`TRIGGER_PRESETS` holds the same bodies, read from the builder's stack stores.
+
+| Probe name | Betop | count | steps (b1, b2, b3) |
+|---|---|---|---|
+| none | 无 | 1 | (0, 100, 1) |
+| heavy-truck | 重卡车 | 1 | (22, 200, 10) |
+| formula-kart | 方程式卡丁车 | 1 | (13, 200, 10) |
+| sports-car | 跑车 | 1 | (20, 200, 10) |
+| bow | 弓箭 | 1 | (7, 200, 10) |
+| greatsword | 重剑 | 4 | (9, 50, 2) (5, 130, 5) (16, 150, 20) (18, 100, 10) |
+| fist | 拳 | 1 | (15, 200, 3) |
+| club | 棍棒 | 3 | (14, 130, 5) (5, 110, 3) (9, 150, 3) |
+| machine-gun | 机枪 | 8 | (9, 100, 3) (0, 100, 1) × 4 |
+| charge-gun | 蓄能枪 | 6 | (22, 30, 2) (22, 50, 3) (22, 80, 5) (22, 120, 8) (22, 170, 10) (22, 230, 20) |
+| pistol | 手枪 | 1 | (9, 150, 3) |
+| sniper | 狙击 | 4 | (10, 150, 5) (0, 100, 10) (9, 200, 2) (18, 150, 10) |
+
+An unknown name falls through to the 无 body. `betop_probe.py preset` sends exactly these bodies in mode 2 or 4,
+re-sends on each pull (as Betop does on the LT/RT rising edge), and ends with mode 2 + 无 to both sides plus
+`0x56` None to both sides.
 
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.

@@ -123,7 +123,8 @@ class DenyListTest(unittest.TestCase):
 
     def test_no_raw_send_subcommand(self):
         sub = next(a for a in bp.build_parser()._actions if a.dest == "command")
-        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture", "trigger", "shoulder"})
+        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture", "trigger", "shoulder",
+                                            "preset"})
 
 
 class ShoulderTest(unittest.TestCase):
@@ -174,6 +175,78 @@ class ShoulderTest(unittest.TestCase):
                                               "--steps", "250:20", "--idle-s", "0"))
         self.assertIn("strength", r["error"])
         self.assertEqual(r.get("tx", []), [])
+
+
+class TriggerPresetTest(unittest.TestCase):
+    @staticmethod
+    def pkt(*body):
+        p = bytes([0x02, 0x76, *body])
+        return p + bytes(64 - len(p))
+
+    def test_bodies_are_betops_bytes(self):
+        # Replayed from btGameCenterDet 0x1401de880 (count, then count x 3-byte steps, 31 bytes).
+        self.assertEqual(bp.preset_body("pistol")[:4], bytes([1, 0x09, 0x96, 0x03]))
+        self.assertEqual(bp.preset_body("none")[:4], bytes([1, 0x00, 0x64, 0x01]))
+        self.assertEqual(bp.preset_body("machine-gun")[:25],
+                         bytes([8] + [9, 100, 3, 0, 100, 1] * 4))
+        self.assertEqual(bp.preset_body("charge-gun")[:19],
+                         bytes([6, 22, 30, 2, 22, 50, 3, 22, 80, 5, 22, 120, 8, 22, 170, 10, 22, 230, 20]))
+        for name in bp.TRIGGER_PRESETS:
+            body = bp.preset_body(name)
+            self.assertEqual(len(body), 31)
+            self.assertFalse(any(body[1 + 3 * body[0]:]), name)
+        self.assertEqual(len(bp.TRIGGER_PRESETS), 12)
+
+    def test_payload(self):
+        p = bp.preset_payload(4, 1, "pistol")
+        self.assertEqual(len(p), 33)
+        self.assertEqual(p[:6], bytes([4, 1, 1, 0x09, 0x96, 0x03]))
+
+    def test_allowed(self):
+        for mode in (2, 4):
+            for side in (0, 1):
+                for name in bp.TRIGGER_PRESETS:
+                    bp.assert_packet_allowed(self.pkt(*bp.preset_payload(mode, side, name)))
+
+    def test_refused(self):
+        pistol = list(bp.preset_payload(4, 1, "pistol"))
+        bad = [
+            [3] + pistol[1:], [5] + pistol[1:], [0] + pistol[1:], [6] + pistol[1:],  # modes Betop never sends
+            [4, 2] + pistol[2:],                                                        # side
+            pistol[:4] + [0x97] + pistol[5:],                                           # one byte off a preset
+            pistol[:6] + [9] + pistol[7:],                                              # data past the count
+            pistol + [1],                                                               # past the 35-byte packet
+            [4, 1] + [0] * 31,                                                          # all-zero body
+        ]
+        for body in bad:
+            with self.assertRaises(bp.ForbiddenCommandError, msg=str(body[:8])):
+                bp.assert_packet_allowed(self.pkt(*body))
+
+    def test_shoulder_still_refuses_bytes_after_its_payload(self):
+        body = list(bp.shoulder_payload(0, [(160, 20)])) + [0] * 10
+        body[30] = 1  # inside the 33-byte 0x76 payload, past the 23-byte shoulder form
+        with self.assertRaises(bp.ForbiddenCommandError):
+            bp.assert_packet_allowed(self.pkt(*body))
+
+    def test_pull_edge(self):
+        edge = bp.PullEdge()
+        seen = [edge.update(v) for v in (0, 10, 80, 200, 90, 30, 10, 100, 255, 5)]
+        self.assertEqual(seen, [False, False, True, False, False, False, False, True, False, False])
+
+    def test_dry_run_sends_preset_then_betops_clear(self):
+        r = json.loads(TriggerEffectTest._run("preset", "--dry-run", "--json", "--pid", "5173",
+                                              "--preset", "pistol", "--hold-s", "0.2", "--idle-s", "0"))
+        tx = [e["hex"][:23] for e in r["tx"] if not e["hex"].startswith("02 25")]
+        self.assertEqual(tx[0], "02 76 04 01 01 09 96 03")
+        self.assertEqual(tx[-4:], ["02 76 02 00 01 00 64 01", "02 76 02 01 01 00 64 01",
+                                   "02 56 00 00 00 00 00 00", "02 56 01 00 00 00 00 00"])
+        self.assertEqual(r["packet"][:23], "02 76 04 01 01 09 96 03")
+
+    def test_mode_option(self):
+        r = json.loads(TriggerEffectTest._run("preset", "--dry-run", "--json", "--pid", "5173", "--mode", "2",
+                                              "--side", "left", "--preset", "sniper", "--hold-s", "0.1",
+                                              "--idle-s", "0"))
+        self.assertEqual(r["tx"][0]["hex"][:17], "02 76 02 00 04 0A")
 
 
 class TriggerEffectTest(unittest.TestCase):
