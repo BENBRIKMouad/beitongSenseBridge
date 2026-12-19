@@ -48,5 +48,21 @@ class MeasureTest(unittest.TestCase):
         self.assertLess(m["level_db"], -100)
 
 
+class PickDeviceTest(unittest.TestCase):
+    DEVICES = [(0, "Voicemeeter Out B1 (VB-Audio Vo"), (1, "Voicemeeter Out A5 (VB-Audio Vo"),
+               (3, "Headset (WF-1000XM5)"), (4, "Voicemeeter Out B2 (VB-Audio Vo")]
+
+    def test_auto_skips_virtual_channels(self):
+        self.assertEqual(ar.pick_device("auto", self.DEVICES), (3, "Headset (WF-1000XM5)"))
+        self.assertEqual(ar.pick_device("auto", self.DEVICES[:2])[0], ar.WAVE_MAPPER)
+
+    def test_by_index_name_and_default(self):
+        self.assertEqual(ar.pick_device("1", self.DEVICES)[0], 1)
+        self.assertEqual(ar.pick_device("wf-1000", self.DEVICES)[0], 3)
+        self.assertEqual(ar.pick_device("default", self.DEVICES)[0], ar.WAVE_MAPPER)
+        with self.assertRaises(ar.MicError):
+            ar.pick_device("webcam", self.DEVICES)
+
+
 if __name__ == "__main__":
     unittest.main()

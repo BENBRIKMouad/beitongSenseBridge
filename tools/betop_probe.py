@@ -1234,12 +1234,38 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
                       "is using the pad. Close it, or pass --allow-traffic")
     total = args.gap_s + len(steps) * (args.step_s + args.gap_s) + 2.0
     recorder = None
-    if not args.no_record and not t.dry_run:
+    camera = None
+    if args.camera is not None and not args.no_record and not t.dry_run:
+        try:
+            import camera_rate  # noqa: PLC0415 (needs opencv-python + numpy in tools/.venv)
+            camera = camera_rate.CameraRecorder(args.camera, exposure=args.exposure)
+        except ImportError as e:
+            raise OSError(f"--camera needs opencv-python and numpy: {e}") from e
+        except camera_rate.CameraError as e:
+            raise OSError(str(e)) from e
+        log(f"gun-sweep: camera {args.camera}. A window opens for {args.aim_s:.0f} s: put the trigger inside the "
+            "red box and light it well (a lamp or a phone torch)")
+        brightness = camera.preview(args.aim_s)
+        result["camera"] = {"index": args.camera, "exposure": args.exposure, "brightness": round(brightness, 1)}
+        if brightness < 25:
+            log(f"gun-sweep: WARNING: the picture is very dark (brightness {brightness:.0f}/255). More light, "
+                "or a longer --exposure (e.g. -5), will help")
+    elif not args.no_record and not t.dry_run:
         import audio_rate  # noqa: PLC0415 (only needed when recording)
-        recorder = (recorder_factory or audio_rate.MicRecorder)(total + 5.0)
+        try:
+            device, device_name = audio_rate.pick_device(args.mic, audio_rate.list_input_devices())
+        except audio_rate.MicError as e:
+            raise OSError(str(e)) from e
+        result["mic"] = device_name
+        log(f"gun-sweep: recording from {device_name!r} (--mic to choose another)")
+        recorder = (recorder_factory or audio_rate.MicRecorder)(total + 5.0, device=device)
     index = 12 + 4 + side
-    log(f"gun-sweep: PRESS THE {args.side.upper()} TRIGGER ALL THE WAY DOWN AND HOLD IT for the whole run "
-        f"(about {round(total)} s). Keep the pad still, close to the microphone, and the room quiet.")
+    if camera is not None:
+        log(f"gun-sweep: PRESS THE {args.side.upper()} TRIGGER ABOUT HALFWAY AND HOLD IT GENTLY for the whole run "
+            f"(about {round(total)} s), so it can move. Keep the pad and the camera still.")
+    else:
+        log(f"gun-sweep: PRESS THE {args.side.upper()} TRIGGER ALL THE WAY DOWN AND HOLD IT for the whole run "
+            f"(about {round(total)} s). Keep the pad still, close to the microphone, and the room quiet.")
     for n in (3, 2, 1):
         log(f"    starting in {n}")
         t.sleep(1.0)
@@ -1264,6 +1290,8 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
     with TriggerEffectGuard(t):
         if recorder is not None:
             recorder.start()
+        if camera is not None:
+            camera.start()
         t0 = t.now()
         base_travel = hold(args.gap_s, None)
         segments.append({"freq": None, "start": 0.0, "end": t.now() - t0, "travel": base_travel})
@@ -1277,6 +1305,7 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
             segments.append({"freq": f, "start": s0, "end": s1, "travel": travel})
             hold(args.gap_s, None)
         samples = recorder.stop() if recorder is not None else None
+        frames = camera.stop() if camera is not None else None
     log("gun-sweep: done, trigger cleared. You can let go.")
 
     rows = []
@@ -1290,8 +1319,18 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
             a = int((seg["start"] + 0.5) * rate)  # skip the first 0.5 s of each step
             b = int(seg["end"] * rate)
             row.update(audio_rate.measure(samples[a:b], rate))
+        if frames is not None:
+            import camera_rate  # noqa: PLC0415
+            row.update(camera_rate.measure(frames, seg["start"] + 0.5, seg["end"]))
         rows.append(row)
     result["steps"] = rows
+    if frames is not None:
+        log("  freq |  fps | motion | kicks/s (conf) | trigger min")
+        for r in rows:
+            name = "quiet" if r["freq"] is None else f"{r['freq']:4d}"
+            log(f"  {name:>5} | {r['fps']:4.1f} | {r['motion']:6.2f} | {r['kicks_hz']:7.2f} ({r['kicks_conf']:.2f}) "
+                f"| {r['travel_min']}")
+        log("gun-sweep: the camera can only count up to about half its fps; faster settings read as 0 or wrong")
     if samples is not None:
         log("  freq | level dB | depth | kicks/s (conf) | pitch Hz (conf) | trigger min")
         for r in rows:
@@ -1567,6 +1606,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--step-s", type=float, default=3.0, help="seconds per frequency (default 3)")
     sp.add_argument("--gap-s", type=float, default=1.0, help="silent seconds between steps (default 1)")
     sp.add_argument("--no-record", action="store_true", help="do not use the microphone")
+    sp.add_argument("--camera", type=int, default=None, metavar="INDEX",
+                    help="measure with a webcam instead of the microphone (this PC: 1). Needs opencv-python")
+    sp.add_argument("--exposure", type=float, default=-6.0,
+                    help="camera exposure, log2 seconds (default -6 = 1/64 s, which allows 30 fps)")
+    sp.add_argument("--aim-s", type=float, default=12.0, help="seconds of live preview to aim the camera (default 12)")
+    sp.add_argument("--mic", default="auto",
+                    help="input device: auto (first non-virtual device, default), default, an index, or part "
+                         "of its name, e.g. WF-1000XM5")
     sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
     sp.add_argument("--allow-traffic", action="store_true",
                     help="send even if other reports arrive during the idle check")

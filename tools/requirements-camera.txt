@@ -1,0 +1,3 @@
+# Only for betop_probe.py gun-sweep --camera
+opencv-python>=4.9
+numpy>=1.26

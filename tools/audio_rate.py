@@ -1,6 +1,6 @@
 """Microphone capture and pulse-rate measurement for trigger tests. Standard library only.
 
-MicRecorder records the default Windows microphone through winmm (waveIn) into one buffer.
+MicRecorder records a Windows input device through winmm (waveIn) into one buffer.
 measure() reports two numbers for a stretch of sound:
 - kicks: how many times a second the loudness repeats (10 ms envelope, 1-40 /s), for slow kicks;
 - pitch: the strongest repetition in the raw sound (20-400 Hz), for a buzz.
@@ -38,13 +38,57 @@ class _WaveHdr(ctypes.Structure):
                 ("lpNext", ctypes.c_void_p), ("reserved", ctypes.c_size_t)]
 
 
-class MicRecorder:
-    """Records mono 16-bit audio from the default input device until stop()."""
+class _WaveInCaps(ctypes.Structure):
+    _fields_ = [("wMid", wintypes.WORD), ("wPid", wintypes.WORD), ("vDriverVersion", wintypes.UINT),
+                ("szPname", wintypes.WCHAR * 32), ("dwFormats", wintypes.DWORD),
+                ("wChannels", wintypes.WORD), ("wReserved1", wintypes.WORD)]
 
-    def __init__(self, max_seconds: float, rate: int = SAMPLE_RATE):
+
+WAVE_MAPPER = 0xFFFFFFFF  # Windows' default input
+VIRTUAL_HINTS = ("voicemeeter", "vb-audio", "virtual", "stereo mix", "cable output")
+
+
+def list_input_devices() -> list[tuple[int, str]]:
+    """[(index, name)] of the waveIn devices (names are cut to 31 characters by winmm)."""
+    if sys.platform != "win32":
+        return []
+    winmm = ctypes.WinDLL("winmm")
+    out = []
+    for i in range(winmm.waveInGetNumDevs()):
+        caps = _WaveInCaps()
+        if winmm.waveInGetDevCapsW(i, ctypes.byref(caps), ctypes.sizeof(caps)) == 0:
+            out.append((i, caps.szPname))
+    return out
+
+
+def pick_device(spec: str, devices: list[tuple[int, str]]) -> tuple[int, str]:
+    """'auto': the first device that is not a virtual channel (Voicemeeter etc.), else the default.
+    'default': Windows' default. A number: that index. Anything else: the first name containing it."""
+    spec = spec.strip()
+    if spec == "default":
+        return WAVE_MAPPER, "Windows default input"
+    if spec == "auto":
+        real = [d for d in devices if not any(h in d[1].lower() for h in VIRTUAL_HINTS)]
+        return real[0] if real else (WAVE_MAPPER, "Windows default input")
+    if spec.isdigit():
+        for d in devices:
+            if d[0] == int(spec):
+                return d
+        raise MicError(f"no input device {spec}; devices: {devices}")
+    for d in devices:
+        if spec.lower() in d[1].lower():
+            return d
+    raise MicError(f"no input device named like {spec!r}; devices: {devices}")
+
+
+class MicRecorder:
+    """Records mono 16-bit audio from one input device (default: Windows' default) until stop()."""
+
+    def __init__(self, max_seconds: float, rate: int = SAMPLE_RATE, device: int = WAVE_MAPPER):
         if sys.platform != "win32":
             raise MicError("microphone capture is only implemented for Windows")
         self.rate = rate
+        self.device = device
         self._winmm = ctypes.WinDLL("winmm")
         self._handle = wintypes.HANDLE()
         self._buffer = ctypes.create_string_buffer(int(max_seconds * rate) * 2)
@@ -58,7 +102,7 @@ class MicRecorder:
 
     def start(self) -> None:
         fmt = _WaveFormatEx(1, 1, self.rate, self.rate * 2, 2, 16, 0)
-        self._check(self._winmm.waveInOpen(ctypes.byref(self._handle), wintypes.UINT(0xFFFFFFFF),
+        self._check(self._winmm.waveInOpen(ctypes.byref(self._handle), wintypes.UINT(self.device),
                                            ctypes.byref(fmt), None, None, 0), "waveInOpen")
         self._header.lpData = ctypes.cast(self._buffer, ctypes.c_void_p)
         self._header.dwBufferLength = len(self._buffer)
