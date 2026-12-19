@@ -1,0 +1,99 @@
+opened #3 KP70C (wired) PID 0x5173 if=1 usage 00FF:0003 packet length 64 (report descriptor), write mode output
+shoulder: idle check 0.5 s (nothing else may talk to the pad)
+shoulder: play 1/4: 02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  (left shoulder, steps [(160, 20)])
+shoulder: play 2/4: 02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  (left shoulder, steps [(160, 20)])
+shoulder: play 3/4: 02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  (left shoulder, steps [(160, 20)])
+shoulder: play 4/4: 02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  (left shoulder, steps [(160, 20)])
+  stop sent: shoulder strength 0 on side 0 and side 1
+  stop sent: vibrate 0 0 0 0 (x2) + reset 0x36
+shoulder: done. Which shoulder button (LB/RB) buzzed, if any?
+
+=== JSON ===
+{
+  "side": "left",
+  "steps": [
+    [
+      160,
+      20
+    ]
+  ],
+  "packet": "02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+  "repeat": 4,
+  "replies": [],
+  "device": {
+    "index": 3,
+    "path": "\\\\?\\HID#VID_20BC&PID_5173&MI_01&Col01#8&517f25a&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+    "vid": 8380,
+    "pid": 20851,
+    "model": "BTP-KP70C",
+    "slug": "KP70C",
+    "model_name": "KP70 6D upgrade (KP706D)",
+    "connection": "wired",
+    "interface_number": 1,
+    "usage_page": 255,
+    "usage": 3,
+    "product": "BTP-KP70C XINPUT WIRED",
+    "manufacturer": "BEITONG",
+    "serial": "",
+    "release": 256,
+    "descriptor_hex": "05 FF 09 03 A1 01 85 02 19 01 29 02 15 00 26 FF 00 75 08 95 3F 81 02 19 01 29 02 15 00 26 FF 00 75 08 95 3F 91 02 C0",
+    "reports": {
+      "input": {
+        "2": 64
+      },
+      "output": {
+        "2": 64
+      },
+      "feature": {}
+    },
+    "packet_len": 64,
+    "packet_len_source": "report descriptor"
+  },
+  "tx": [
+    {
+      "t": 0.5056,
+      "hex": "02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "name": "setShoulderVibration"
+    },
+    {
+      "t": 1.7205,
+      "hex": "02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "name": "setShoulderVibration"
+    },
+    {
+      "t": 2.9328,
+      "hex": "02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "name": "setShoulderVibration"
+    },
+    {
+      "t": 4.1483,
+      "hex": "02 76 01 00 01 A0 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "name": "setShoulderVibration"
+    },
+    {
+      "t": 5.3641,
+      "hex": "02 76 01 00 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "name": "setShoulderVibration"
+    },
+    {
+      "t": 5.3845,
+      "hex": "02 76 01 01 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "name": "setShoulderVibration"
+    },
+    {
+      "t": 5.4053,
+      "hex": "02 16 00 00 00 00",
+      "name": "setVibrate"
+    },
+    {
+      "t": 5.4078,
+      "hex": "02 16 00 00 00 00",
+      "name": "setVibrate"
+    },
+    {
+      "t": 5.4122,
+      "hex": "02 36",
+      "name": "setFuncReset"
+    }
+  ]
+}
