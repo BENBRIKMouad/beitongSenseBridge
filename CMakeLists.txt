@@ -642,10 +642,12 @@ endif()
 # ---- Betop (BEITONG KP70/KP70C) pure protocol module (T3.1) ----
 add_library(asb_betop_protocol STATIC src/betop/BetopProtocol.cpp)
 target_include_directories(asb_betop_protocol PUBLIC src)
-add_library(asb_betop_feedback STATIC src/betop/BetopFeedbackTranslator.cpp)
+add_library(asb_betop_feedback STATIC
+    src/betop/BetopFeedbackTranslator.cpp
+    src/betop/BetopTriggerResistance.cpp)
 target_include_directories(asb_betop_feedback PUBLIC src)
 # Reuses the pure DualSense parsers (trigger effects, audio-haptic mapping).
-target_link_libraries(asb_betop_feedback PUBLIC asb_core)
+target_link_libraries(asb_betop_feedback PUBLIC asb_core asb_betop_protocol)
 if(MSVC)
     target_compile_options(asb_betop_feedback PRIVATE /W4 /permissive- /EHsc)
 else()
@@ -677,6 +679,15 @@ if(BUILD_TESTING)
         target_compile_options(ApexSenseBridgeBetopFeedbackTranslatorTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME betop_feedback_translator COMMAND ApexSenseBridgeBetopFeedbackTranslatorTests)
+
+    add_executable(ApexSenseBridgeBetopTriggerResistanceTests tests/test_betop_trigger_resistance.cpp)
+    target_link_libraries(ApexSenseBridgeBetopTriggerResistanceTests PRIVATE asb_betop_feedback)
+    if(MSVC)
+        target_compile_options(ApexSenseBridgeBetopTriggerResistanceTests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ApexSenseBridgeBetopTriggerResistanceTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME betop_trigger_resistance COMMAND ApexSenseBridgeBetopTriggerResistanceTests)
 endif()
 
 # ---- Betop controller behind the device seam (T3.2 + T3.3) ----

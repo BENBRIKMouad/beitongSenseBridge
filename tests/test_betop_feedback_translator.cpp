@@ -16,6 +16,9 @@ namespace {
 
 using asb::betop::FeedbackTranslator;
 using asb::betop::MotorFrame;
+using asb::betop::ResistanceEffect;
+using asb::betop::ResistancePair;
+using asb::betop::ResistanceType;
 using asb::betop::TranslatorSettings;
 using asb::dualsense::DualSenseFeedback;
 using asb::dualsense::FeedbackKind;
@@ -560,6 +563,69 @@ void deterministic() {
     assert(script() == script());
 }
 
+// ---- KP70C: trigger effects become live 0x56 effects -------------------------
+
+TranslatorSettings resistanceSettings(unsigned triggerPercent = 100) {
+    TranslatorSettings settings;
+    settings.triggerResistance = true;
+    settings.triggerStrengthPercent = triggerPercent;
+    return settings;
+}
+
+void resistanceModeSendsEffectsNotMotors() {
+    FeedbackTranslator translator(resistanceSettings());
+    translator.onFeedback(rumble(100, 50), at(0));
+    translator.onFeedback(triggers(zoned(0x21, uniform(4, 3)), weapon(2, 6, 8)), at(0));
+    translator.onTriggerPositions(200, 200);
+    const auto frame = translator.tick(at(16));
+    assert(frame.gripLeft == 100 && frame.gripRight == 50);   // grips unchanged
+    assert(frame.triggerLeft == 0 && frame.triggerRight == 0);  // 0x16 trigger bytes do nothing on the KP70C
+    const auto pair = translator.resistance(at(16));
+    assert(pair.left.type == ResistanceType::Race && pair.left.start == 30 && pair.left.strength == 50);
+    assert(pair.right.type == ResistanceType::Shot && pair.right.start == 20 && pair.right.range == 40);
+}
+
+void motorModeHasNoResistance() {
+    FeedbackTranslator translator;  // KP70 family default
+    translator.onFeedback(triggers(zoned(0x21, uniform(8)), std::nullopt), at(0));
+    assert(translator.resistance(at(16)) == ResistancePair{});
+}
+
+void resistanceClearIsHeld() {
+    FeedbackTranslator translator(resistanceSettings());
+    translator.onFeedback(triggers(std::nullopt, zoned(0x26, uniform(8), 90)), at(0));
+    assert(translator.resistance(at(10)).right.type == ResistanceType::Gun);
+    // Off then the same effect again within 100 ms: no gap.
+    translator.onFeedback(triggers(std::nullopt, kOff), at(20));
+    assert(translator.resistance(at(60)).right.type == ResistanceType::Gun);
+    translator.onFeedback(triggers(std::nullopt, zoned(0x26, uniform(8), 90)), at(80));
+    assert(translator.resistance(at(200)).right.type == ResistanceType::Gun);
+    // An Off that is not replaced takes effect after 100 ms.
+    translator.onFeedback(triggers(std::nullopt, kOff), at(300));
+    assert(translator.resistance(at(399)).right.type == ResistanceType::Gun);
+    assert(translator.resistance(at(400)).right == ResistanceEffect{});
+    // A side only changes when its enable bit is set.
+    translator.onFeedback(triggers(zoned(0x21, uniform(2)), std::nullopt), at(500));
+    const auto pair = translator.resistance(at(510));
+    assert(pair.left.type == ResistanceType::Race && pair.right == ResistanceEffect{});
+}
+
+void resistanceStrengthSetting() {
+    FeedbackTranslator half(resistanceSettings(50));
+    half.onFeedback(triggers(zoned(0x21, uniform(8)), std::nullopt), at(0));
+    assert(half.resistance(at(1)).left.strength == 50);
+    FeedbackTranslator off(resistanceSettings(0));
+    off.onFeedback(triggers(zoned(0x21, uniform(8)), std::nullopt), at(0));
+    assert(off.resistance(at(1)).left == ResistanceEffect{});
+}
+
+void resistanceReset() {
+    FeedbackTranslator translator(resistanceSettings());
+    translator.onFeedback(triggers(zoned(0x21, uniform(8)), weapon(1, 5, 4)), at(0));
+    translator.reset();
+    assert(translator.resistance(at(1)) == ResistancePair{});
+}
+
 } // namespace
 
 int main() {
@@ -578,6 +644,11 @@ int main() {
     strengthSettings();
     resetSilences();
     deterministic();
+    resistanceModeSendsEffectsNotMotors();
+    motorModeHasNoResistance();
+    resistanceClearIsHeld();
+    resistanceStrengthSetting();
+    resistanceReset();
     std::puts("betop feedback translator tests passed");
     return 0;
 }

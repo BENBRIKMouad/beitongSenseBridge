@@ -1,5 +1,7 @@
 #include "betop/BetopFeedbackTranslator.h"
 
+#include "betop/BetopTriggerResistance.h"
+
 #include "dualsense/AdaptiveTriggerTranslation.h"
 #include "dualsense/Apex6TriggerEffect.h"
 #include "dualsense/EffectStrength.h"
@@ -345,6 +347,34 @@ struct Side {
     }
 };
 
+// KP70C: the 0x56 effect of one trigger, with the same clear hold as the motor plans.
+struct ResistanceSlot {
+    ResistanceEffect effect;
+    std::optional<Clock::time_point> clearAt;
+
+    void expire(Clock::time_point now) noexcept {
+        if (clearAt && now >= *clearAt) {
+            effect = {};
+            clearAt.reset();
+        }
+    }
+
+    void apply(const ResistanceEffect& next, Clock::time_point now) noexcept {
+        expire(now);
+        if (next.type == ResistanceType::None) {
+            if (effect.type != ResistanceType::None && !clearAt) clearAt = now + kClearHold;
+            return;
+        }
+        clearAt.reset();
+        effect = next;
+    }
+
+    ResistanceEffect current(Clock::time_point now) noexcept {
+        expire(now);
+        return effect;
+    }
+};
+
 // Instant attack, exponential release, continuous across report gaps.
 struct Envelope {
     double level = 0.0;
@@ -386,6 +416,8 @@ struct FeedbackTranslator::State {
     Envelope audioRight;
     Side left;
     Side right;
+    ResistanceSlot leftResistance;
+    ResistanceSlot rightResistance;
 };
 
 FeedbackTranslator::FeedbackTranslator(TranslatorSettings settings)
@@ -407,12 +439,15 @@ void FeedbackTranslator::onFeedback(const dualsense::DualSenseFeedback& feedback
         s.rumbleLeft = feedback.rumbleLeft;
         s.rumbleRight = feedback.rumbleRight;
     }
-    if ((feedback.enableBits1 & kLeftTriggerEnable) != 0) {
-        s.left.apply(decodePlan(TriggerSide::Left, feedback.leftTriggerEffect), now);
+    const bool leftSet = (feedback.enableBits1 & kLeftTriggerEnable) != 0;
+    const bool rightSet = (feedback.enableBits1 & kRightTriggerEnable) != 0;
+    if (s.settings.triggerResistance) {
+        if (leftSet) s.leftResistance.apply(resistanceFor(TriggerSide::Left, feedback.leftTriggerEffect), now);
+        if (rightSet) s.rightResistance.apply(resistanceFor(TriggerSide::Right, feedback.rightTriggerEffect), now);
+        return;
     }
-    if ((feedback.enableBits1 & kRightTriggerEnable) != 0) {
-        s.right.apply(decodePlan(TriggerSide::Right, feedback.rightTriggerEffect), now);
-    }
+    if (leftSet) s.left.apply(decodePlan(TriggerSide::Left, feedback.leftTriggerEffect), now);
+    if (rightSet) s.right.apply(decodePlan(TriggerSide::Right, feedback.rightTriggerEffect), now);
 }
 
 void FeedbackTranslator::onTriggerPositions(std::uint8_t left, std::uint8_t right) {
@@ -438,6 +473,14 @@ MotorFrame FeedbackTranslator::tick(Clock::time_point now) {
     frame.triggerLeft = trigger(s.left);
     frame.triggerRight = trigger(s.right);
     return frame;
+}
+
+ResistancePair FeedbackTranslator::resistance(Clock::time_point now) {
+    auto& s = *state_;
+    if (!s.settings.triggerResistance) return {};
+    const unsigned percent = s.settings.triggerStrengthPercent;
+    return {scaleResistance(s.leftResistance.current(now), percent),
+            scaleResistance(s.rightResistance.current(now), percent)};
 }
 
 void FeedbackTranslator::reset() {
