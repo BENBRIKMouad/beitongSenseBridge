@@ -36,13 +36,15 @@ of this table swapped the digits; the full spec is `docs/protocol/betop-kp70.md`
 | `0x22`/`0x62`/`0xA2`/`0xE2` | profile writes | **Never send** |
 | `0x27`/`0x37` | MAC / target MAC (same byte reads and writes) | **Never send**: breaks pairing |
 | `0x14` / `0x0F` / `0x86` | firmware-update handshake / firmware tunnel / macro recording | **Never send** |
-| `0x56 side type …` | Live trigger effect: side 0/1, type None/Race/Gun/Shot/Follow/Multiple, values ≤ 100. Betop's overlays send only type None; the downloaded helper sends all types (T1.4.5) | **Likely the live resistance path**: probe on hardware (T1.4.4 probe 1b) |
+| `0x56 side type …` | Live trigger effect: side 0 left / 1 right, type None/Race/Gun/Shot/Follow/Multiple, values ≤ 100. Expires after a few seconds unless re-sent (T1.4.5, T1.4.6) | **Yes: the live resistance path.** Race confirmed on the dongle 2026-12-19 |
 
 Vendor channel: usage page `0x00FF`, usage `0x0003`, 64-byte writes including the report ID,
 via `WriteFile`/`hid_write`, about 16 ms apart. Never open VID `0x20DD` (bootloader).
 
 What the hardware has, and what that means:
-- **The triggers have motorized resistance; how the PC controls it live is unknown.** Reviews
+- **The triggers have motorized resistance, and `0x56` drives it live** (Race confirmed on the
+  dongle 2026-12-19, `docs/protocol/betop-kp70.md` T1.4.6; no flash write, gone after power-off,
+  expires after a few seconds unless re-sent). Reviews
   describe a "haptic feedback servo and high-precision gear set" per trigger that "dynamically
   adjusts the trigger's resistance curve" (NetEase hands-on review, 2026-06-12), and the profile's
   `config_adapt_mt` holds damping, breakthrough and trigger-lock settings. In Forza Horizon 6
@@ -55,8 +57,10 @@ What the hardware has, and what that means:
     meaning" on the `0x16` trigger motors (the APEX 6 Pro approach), with each trigger independent.
 - **No voice-coil PCM path found.** DualSense audio haptics become an envelope that drives the
   grip motors (ApexSenseBridge's APEX 4/5 approach).
-- Gyro exists, but the only known read path is factory test mode. Whether normal input
-  reports carry it is unknown until the T1.3 capture.
+- Gyro exists, but the only known read path is factory test mode: there `0x35` carries gyro and
+  accelerometer (about 4096 LSB/g), read 5 times a second by the probe. Outside test mode the
+  vendor channel sends only polled replies (`0x25` at about 12 Hz), with no motion data
+  (captures 2026-12-19). DualSense gyro needs a faster, safe path; still open.
 - The only resistance controls found so far are firmware profile settings, reached through
   profile writes (`0x22/0x62/0xA2/0xE2`) that stay on the deny-list until T1.4 shows whether
   a write without the `0x13` save touches RAM only. A Betop comment suggests host
@@ -163,9 +167,9 @@ routing, and whether the input has to come from vendor reports.
 
 ## 4. Risks
 
-1. **Resistance control is unknown.** The triggers have motorized resistance, but we don't yet
-   know a safe way for the PC to drive it live (T1.4). Until then the bridge plays trigger effects
-   as vibration. The README says so; don't promise DualSense-style adaptive triggers yet.
+1. **Resistance mapping is new.** `0x56` drives the resistance live (T1.4.6), but only Race is
+   tested, and the bridge still plays trigger effects as vibration until the DualSense → `0x56`
+   mapping is built and felt on hardware. Don't promise DualSense-style adaptive triggers yet.
 2. **XInput hiding.** If HidHide can't hide the XUSB node, the game sees two pads. T3.5 has
    a fallback, but it needs a full vendor input report (T1.1).
 3. **Flash-writing commands.** One stray `0x13`/`0x33`/`0x27` could wipe profiles or pairing.
@@ -197,6 +201,14 @@ this). `0x34`, a firmware-update step, was added to every deny-list. The KP70/KP
 is computed from Betop's struct declarations (profile-layout appendix), which corrects the T1.4
 probe-2 reads to cover both triggers.
 
+**Hardware session (2026-12-19, KP70C on the dongle, firmware 1.0.5):** the probe now runs on the
+pad (it matched the wrong interface before; fixed). Battery and firmware info work; vibration writes
+sustain 250/s at about 4 ms each. Input stays on XInput: the vendor channel only answers polls. Gyro
+only appears in factory test mode. **`0x56` Race works:** resistance on the right trigger,
+`02 56 side 01 start strength 00 00`, expiring after a few seconds unless re-sent, and gone after
+power-off (spec T1.4.6). Still to do: the rumble byte-order check (which motor at each step), wired
+captures, the other effect types, and the DualSense → `0x56` mapping in the engine.
+
 Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI
 Adaptive turned on for FH5). It sends **live trigger effects with `0x56`** (`02 56 side type params…`:
 None, Race, Gun, Shot, Follow, Multiple, each value ≤ 100) straight to the pad, with no `0x62`/`0x13`
@@ -213,10 +225,9 @@ Open:
   Hand-run, one test per run, wired, Betop's apps closed, `info` capture before and after; exact
   steps in `docs/protocol/betop-kp70.md`, "Appendix: resistance research (T1.4)", §T1.4.4:
   1. `0x56` type None (`02 56 00 00`, then `02 56 01 00`): expect nothing; it probably clears.
-  1b. **The deciding test:** a weak Race effect on the right trigger (`02 56 01 01 00 14 00 00`),
-     press it, clear with `02 56 01 00`, power-cycle. Needs a review and a probe change first.
-  If 1b works: design the DualSense effect → `0x56` mapping and drop probes 2–3. Only if it does
-  nothing:
+  1b. **Passed 2026-12-19:** a weak Race effect on the right trigger (`02 56 01 01 00 14 00 00`)
+     gave resistance; start and strength behave as expected (spec T1.4.6). Next: the DualSense
+     effect → `0x56` mapping, and probes for Gun/Shot/Follow. Probes 2–3 below are no longer needed:
   2. Read the trigger profile blocks (KP70C blocks 8-10, KP70 blocks 5-7; needs a read command
      added to the probe first).
   3. One `0x62` write without `0x13`, then power cycle: only after (2) works and a separate

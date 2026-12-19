@@ -178,7 +178,7 @@ from the native code. All five were read by static disassembly. **confirmed** un
 
 | Wire | op/sub | Function | Request bytes | Reply | Safe? | Evidence |
 |---|---|---|---|---|---|---|
-| `0x56` | 6/5 | **Live trigger effect** (T1.4.5): `02 56 side type params… damp1 damp2`, side 0/1, type 0 None, 1 Race, 2 Gun, 3 Shot, 4 Follow, 5 Multiple. The overlays only send `02 56 side 00` (type None, so it probably clears that trigger's effect); `btGameCenterDet.exe` sends every type | `02 56 00 00` (left, None), `02 56 01 00` (right, None); full layouts in T1.4.5 | none parsed | caution: off the allow-list until a hardware probe and review, see T1.4.4 | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500`; btGameCenterDet `0x1401dccc0` |
+| `0x56` | 6/5 | **Live trigger effect** (T1.4.5; Race and None **confirmed on hardware** 2026-12-19, T1.4.6): `02 56 side type params… damp1 damp2`, side 0 left / 1 right, type 0 None, 1 Race, 2 Gun, 3 Shot, 4 Follow, 5 Multiple. Expires after a few seconds unless re-sent; not kept across power-off. The overlays only send `02 56 side 00` (type None, clears that trigger); `btGameCenterDet.exe` sends every type | `02 56 01 01 start strength 00 00` (right, Race), `02 56 side 00` (None); full layouts in T1.4.5 | none seen | probe only: None and Race (strength ≤ 70, damp 0); other types need their own probe and review | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500`; btGameCenterDet `0x1401dccc0` |
 | `0x86` | 6/8 | Macro record on the pad. `k` = `0x10`–`0x15` starts recording on M1–M6, `0xFF` stops. The sender rejects any other `k` | `02 86 k` | not traced | **NEVER** (records into the pad's macro memory) | newAIPan `0x140037490`: range check `k-0x10 ≤ 5 or k == 0xFF`, log `[MACRO_RECORD] rejected invalid command keyCode`; the stop caller at `0x1400fc192` passes `0xFF` after `stop request accepted` |
 | `0x14` | 4/1 | Firmware update: ask the pad to reboot into its bootloader. Resent every 1000 ms until a VID `0x20DD` device appears | `02 14 01 00 00 00 0N`, N = 1, 2, 3 | none (the pad re-enumerates) | **NEVER** | betoplib update types 15 and 17–20 reach it. KP70/KP70C pad = type 19, KP70C dongle = type 20 (`SetUpdateInfo(0, 19, "KP70C_gamepad.bin")`, `kp70c.js:3027-3037`). Builder `0x1008330c`; `cmp esi,0x20dd` at `0x10083360` |
 | `0x34` | 4/3 | Firmware update: image verification. The updater first hashes the image with SHA-256 (IV constants at `0x10081656`) | `02 34 n s`, s = 0, 1, 2 | checks `02 34 n 00`; later bytes not decoded | **NEVER** | betoplib `0x10082443`–`0x1008246d` (types 17–20), `0x10081748` (types 15/16) |
@@ -659,7 +659,8 @@ Sniper, Trigger Lock, Vibration.
 ### T1.4.3 Recommendation
 
 - **Bridge now:** keep vibration "by meaning" (`docs/design/betop-feedback.md`) until the `0x56`
-  effect probe (T1.4.4 probe 1b) passes on hardware.
+  effect probe (T1.4.4 probe 1b) passes on hardware. **Probe 1b passed on 2026-12-19 (T1.4.6):** design
+  the DualSense effect → `0x56` mapping next, with a re-send at most every 500 ms while an effect is active.
 - **Deny-list:** `0x13 0x23 0x33 0x27 0x37 0x22 0x62 0xA2 0xE2 0x14 0x0F 0x86` stay forbidden in
   the bridge and in the general probe, and `0x34` was added on 2026-11-28 (§2b). `0x56` stays off
   the allow-list until probe 1b and a review.
@@ -669,7 +670,7 @@ Sniper, Trigger Lock, Vibration.
   shows resistance, design the mapping DualSense effect → `0x56` type and parameters, rate-limited,
   values clamped to 0–100 (the helper drops packets with any of bytes 2–7 above 100).
 - **Fallback path:** the `0x62` write without `0x13` (probe 3). It is only needed if `0x56` turns out
-  to do nothing on wired/dongle.
+  to do nothing on wired/dongle. Not needed: `0x56` works on the dongle (T1.4.6), so probes 2 and 3 are dropped.
 
 ### T1.4.4 Hardware probes (hand-run only, after the basic captures)
 
@@ -708,6 +709,33 @@ Pad wired, Betop's apps closed, one test per run, `info` capture before and afte
    - Feel the trigger, power-cycle, re-read. Reverted = the write did not survive a reboot (a
      RAM-only path likely exists). Survived = persistent, probably flash: stop, and restore by
      writing the original block once.
+
+### T1.4.6 Hardware results (KP70C on the dongle, 2026-12-19)
+
+Run with `tools/betop_probe.py trigger` (Betop's apps closed, idle check passed every run). Logs:
+`docs/protocol/captures/KP70C-trigger-dongle-*.txt`. Firmware 1.0.5 on pad and dongle.
+
+| Run | Packet | Re-send | What the person felt |
+|---|---|---|---|
+| 1b, ×3 | `02 56 01 01 00 14 00 00` (right, Race, start 0, strength 20) | once | resistance on the right trigger at first, then normal again within the 10 s hold |
+| 1b-refresh | `02 56 01 01 00 28 00 00` (strength 40) | every 500 ms, 15 s | slightly stronger than 20; held the whole 15 s, no drop |
+| 1b-start | `02 56 01 01 3C 14 00 00` (start 60, strength 20) | every 500 ms, 15 s | free first part of the pull, then weak resistance late: **byte 4 = start, byte 5 = strength** |
+
+Every run ended with `02 56 00 00` and `02 56 01 00`. After a power-cycle the trigger felt normal.
+
+**Confirmed:**
+- `0x56` sets live trigger resistance over the 2.4 GHz dongle, with no flash or profile write.
+- Race layout: `02 56 side 01 start strength damp1 damp2`. Side 1 is the right trigger.
+- An effect **expires after a few seconds** (roughly 4–5 s, from the person's report) unless the same packet
+  is re-sent. Re-sending every 500 ms holds it. This matches the helper's "expire send" strings.
+- Effects are not kept across power-off. Type None clears the effect.
+- No reply comes back on `0x56`.
+
+**Not shown:** the trigger travel from `0x25` reached 255 on every press, so a Race effect at strength
+≤ 40 does not stop the trigger. Press speed varied too much for travel timing to measure resistance.
+
+**Still open:** wired mode; Gun, Shot, Follow and Multiple; what the two damp bytes do; the exact expiry
+time; whether the left trigger (side 0) behaves the same.
 
 ### T1.4.5 The downloaded helper `btGameCenterDet.exe` (static, 2026-11-28)
 

@@ -48,7 +48,7 @@ KP70 dongle, KP70C wired, KP70C dongle. Connect only one pad at a time.
    tools\.venv\Scripts\python.exe tools\betop_probe.py list
    ```
    You should see one or more `#N ... KP70C wired` (or `dongle`) lines. If the probe finds
-   several interfaces, it picks the vendor one (usage page `FFxx`) by itself.
+   several interfaces, it picks the vendor one (usage page `00FF`, usage `0003`) by itself.
 3. Run the capture. It takes about a minute, and you have to move the pad during it:
    ```powershell
    tools\.venv\Scripts\python.exe tools\betop_probe.py capture --test-mode
@@ -101,13 +101,20 @@ tools\.venv\Scripts\python.exe tools\betop_probe.py rumble --write-mode feature
 and say which variant worked. The motors always stop at the end, and on Ctrl+C. If a motor
 ever keeps running, unplug the pad and report it.
 
-## Trigger resistance: not in this probe yet
+## Trigger resistance (`trigger`)
 
-The KP70 triggers have motorized resistance, but this probe only drives the vibration motors.
-Single-shot resistance tests (`0x56` TriggerMode, and maybe a profile write without saving) are
-planned in `docs/PLAN.md` §6. They wait for the static research task T1.4, and the probe refuses
-those commands until then. While you run the captures, you can still write down whether the
-triggers feel stiffer or looser than a normal trigger at rest.
+`betop_probe.py trigger` sends one live trigger effect (`0x56`), holds it while you press the
+trigger, then clears both triggers. It refuses to send if another program talks to the pad
+during a short idle check. Only type None and Race are allowed, Race strength 1–70, start 0–100.
+
+```powershell
+tools\.venv\Scripts\python.exe tools\betop_probe.py trigger --side right --effect race --strength 20
+tools\.venv\Scripts\python.exe tools\betop_probe.py trigger --side right --effect race --start 60 --strength 20 --refresh-ms 500 --hold-s 15
+```
+
+An effect fades after a few seconds unless it is re-sent, so use `--refresh-ms 500` for longer
+holds. Power-cycle the pad afterwards and check the trigger feels normal. Results so far:
+`docs/protocol/betop-kp70.md`, T1.4.6.
 
 ## Troubleshooting
 
