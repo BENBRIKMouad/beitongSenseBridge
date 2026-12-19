@@ -55,6 +55,8 @@ What the hardware has, and what that means:
     finds a safe live path that doesn't write flash.
   - **Fallback, and what this build does today:** trigger effects play as vibration "by
     meaning" on the `0x16` trigger motors (the APEX 6 Pro approach), with each trigger independent.
+    **On the KP70C dongle those motor bytes are ignored (2026-12-19), so this fallback is silent
+    there;** the `0x56` mapping replaces it.
 - **No voice-coil PCM path found.** DualSense audio haptics become an envelope that drives the
   grip motors (ApexSenseBridge's APEX 4/5 approach).
 - Gyro exists, but the only known read path is factory test mode: there `0x35` carries gyro and
@@ -207,7 +209,10 @@ sustain 250/s at about 4 ms each. Input stays on XInput: the vendor channel only
 only appears in factory test mode. **`0x56` works for every mode tried:** Race (resistance from a start point), Gun (kicks), Shot
 (a wall, then a break, like a sniper trigger) and Follow (the trigger copies the grip vibration), each
 expiring after a few seconds unless re-sent, and gone after power-off (spec T1.4.6, with byte layouts).
-Still to do: the rumble byte-order check (which motor at each step), wired captures, and the
+**`0x16` trigger motors do nothing on the dongle** (grips do vibrate), as Betop's profile comment
+predicted (host trigger-motor data only in `shake_openmode` 5 over Bluetooth). So the current
+"trigger effects as vibration" fallback is silent on the KP70C dongle, and trigger feedback has to go
+through `0x56`. Still to do: confirm the grip order (`gripL`/`gripR`), wired captures, and the
 DualSense → `0x56` mapping in the engine.
 
 Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI

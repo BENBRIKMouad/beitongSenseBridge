@@ -281,6 +281,11 @@ Confirmed unless marked.
   protocol"). It also says **trigger-motor data from the host is only honoured in mode 5 and only over Bluetooth to PC**.
   That comment describes the `motor_interface` profile fields. Whether it also gates `0x16 lt/rt`
   is **unknown**. This is the most important thing to probe.
+  **Hardware, 2026-12-19 (KP70C dongle):** `betop_probe.py rumble` steps `trigL` and `trigR`
+  (`02 16 00 00 80 00`, `02 16 00 00 00 80`) made **no trigger vibration**; the grips did vibrate.
+  So on the dongle the host's trigger-motor bytes are ignored, consistent with that comment. Trigger
+  feedback there has to go through `0x56` (Gun for kicks or rhythm; Follow copies the grip motors).
+  Wired and Bluetooth with `shake_openmode` 5 are untested.
 
 ### 3.4 `setFuncReset` (0x36)
 
@@ -752,6 +757,9 @@ Every run ended with `02 56 00 00` and `02 56 01 00`. After a power-cycle the tr
 
 **Not shown:** the trigger travel from `0x25` reached 255 on every press, so a Race effect at strength
 ≤ 40 does not stop the trigger. Press speed varied too much for travel timing to measure resistance.
+
+**Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
+trigger feedback path there.
 
 **Still open:** wired mode; Multiple; what `freq`, `range`, `threshold` and the trailing bytes do in
 detail; the exact expiry time; whether the left trigger (side 0) behaves the same.
