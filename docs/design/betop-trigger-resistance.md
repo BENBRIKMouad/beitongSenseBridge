@@ -1,6 +1,7 @@
 # Betop trigger resistance through `0x56` (design, 2026-12-19)
 
-Status: **proposal**, not built. It replaces the "Trigger motors" half of
+Status: **built** 2026-12-19 (`BetopProtocol::setTriggerEffect`, `BetopTriggerResistance`,
+`FeedbackTranslator::resistance`, the link's resistance source). Not yet tried in a game. It replaces the "Trigger motors" half of
 [betop-feedback.md](betop-feedback.md) for the KP70C. Hardware facts come from
 [betop-kp70.md](../protocol/betop-kp70.md) T1.4.6.
 

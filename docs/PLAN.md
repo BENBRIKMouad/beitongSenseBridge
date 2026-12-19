@@ -215,8 +215,16 @@ predicted (host trigger-motor data only in `shake_openmode` 5 over Bluetooth). S
 through `0x56`. Grip order confirmed (byte 2 left, byte 3 right). **Wired works the same:** `0x56` Shot felt the
 same over the cable, writes 250/s, input still only polled (spec T1.4.6). **Shoulder buttons have haptics too:** the
 new command `0x76` (found in Betop's helper; sub `01`) sets a press feedback on LB/RB, felt over the cable
-(spec §2b and T1.4.6). Still to do: the DualSense → `0x56` mapping in the engine, then T3.5 isolation and the
-T5.1 hardware matrix.
+(spec §2b and T1.4.6). Betop's own presets (`kp70c.js`) are all Race/Gun/Shot shapes; Gun at a high freq is
+its trigger vibration, and a recorded sweep showed freq ≈ Hz (spec, "Gun is trigger vibration"). Betop's `0x76`
+trigger presets are KP40E trigger-motor timelines and do nothing on the KP70C.
+
+**Engine, 2026-12-19:** the KP70C now gets DualSense trigger effects as live `0x56` effects
+(`docs/design/betop-trigger-resistance.md`): Feedback → Race, Weapon/Bow → Shot, Vibration/Machine/Galloping →
+Gun (freq = Hz − 3), re-sent every 500 ms, cleared at start, stop and exit. The older KP70 family keeps the
+trigger-motor rendering. Engine ctest 49/49. Next: try it in games (`BeitongSenseBridge test-trigger`, then a
+real DualSense game), tune strengths, then T3.5 isolation and the T5.1 hardware matrix. Later, optional:
+Follow, and the `0x76` shoulder press feedback.
 
 Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI
 Adaptive turned on for FH5). It sends **live trigger effects with `0x56`** (`02 56 side type params…`:
