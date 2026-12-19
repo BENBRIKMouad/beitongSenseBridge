@@ -893,6 +893,199 @@
       "provenance": "kp70.js:2478-2486",
       "confidence": "confirmed",
       "note": "never called by the app (call sites commented out, kp70.js:2560-2565)"
+    },
+    {
+      "name": "set_trigger_effect_none_left",
+      "function": "setTriggerEffect (0x56)",
+      "args": {
+        "side": 0,
+        "type": "none"
+      },
+      "models": [
+        "KP70C"
+      ],
+      "bytes": [
+        2,
+        86,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hex": "02 56 00 00 00 00 00 00 00 00",
+      "frame_len": 64,
+      "frame_hex": "02 56 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "safety": "safe",
+      "provenance": "betop_probe.py TriggerEffectGuard clear, every trigger capture 2026-12-19",
+      "confidence": "confirmed",
+      "note": "clears the left trigger; the overlays send the same 02 56 side 00 (newAIPan 0x14004aa30). Expires after a few seconds unless re-sent"
+    },
+    {
+      "name": "set_trigger_effect_none_right",
+      "function": "setTriggerEffect (0x56)",
+      "args": {
+        "side": 1,
+        "type": "none"
+      },
+      "models": [
+        "KP70C"
+      ],
+      "bytes": [
+        2,
+        86,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hex": "02 56 01 00 00 00 00 00 00 00",
+      "frame_len": 64,
+      "frame_hex": "02 56 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "safety": "safe",
+      "provenance": "betop_probe.py TriggerEffectGuard clear, every trigger capture 2026-12-19",
+      "confidence": "confirmed",
+      "note": "clears the right trigger. Expires after a few seconds unless re-sent"
+    },
+    {
+      "name": "set_trigger_effect_race_right",
+      "function": "setTriggerEffect (0x56)",
+      "args": {
+        "side": 1,
+        "type": "race",
+        "start": 0,
+        "strength": 20
+      },
+      "models": [
+        "KP70C"
+      ],
+      "bytes": [
+        2,
+        86,
+        1,
+        1,
+        0,
+        20,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hex": "02 56 01 01 00 14 00 00 00 00",
+      "frame_len": 64,
+      "frame_hex": "02 56 01 01 00 14 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "safety": "safe",
+      "provenance": "docs/protocol/captures/KP70C-trigger-*-20261219 (first resistance run)",
+      "confidence": "confirmed",
+      "note": "felt as light resistance. Expires after a few seconds unless re-sent"
+    },
+    {
+      "name": "set_trigger_effect_gun_right_vibration",
+      "function": "setTriggerEffect (0x56)",
+      "args": {
+        "side": 1,
+        "type": "gun",
+        "start": 0,
+        "strength": 90,
+        "start_strength": 5,
+        "freq": 87
+      },
+      "models": [
+        "KP70C"
+      ],
+      "bytes": [
+        2,
+        86,
+        1,
+        2,
+        0,
+        90,
+        5,
+        87,
+        0,
+        0
+      ],
+      "hex": "02 56 01 02 00 5A 05 57 00 00",
+      "frame_len": 64,
+      "frame_hex": "02 56 01 02 00 5A 05 57 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "safety": "safe",
+      "provenance": "kp70c.js mt_gun_param[4] (Betop's Vibration preset); KP70C-trigger-dongle-20261219-184534.txt",
+      "confidence": "confirmed",
+      "note": "felt as a buzz. Expires after a few seconds unless re-sent"
+    },
+    {
+      "name": "set_trigger_effect_gun_right_machine_gun",
+      "function": "setTriggerEffect (0x56)",
+      "args": {
+        "side": 1,
+        "type": "gun",
+        "start": 0,
+        "strength": 20,
+        "start_strength": 1,
+        "freq": 6
+      },
+      "models": [
+        "KP70C"
+      ],
+      "bytes": [
+        2,
+        86,
+        1,
+        2,
+        0,
+        20,
+        1,
+        6,
+        0,
+        0
+      ],
+      "hex": "02 56 01 02 00 14 01 06 00 00",
+      "frame_len": 64,
+      "frame_hex": "02 56 01 02 00 14 01 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "safety": "safe",
+      "provenance": "kp70c.js mt_gun_param[2] (Machine Gun preset); KP70C-trigger-dongle-20261219-184634.txt",
+      "confidence": "confirmed",
+      "note": "kicks, about 8 per second (gun-sweep 2026-12-19). Expires after a few seconds unless re-sent"
+    },
+    {
+      "name": "set_trigger_effect_shot_right_sniper",
+      "function": "setTriggerEffect (0x56)",
+      "args": {
+        "side": 1,
+        "type": "shot",
+        "start": 20,
+        "strength": 75,
+        "range": 16
+      },
+      "models": [
+        "KP70C"
+      ],
+      "bytes": [
+        2,
+        86,
+        1,
+        3,
+        20,
+        75,
+        16,
+        0,
+        0,
+        0
+      ],
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "frame_len": 64,
+      "frame_hex": "02 56 01 03 14 4B 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "safety": "safe",
+      "provenance": "kp70c.js mt_shot_param[3] (Sniper preset); probe run 2026-12-19",
+      "confidence": "confirmed",
+      "note": "felt as a sniper-trigger wall. Expires after a few seconds unless re-sent"
     }
   ],
   "decode": [

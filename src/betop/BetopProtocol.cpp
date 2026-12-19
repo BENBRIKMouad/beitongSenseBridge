@@ -12,8 +12,10 @@ const ModelInfo* findModel(std::uint16_t vid, std::uint16_t pid) noexcept {
     return nullptr;
 }
 
-std::optional<Packet> buildPacket(Command command, std::span<const std::uint8_t> payload,
-                                  std::size_t explicitTrailingZeros, std::size_t frameLength) {
+namespace {
+
+std::optional<Packet> encode(Command command, std::span<const std::uint8_t> payload,
+                             std::size_t explicitTrailingZeros, std::size_t frameLength) {
     const auto opcode = static_cast<std::uint8_t>(command);
     if (isForbidden(opcode) || !isAllowed(opcode)) return std::nullopt;
     const std::size_t meaningful = 2 + payload.size() + explicitTrailingZeros;
@@ -26,6 +28,53 @@ std::optional<Packet> buildPacket(Command command, std::span<const std::uint8_t>
     p.frameLength = frameLength;
     p.meaningfulLength = meaningful;
     return p;
+}
+
+bool inRange(std::uint8_t value, std::uint8_t lowest) noexcept {
+    return value >= lowest && value <= kResistanceMaximum;
+}
+
+}  // namespace
+
+std::optional<Packet> buildPacket(Command command, std::span<const std::uint8_t> payload,
+                                  std::size_t explicitTrailingZeros, std::size_t frameLength) {
+    if (isTypedOnly(command)) return std::nullopt;
+    return encode(command, payload, explicitTrailingZeros, frameLength);
+}
+
+bool isValidResistance(const ResistanceEffect& e) noexcept {
+    switch (e.type) {
+    case ResistanceType::None:
+        return e == ResistanceEffect{};
+    case ResistanceType::Race:
+        return inRange(e.start, 0) && inRange(e.strength, 1) && e.startStrength == 0 && e.frequency == 0 &&
+               e.range == 0;
+    case ResistanceType::Gun:
+        return inRange(e.start, 0) && inRange(e.strength, 1) && inRange(e.startStrength, 0) &&
+               inRange(e.frequency, 0) && e.range == 0;
+    case ResistanceType::Shot:
+        return inRange(e.start, 0) && inRange(e.strength, 1) && inRange(e.range, 0) && e.startStrength == 0 &&
+               e.frequency == 0;
+    }
+    return false;  // Follow, Multiple, anything else
+}
+
+std::optional<Packet> setTriggerEffect(ResistanceSide side, const ResistanceEffect& effect,
+                                       std::size_t frameLength) {
+    if (side != ResistanceSide::Left && side != ResistanceSide::Right) return std::nullopt;
+    if (!isValidResistance(effect)) return std::nullopt;
+    std::array<std::uint8_t, 8> payload{static_cast<std::uint8_t>(side), static_cast<std::uint8_t>(effect.type)};
+    if (effect.type != ResistanceType::None) {
+        payload[2] = effect.start;
+        payload[3] = effect.strength;
+    }
+    if (effect.type == ResistanceType::Gun) {
+        payload[4] = effect.startStrength;
+        payload[5] = effect.frequency;
+    } else if (effect.type == ResistanceType::Shot) {
+        payload[4] = effect.range;
+    }
+    return encode(Command::SetTriggerEffect, payload, 0, frameLength);
 }
 
 std::optional<Packet> setVibrate(std::uint8_t gripL, std::uint8_t gripR, std::uint8_t trigL,

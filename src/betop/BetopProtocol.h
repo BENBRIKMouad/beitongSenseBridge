@@ -75,7 +75,7 @@ inline constexpr std::array<std::uint8_t, 13> kForbiddenOpcodes{
 }
 
 // The only commands that can be turned into a packet. Deliberately absent:
-// test mode 0x17, test data 0x35/0x45, syncMode 0x11, exitMode 0x31.
+// test mode 0x17, test data 0x35/0x45, syncMode 0x11, exitMode 0x31, the 0x76 motor effects.
 enum class Command : std::uint8_t {
     Ping = 0x21,
     FuncReset = 0x36,
@@ -84,11 +84,17 @@ enum class Command : std::uint8_t {
     GetRemoteInfo = 0x18,
     GetKeyEvent = 0x25,
     SetVibrate = 0x16,
+    SetTriggerEffect = 0x56,  // typed only: setTriggerEffect(), never buildPacket()
 };
 
-inline constexpr std::array<Command, 7> kAllowedCommands{
+inline constexpr std::array<Command, 8> kAllowedCommands{
     Command::Ping,          Command::FuncReset,   Command::GetBaseInfo, Command::GetFwInfo,
-    Command::GetRemoteInfo, Command::GetKeyEvent, Command::SetVibrate};
+    Command::GetRemoteInfo, Command::GetKeyEvent, Command::SetVibrate,  Command::SetTriggerEffect};
+
+// Commands whose bytes are checked field by field, so only their typed encoder builds them.
+[[nodiscard]] constexpr bool isTypedOnly(Command command) noexcept {
+    return command == Command::SetTriggerEffect;
+}
 
 [[nodiscard]] constexpr bool isAllowed(std::uint8_t opcode) noexcept {
     for (const auto c : kAllowedCommands) {
@@ -126,7 +132,7 @@ struct Packet {
 
 // The single place a command becomes bytes: report ID, command byte, payload,
 // optional explicit zeros (counted as meaningful), then zero padding.
-// Returns nullopt for a non-allow-listed or forbidden opcode, or if it does not fit.
+// Returns nullopt for a non-allow-listed, forbidden or typed-only opcode, or if it does not fit.
 [[nodiscard]] std::optional<Packet> buildPacket(
     Command command, std::span<const std::uint8_t> payload = {},
     std::size_t explicitTrailingZeros = 0, std::size_t frameLength = kDefaultFrameLength);
@@ -141,6 +147,38 @@ struct Packet {
 [[nodiscard]] std::optional<Packet> getFwInfo(std::size_t frameLength = kDefaultFrameLength);
 [[nodiscard]] std::optional<Packet> getRemoteInfo(std::size_t frameLength = kDefaultFrameLength);
 [[nodiscard]] std::optional<Packet> getKeyEvent(std::size_t frameLength = kDefaultFrameLength);
+
+// ---- Live trigger resistance (0x56) -----------------------------------------
+// KP70C, confirmed on hardware (docs/protocol/betop-kp70.md T1.4.6): 02 56 side type params...
+// The effect expires after a few seconds unless it is re-sent; nothing is stored on the pad.
+// Field order and 0-100 ranges are Betop's own presets (kp70c.js config_adapt_mt).
+// Follow (4) and Multiple (5) exist on the wire but are deliberately not encodable.
+enum class ResistanceSide : std::uint8_t { Left = 0, Right = 1 };
+enum class ResistanceType : std::uint8_t {
+    None = 0,  // clears the trigger
+    Race = 1,  // steady resistance from `start`
+    Gun = 2,   // trigger vibration: kicks at a low frequency, a buzz from about 30 (freq ~ Hz)
+    Shot = 3,  // a wall at `start` that breaks after `range`
+};
+
+struct ResistanceEffect {
+    ResistanceType type = ResistanceType::None;
+    std::uint8_t start = 0;          // trigger travel 0..100 (all but None)
+    std::uint8_t strength = 0;       // 1..100 (all but None)
+    std::uint8_t startStrength = 0;  // Gun only, 0..100 ("Vibration Start Force")
+    std::uint8_t frequency = 0;      // Gun only, 0..100, roughly Hz
+    std::uint8_t range = 0;          // Shot only, 0..100 ("Break Travel")
+
+    friend bool operator==(const ResistanceEffect&, const ResistanceEffect&) = default;
+};
+
+inline constexpr std::uint8_t kResistanceMaximum = 100;
+
+// In range for its type, and every field the type does not use is zero.
+[[nodiscard]] bool isValidResistance(const ResistanceEffect& effect) noexcept;
+// Ten meaningful bytes: 02 56 side type p1..p4 0 0. nullopt unless isValidResistance and the side is 0/1.
+[[nodiscard]] std::optional<Packet> setTriggerEffect(
+    ResistanceSide side, const ResistanceEffect& effect, std::size_t frameLength = kDefaultFrameLength);
 
 // ---- Replies --------------------------------------------------------------
 // Replies start with report ID 0x02 and echo the request command byte. Longer

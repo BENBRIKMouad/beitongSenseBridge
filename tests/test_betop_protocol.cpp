@@ -98,6 +98,19 @@ std::optional<Packet> encodeFromVector(const GoldenEncode& e) {
         case Command::SetVibrate:
             return setVibrate(b[2], b[3], b[4], b[5],
                               b.size() == 14 ? Family::Kp70c : Family::Kp70);
+        case Command::SetTriggerEffect: {
+            ResistanceEffect effect;
+            effect.type = static_cast<ResistanceType>(b[3]);
+            effect.start = b[4];
+            effect.strength = b[5];
+            if (effect.type == ResistanceType::Gun) {
+                effect.startStrength = b[6];
+                effect.frequency = b[7];
+            } else if (effect.type == ResistanceType::Shot) {
+                effect.range = b[6];
+            }
+            return setTriggerEffect(static_cast<ResistanceSide>(b[2]), effect);
+        }
     }
     return std::nullopt;
 }
@@ -124,7 +137,7 @@ void testEncode() {
             ++refused;
         }
     }
-    assert(encoded == 16);  // ping, base, key, fw, remote, func_reset + 10 vibrate vectors
+    assert(encoded == 22);  // ping, base, key, fw, remote, func_reset + 10 vibrate + 6 trigger effect vectors
     assert(refused > 0);
 
     // Variant-specific lengths and a custom frame length.
@@ -153,10 +166,10 @@ void testSafetySweep() {
         const auto op = static_cast<std::uint8_t>(b);
         const auto p0 = buildPacket(cmd);
         const auto p1 = buildPacket(cmd, payload, 8);
-        const bool expected = inAllowList(b);
+        const bool expected = inAllowList(b) && !isTypedOnly(cmd);  // 0x56 only via setTriggerEffect
         assert(p0.has_value() == expected);
         assert(p1.has_value() == expected);
-        assert(isAllowed(op) == expected);
+        assert(isAllowed(op) == inAllowList(b));
         assert(isForbidden(op) == (std::find(kGoldenForbidden.begin(), kGoldenForbidden.end(), op) !=
                                    kGoldenForbidden.end()));
         if (isForbidden(op)) {
@@ -168,7 +181,82 @@ void testSafetySweep() {
         }
     }
     assert(encodable == 7);
+    assert(isAllowed(0x56) && isTypedOnly(Command::SetTriggerEffect));
     assert(!isAllowed(0x17) && !isAllowed(0x35) && !isAllowed(0x45));
+}
+
+ResistanceEffect race(std::uint8_t start, std::uint8_t strength) {
+    ResistanceEffect e;
+    e.type = ResistanceType::Race;
+    e.start = start;
+    e.strength = strength;
+    return e;
+}
+
+void testTriggerEffect() {
+    // Bytes: 02 56 side type params..., ten meaningful bytes, zero-padded frame.
+    const auto none = setTriggerEffect(ResistanceSide::Left, ResistanceEffect{});
+    assert(none && none->meaningfulLength == 10 && none->frameLength == kDefaultFrameLength);
+    assert(none->bytes[1] == 0x56 && none->bytes[2] == 0 && none->bytes[3] == 0);
+
+    ResistanceEffect gun;
+    gun.type = ResistanceType::Gun;
+    gun.start = 10;
+    gun.strength = 90;
+    gun.startStrength = 5;
+    gun.frequency = 87;
+    const auto g = setTriggerEffect(ResistanceSide::Right, gun);
+    const std::array<std::uint8_t, 10> gunBytes{0x02, 0x56, 1, 2, 10, 90, 5, 87, 0, 0};
+    assert(g && std::equal(gunBytes.begin(), gunBytes.end(), g->meaningful().begin()));
+
+    ResistanceEffect shot;
+    shot.type = ResistanceType::Shot;
+    shot.start = 20;
+    shot.strength = 75;
+    shot.range = 16;
+    const auto sh = setTriggerEffect(ResistanceSide::Right, shot);
+    const std::array<std::uint8_t, 10> shotBytes{0x02, 0x56, 1, 3, 20, 75, 16, 0, 0, 0};
+    assert(sh && std::equal(shotBytes.begin(), shotBytes.end(), sh->meaningful().begin()));
+
+    // Accepted ranges are Betop's own 0-100 sliders; strength 1-100.
+    assert(setTriggerEffect(ResistanceSide::Left, race(0, 1)));
+    assert(setTriggerEffect(ResistanceSide::Left, race(100, 100)));
+    assert(!setTriggerEffect(ResistanceSide::Left, race(0, 0)));
+    assert(!setTriggerEffect(ResistanceSide::Left, race(0, 101)));
+    assert(!setTriggerEffect(ResistanceSide::Left, race(101, 50)));
+    auto bad = gun;
+    bad.frequency = 101;
+    assert(!setTriggerEffect(ResistanceSide::Left, bad));
+    bad = gun;
+    bad.startStrength = 101;
+    assert(!setTriggerEffect(ResistanceSide::Left, bad));
+    bad = shot;
+    bad.range = 101;
+    assert(!setTriggerEffect(ResistanceSide::Left, bad));
+
+    // A field the type does not use must be zero, so nothing unexpected reaches the pad.
+    auto extra = race(0, 20);
+    extra.frequency = 5;
+    assert(!setTriggerEffect(ResistanceSide::Left, extra));
+    extra = shot;
+    extra.startStrength = 1;
+    assert(!setTriggerEffect(ResistanceSide::Left, extra));
+    ResistanceEffect noneWithData;
+    noneWithData.strength = 1;
+    assert(!setTriggerEffect(ResistanceSide::Left, noneWithData));
+
+    // Follow (4) and Multiple (5) are not encodable, nor is an unknown side.
+    for (const unsigned t : {4U, 5U, 6U, 255U}) {
+        auto e = race(0, 20);
+        e.type = static_cast<ResistanceType>(t);
+        assert(!isValidResistance(e));
+        assert(!setTriggerEffect(ResistanceSide::Right, e));
+    }
+    assert(!setTriggerEffect(static_cast<ResistanceSide>(2), race(0, 20)));
+    assert(!setTriggerEffect(ResistanceSide::Right, race(0, 20), 9));  // does not fit
+    // The generic path never builds 0x56, whatever the payload.
+    const std::array<std::uint8_t, 8> raw{1, 5, 0, 0, 0, 0, 0, 0};
+    assert(!buildPacket(Command::SetTriggerEffect, raw).has_value());
 }
 
 void testModels() {
@@ -318,6 +406,7 @@ int main() {
     testGoldenFresh();
     testEncode();
     testSafetySweep();
+    testTriggerEffect();
     testModels();
     testDecode();
     testMalformed();
