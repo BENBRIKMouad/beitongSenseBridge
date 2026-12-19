@@ -242,6 +242,22 @@ class TriggerPresetTest(unittest.TestCase):
                                    "02 56 00 00 00 00 00 00", "02 56 01 00 00 00 00 00"])
         self.assertEqual(r["packet"][:23], "02 76 04 01 01 09 96 03")
 
+    def test_follow_pairs_each_preset_send_with_betops_follow(self):
+        r = json.loads(TriggerEffectTest._run("preset", "--dry-run", "--json", "--pid", "5173", "--preset", "pistol",
+                                              "--follow", "--hold-s", "0.2", "--idle-s", "0"))
+        tx = [e["hex"][:29] for e in r["tx"] if not e["hex"].startswith("02 25")]
+        self.assertEqual(tx[:2], ["02 76 04 01 01 09 96 03 00 00",   # the preset, then Follow as Betop sends it
+                                  "02 56 01 04 00 64 00 32 00 00"])
+        self.assertEqual(r["follow_packet"][:29], "02 56 01 04 00 64 00 32 00 00")
+        self.assertEqual(tx[-4:-2], ["02 76 02 00 01 00 64 01 00 00", "02 76 02 01 01 00 64 01 00 00"])
+
+    def test_follow_refresh_resends_follow(self):
+        r = json.loads(TriggerEffectTest._run("preset", "--dry-run", "--json", "--pid", "5173", "--preset", "pistol",
+                                              "--follow", "--follow-strength", "1", "--refresh-ms", "100",
+                                              "--hold-s", "0.35", "--idle-s", "0"))
+        follows = [e for e in r["tx"] if e["hex"].startswith("02 56 01 04 00 01 00 32")]
+        self.assertGreaterEqual(len(follows), 3)
+
     def test_mode_option(self):
         r = json.loads(TriggerEffectTest._run("preset", "--dry-run", "--json", "--pid", "5173", "--mode", "2",
                                               "--side", "left", "--preset", "sniper", "--hold-s", "0.1",
@@ -260,7 +276,8 @@ class TriggerEffectTest(unittest.TestCase):
                      (1, 2, 0, 30, 30, 20), (1, 2, 10, 70, 0, 99),       # gun
                      (1, 3, 0, 30, 30), (0, 3, 60, 5, 0),                 # shot
                      (1, 4, 0, 30, 0, 20), (1, 4, 80, 1, 2, 99),          # follow
-                     (1, 4, 0, 30, 1, 99, 0, 1)):                         # follow + followVibration
+                     (1, 4, 0, 30, 1, 99, 0, 1),                          # follow + followVibration
+                     (1, 4, 0, 100, 0, 50), (1, 4, 0, 1, 0, 50)):         # Betop's Follow next to presets
             bp.assert_packet_allowed(self.pkt(*body))
 
     def test_refused_effects(self):
@@ -273,7 +290,7 @@ class TriggerEffectTest(unittest.TestCase):
             (1, 1, 0, 0),              # Race strength 0
             (1, 1, 0, 71),             # strength above the probe cap
             (1, 2, 0, 71, 0, 20),
-            (1, 4, 0, 71, 0, 20),
+            (1, 4, 0, 101, 0, 20),     # follow strength above Betop's 100
             (1, 1, 101, 20),           # start above 100
             (1, 2, 0, 30, 71, 20),     # gun start_strength above 70
             (1, 2, 0, 30, 30, 100),    # freq above 99

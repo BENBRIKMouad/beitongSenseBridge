@@ -119,7 +119,8 @@ TRIGGER_EFFECTS: dict[str, tuple[int, list[tuple[str, int, int]]]] = {
     "shot": (3, [("start", 0, 100), ("strength", 1, 70), ("range", 0, 60)]),
     # Follow's last byte is the helper's `followVibration` flag (stored with setne, so 0/1; parser
     # 0x1402cce4b-0x1402cce72, builder 0x1401dd011). The byte before it (e+0x30) stays 0.
-    "follow": (4, [("start", 0, 100), ("strength", 1, 70), ("threshold", 0, 2), ("freq", 1, 99),
+    # Follow's strength goes to 100: Betop sends 100 itself next to its trigger presets (0x1402a7626).
+    "follow": (4, [("start", 0, 100), ("strength", 1, 100), ("threshold", 0, 2), ("freq", 1, 99),
                    ("_damp", 0, 0), ("follow_vibration", 0, 1)]),
 }
 # Parameters starting with "_" are fixed at their default and get no CLI option.
@@ -1127,9 +1128,14 @@ def cmd_preset(args, t: Transport, log: Log, info: dict | None = None) -> dict:
     """One of Betop's trigger presets (02 76 mode side ...), re-sent on each pull like Betop does."""
     side = TRIGGER_SIDES[args.side]
     packet = build_packet(CMD_SHOULDER, preset_payload(args.mode, side, args.preset), t.packet_len)  # validated
+    follow = None
+    if args.follow:  # Betop sends 0x56 Follow on the same trigger right after a preset (0x1402abae2)
+        follow = build_packet(CMD_TRIGGER_EFFECT, trigger_effect_payload(
+            side, "follow", start=0, strength=args.follow_strength, threshold=0, freq=args.follow_freq), t.packet_len)
     betop_name, steps = TRIGGER_PRESETS[args.preset]
     result: dict = {"side": args.side, "preset": args.preset, "betop_name": betop_name, "mode": args.mode,
                     "steps": steps, "packet": hexs(trim_packet(packet)), "hold_s": args.hold_s,
+                    "follow_packet": hexs(trim_packet(follow)) if follow else None, "refresh_ms": args.refresh_ms,
                     "resend_on_pull": not args.no_resend, "started": _dt.datetime.now().isoformat(timespec="seconds")}
     log(f"preset: idle check {args.idle_s} s (nothing else may talk to the pad)")
     idle = collect(t, args.idle_s, log)
@@ -1140,19 +1146,34 @@ def cmd_preset(args, t: Transport, log: Log, info: dict | None = None) -> dict:
     travel: list[dict] = []
     sends: list[float] = []
     edge = PullEdge()
-    with TriggerEffectGuard(t), PresetGuard(t):
-        log(f"preset: send {result['packet']}  ({args.side}, {args.preset}, mode {args.mode})")
+
+    def send_preset() -> None:
         t.send(packet)
         sends.append(round(t.now(), 4))
+        if follow:
+            t.sleep(APP_WRITE_DELAY_MS / 1000.0)
+            t.send(follow)
+
+    with TriggerEffectGuard(t), PresetGuard(t):
+        log(f"preset: send {result['packet']}  ({args.side}, {args.preset}, mode {args.mode})")
+        if follow:
+            log(f"preset: then Follow {result['follow_packet']}  (strength {args.follow_strength}, "
+                f"freq {args.follow_freq}), re-sent every {args.refresh_ms} ms")
+        send_preset()
         result["replies_after_send"] = collect(t, 0.3, log)
         log(f"preset: hold {args.hold_s} s. PULL AND RELEASE THE {args.side.upper()} TRIGGER, a few times"
             + ("" if args.no_resend else " (the preset is re-sent on each pull, like Betop's app)"))
         end = t.now() + args.hold_s
         next_poll, next_tick = t.now(), t.now()
+        refresh = args.refresh_ms / 1000.0
+        next_refresh = t.now() + refresh
         while t.now() < end:
             if t.now() >= next_tick:
                 log(f"    {max(0, round(end - t.now()))} s left")
                 next_tick += 1.0
+            if follow and refresh > 0 and t.now() >= next_refresh:
+                t.send(follow)  # 0x56 expires after a few seconds unless re-sent
+                next_refresh += refresh
             if t.now() >= next_poll:
                 send_command(t, CMD_KEY_EVENT)
                 next_poll += 0.05
@@ -1163,8 +1184,7 @@ def cmd_preset(args, t: Transport, log: Log, info: dict | None = None) -> dict:
             if data[:2] == bytes([REPORT_ID, CMD_KEY_EVENT]) and len(data) > index:
                 travel.append({"t": e["t"], "value": data[index]})
                 if edge.update(data[index]) and not args.no_resend:
-                    t.send(packet)  # the same validated packet
-                    sends.append(round(t.now(), 4))
+                    send_preset()  # the same validated packets
                     log(f"    pull {len(sends) - 1}: re-sent")
             else:
                 log(f"  RX t={e['t']:9.4f} len={e['len']:3d} {e['hex']}  {fmt_decoded(e['decoded'])}")
@@ -1411,6 +1431,12 @@ def build_parser() -> argparse.ArgumentParser:
                     help="sub-command byte: 4 = how Betop sends active presets (default), 2 = how it sends none")
     sp.add_argument("--hold-s", type=float, default=15.0, help="seconds to keep testing (default 15)")
     sp.add_argument("--no-resend", action="store_true", help="send once only, not again on each pull")
+    sp.add_argument("--follow", action="store_true",
+                    help="also put the trigger in 0x56 Follow after each preset send, as Betop does")
+    sp.add_argument("--follow-strength", type=byte_value, default=100, help="Follow strength 1..100 (default 100, Betop's)")
+    sp.add_argument("--follow-freq", type=byte_value, default=50, help="Follow freq 1..99 (default 50, Betop's)")
+    sp.add_argument("--refresh-ms", type=int, default=500,
+                    help="with --follow, re-send Follow every N ms, 0 = only with the preset (default 500)")
     sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
     sp.add_argument("--allow-traffic", action="store_true",
                     help="send even if other reports arrive during the idle check")
