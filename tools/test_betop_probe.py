@@ -95,6 +95,8 @@ class DenyListTest(unittest.TestCase):
         for cmd in range(256):
             spec = bp.ALLOWED_COMMANDS.get(cmd)
             payload = (spec[2] if spec and spec[2] is not None else bytes(spec[1] if spec else 0))
+            if cmd == 0x76:  # all zeros is refused there (sub-command must be 01): use the stop step
+                payload = bp.shoulder_payload(0, [(0, 1)])
             pkt = bytes([0x02, cmd]) + payload
             pkt += bytes(64 - len(pkt))
             try:
@@ -121,7 +123,57 @@ class DenyListTest(unittest.TestCase):
 
     def test_no_raw_send_subcommand(self):
         sub = next(a for a in bp.build_parser()._actions if a.dest == "command")
-        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture", "trigger"})
+        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture", "trigger", "shoulder"})
+
+
+class ShoulderTest(unittest.TestCase):
+    @staticmethod
+    def pkt(*body):
+        p = bytes([0x02, 0x76, *body])
+        return p + bytes(64 - len(p))
+
+    def test_allowed(self):
+        bp.assert_packet_allowed(self.pkt(1, 0, 1, 160, 20))
+        bp.assert_packet_allowed(self.pkt(1, 1, 3, 200, 10, 0, 5, 100, 50))
+        bp.assert_packet_allowed(self.pkt(1, 0, 1, 0, 1))  # the stop step
+
+    def test_refused(self):
+        bad = (
+            (2, 0, 1, 160, 20),           # trigger-preset sub-commands
+            (0, 0, 1, 160, 20),
+            (1, 2, 1, 160, 20),           # side
+            (1, 0, 0),                    # no steps
+            (1, 0, 11, *([10, 10] * 10)), # more than 10 steps
+            (1, 0, 1, 201, 20),           # strength above the probe cap
+            (1, 0, 1, 160, 0),            # time 0
+            (1, 0, 1, 160, 51),           # time above the cap
+            (1, 0, 1, 160, 20, 5, 5),     # data past the step count
+            (1, 0, 10, *([10, 10] * 10), 1),  # anything after the 23-byte payload
+        )
+        for body in bad:
+            with self.assertRaises(bp.ForbiddenCommandError, msg=str(body)):
+                bp.assert_packet_allowed(self.pkt(*body))
+
+    def test_parse_and_payload(self):
+        self.assertEqual(bp.parse_shoulder_steps("200:10, 100:10"), [(200, 10), (100, 10)])
+        self.assertEqual(bp.shoulder_payload(1, [(160, 20)])[:5], bytes([1, 1, 1, 160, 20]))
+        with self.assertRaises(ValueError):
+            bp.parse_shoulder_steps(",".join(["1:1"] * 11))
+
+    def test_dry_run_plays_then_stops_both_sides(self):
+        r = json.loads(TriggerEffectTest._run("shoulder", "--dry-run", "--json", "--pid", "5173",
+                                              "--repeat", "2", "--gap-ms", "10", "--idle-s", "0"))
+        tx = [e["hex"][:20] for e in r["tx"]]  # the first 7 bytes; the rest is zero padding
+        self.assertEqual(tx[:2], ["02 76 01 00 01 A0 14"] * 2)
+        self.assertEqual(tx[-5:], ["02 76 01 00 01 00 01", "02 76 01 01 01 00 01",
+                                   "02 16 00 00 00 00", "02 16 00 00 00 00", "02 36"])
+        self.assertTrue(all(set(e["hex"][21:]) <= {"0", " "} for e in r["tx"] if e["hex"].startswith("02 76")))
+
+    def test_bad_steps_refused_before_sending(self):
+        r = json.loads(TriggerEffectTest._run("shoulder", "--dry-run", "--json", "--pid", "5173",
+                                              "--steps", "250:20", "--idle-s", "0"))
+        self.assertIn("strength", r["error"])
+        self.assertEqual(r.get("tx", []), [])
 
 
 class TriggerEffectTest(unittest.TestCase):

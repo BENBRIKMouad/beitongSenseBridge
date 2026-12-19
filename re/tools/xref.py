@@ -99,7 +99,7 @@ class Img:
         return "a'" + b[: end if end >= 0 else 80].decode("latin-1") + "'"
 
 
-_WORD_STORE = re.compile(r"^(?:word|dword) ptr \[[^\]]+\], (0x[0-9a-f]+)$")
+_WORD_STORE = re.compile(r"^(?:word|dword|qword) ptr \[[^\]]+\], (0x[0-9a-f]+)$")
 # byte ptr [base +/- disp], value: group 1 base, 2 sign, 3 displacement, 4 value
 _BYTE_STORE = re.compile(r"^byte ptr \[(\w+)(?: ([+-]) (0x[0-9a-f]+|\d+))?\], (0x[0-9a-f]+|\d+)$")
 

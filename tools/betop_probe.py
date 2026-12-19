@@ -100,6 +100,9 @@ ALLOWED_COMMANDS: dict[int, tuple[str, int, bytes | None]] = {
     # Live trigger effect (T1.4.5/T1.4.6): side, type, up to 4 params, 2 damp bytes. Checked
     # byte by byte against TRIGGER_EFFECTS in _check_trigger_effect().
     0x56: ("setTriggerEffect", 8, None),
+    # Shoulder (LB/RB) motors, sub-command 01, the 21-byte "Vibration" form only (found in
+    # btGameCenterDet 2026-12-19): sub, side, step count, 10 x (strength, time).
+    0x76: ("setShoulderVibration", 23, None),
 }
 
 CMD_TRIGGER_EFFECT = 0x56
@@ -118,6 +121,14 @@ TRIGGER_EFFECTS: dict[str, tuple[int, list[tuple[str, int, int]]]] = {
                    ("_damp", 0, 0), ("follow_vibration", 0, 1)]),
 }
 # Parameters starting with "_" are fixed at their default and get no CLI option.
+CMD_SHOULDER = 0x76
+SHOULDER_SUB_VIBRATION = 0x01
+SHOULDER_SIDES = {"left": 0, "right": 1}  # inferred: 0 = left, like 0x56
+SHOULDER_STEPS_MAX = 10
+# Betop's configs use strengths up to 255 and times of 10-20; the probe caps both lower.
+SHOULDER_STRENGTH_MAX = 200
+SHOULDER_TIME_MAX = 50
+
 TRIGGER_DEFAULTS = {"start": 0, "strength": 20, "start_strength": 20, "freq": 20, "range": 20, "threshold": 0,
                     "follow_vibration": 0, "_damp": 0}
 
@@ -154,6 +165,46 @@ def assert_packet_allowed(packet: bytes) -> None:
         raise ForbiddenCommandError(f"{name}: bytes after the payload must be zero")
     if cmd == CMD_TRIGGER_EFFECT:
         _check_trigger_effect(packet)
+    if cmd == CMD_SHOULDER:
+        _check_shoulder(packet)
+
+
+def _check_shoulder(packet: bytes) -> None:
+    """02 76 01 side step s1 t1 ... s10 t10: only the shoulder Vibration form."""
+    sub, side, step = packet[2], packet[3], packet[4]
+    pairs = packet[5:25]
+    if sub != SHOULDER_SUB_VIBRATION:
+        raise ForbiddenCommandError(f"setShoulderVibration: only sub-command 01, not {sub}")
+    if side not in (0, 1):
+        raise ForbiddenCommandError(f"setShoulderVibration: side must be 0 or 1, not {side}")
+    if not 1 <= step <= SHOULDER_STEPS_MAX:
+        raise ForbiddenCommandError(f"setShoulderVibration: step count must be 1..{SHOULDER_STEPS_MAX}")
+    for i in range(SHOULDER_STEPS_MAX):
+        strength, duration = pairs[2 * i], pairs[2 * i + 1]
+        if i >= step:
+            if strength or duration:
+                raise ForbiddenCommandError(f"setShoulderVibration: step {i + 1} is past the count and must be 0")
+        elif strength > SHOULDER_STRENGTH_MAX or not 1 <= duration <= SHOULDER_TIME_MAX:
+            raise ForbiddenCommandError(f"setShoulderVibration: step {i + 1} needs strength "
+                                        f"0..{SHOULDER_STRENGTH_MAX} and time 1..{SHOULDER_TIME_MAX}")
+
+
+def shoulder_payload(side: int, steps: list[tuple[int, int]]) -> bytes:
+    body = [SHOULDER_SUB_VIBRATION, side, len(steps)]
+    for strength, duration in steps:
+        body += [strength, duration]
+    return bytes(body + [0] * (23 - len(body)))
+
+
+def parse_shoulder_steps(text: str) -> list[tuple[int, int]]:
+    """'160:20' or '200:10,100:10' -> [(strength, time), ...]."""
+    steps = []
+    for part in text.split(","):
+        strength, _, duration = part.strip().partition(":")
+        steps.append((int(strength, 0), int(duration, 0)))
+    if not 1 <= len(steps) <= SHOULDER_STEPS_MAX:
+        raise ValueError(f"1..{SHOULDER_STEPS_MAX} steps")
+    return steps
 
 
 def _check_trigger_effect(packet: bytes) -> None:
@@ -906,6 +957,70 @@ def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
     return result
 
 
+class ShoulderGuard:
+    """Sends a strength-0 step to both shoulders on exit, Ctrl+C and atexit."""
+
+    def __init__(self, t: Transport):
+        self.t = t
+        self.armed = False
+
+    def __enter__(self):
+        self.armed = True
+        atexit.register(self.stop)
+        return self
+
+    def __exit__(self, *exc):
+        self.stop()
+        atexit.unregister(self.stop)
+        return False
+
+    def stop(self) -> None:
+        if not self.armed:
+            return
+        self.armed = False
+        for side in (0, 1):
+            try:
+                send_command(self.t, CMD_SHOULDER, shoulder_payload(side, [(0, 1)]))
+            except Exception as e:  # noqa: BLE001 (still try the other side)
+                self.t.log(f"  ! shoulder {side} stop failed: {e!r}")
+            self.t.sleep(APP_WRITE_DELAY_MS / 1000.0)
+        self.t.log("  stop sent: shoulder strength 0 on side 0 and side 1")
+
+
+def cmd_shoulder(args, t: Transport, log: Log, info: dict | None = None) -> dict:
+    """Play one shoulder Vibration timeline a few times (02 76 01 ...)."""
+    side = SHOULDER_SIDES[args.side]
+    try:
+        steps = parse_shoulder_steps(args.steps)
+    except ValueError as e:
+        raise ForbiddenCommandError(f"--steps: {e} (format strength:time[,strength:time...])") from e
+    packet = build_packet(CMD_SHOULDER, shoulder_payload(side, steps), t.packet_len)  # validated before sending
+    result: dict = {"side": args.side, "steps": steps, "packet": hexs(trim_packet(packet)), "repeat": args.repeat}
+    log(f"shoulder: idle check {args.idle_s} s (nothing else may talk to the pad)")
+    idle = collect(t, args.idle_s, log)
+    if idle and not args.allow_traffic:
+        raise OSError(f"{len(idle)} report(s) arrived without a request: another program (Betop's app?) "
+                      "is using the pad. Close it, or pass --allow-traffic")
+    replies: list[dict] = []
+    with FeedbackGuard(t), ShoulderGuard(t):
+        for n in range(args.repeat):
+            log(f"shoulder: play {n + 1}/{args.repeat}: {result['packet']}  ({args.side} shoulder, steps {steps})")
+            t.send(packet)
+            replies += collect(t, args.gap_ms / 1000.0, log)
+    result["replies"] = replies
+    log("shoulder: done. Which shoulder button (LB/RB) buzzed, if any?")
+    if not t.dry_run and info is not None:
+        when = _dt.datetime.now()
+        name = capture_filename(f"{info['slug'] or 'unknown'}-shoulder", info["connection"], when)
+        path = repo_root() / "docs" / "protocol" / "captures" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        body = ("\n".join(log.lines) + "\n\n=== JSON ===\n"
+                + json.dumps({**result, "device": info, "tx": t.tx}, indent=2, default=str) + "\n")
+        path.write_bytes(body.encode("utf-8"))
+        log(f"shoulder: log written to {path}")
+    return result
+
+
 class _null_guard:
     def __enter__(self):
         return self
@@ -1109,6 +1224,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--allow-traffic", action="store_true",
                     help="send even if other reports arrive during the idle check")
 
+    sp = sub.add_parser("shoulder", parents=[common],
+                        help="play a shoulder (LB/RB) vibration timeline, 02 76 01 ..., a few times")
+    sp.add_argument("--side", choices=list(SHOULDER_SIDES), default="left")
+    sp.add_argument("--steps", default="160:20",
+                    help=f"strength:time[,strength:time...], up to {SHOULDER_STEPS_MAX} steps, strength "
+                         f"0..{SHOULDER_STRENGTH_MAX}, time 1..{SHOULDER_TIME_MAX} (default 160:20, from Betop's configs)")
+    sp.add_argument("--repeat", type=int, default=4, help="how many times to play it (default 4)")
+    sp.add_argument("--gap-ms", type=int, default=1200, help="pause after each play (default 1200)")
+    sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
+    sp.add_argument("--allow-traffic", action="store_true",
+                    help="send even if other reports arrive during the idle check")
+
     sp = sub.add_parser("capture", parents=[common],
                         help="list + info + read + rate, saved to docs/protocol/captures/")
     add_read_opts(sp, 30.0)
@@ -1147,6 +1274,8 @@ def main(argv: list[str] | None = None, stdout=None) -> int:
             result["device"] = info
             if args.command == "trigger":
                 result.update(cmd_trigger(args, t, log, info))
+            elif args.command == "shoulder":
+                result.update(cmd_shoulder(args, t, log, info))
             else:
                 fn = {"info": cmd_info, "rumble": cmd_rumble, "read": cmd_read, "rate": cmd_rate}[args.command]
                 result.update(fn(args, t, log))

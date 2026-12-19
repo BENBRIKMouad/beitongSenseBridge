@@ -38,6 +38,8 @@ NATIVE = [
     "bin/BetopJoyCommonCloud.dll",
     "bin/extfw/BetopFirmwareExt.exe",
     "resources/app/20261125.node",
+    # Downloaded by Betop's app for AI Adaptive (T1.4.5); sends 0x56 and 0x76 itself.
+    "bin/GameCenterDetApp23/btGameCenterDet.exe",
 ]
 
 BUILDER = re.compile(
