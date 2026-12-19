@@ -231,6 +231,11 @@ HidDeviceInfo kp70cWired() {
     return interfaceInfo(0x20BC, 0x5173, 0x00FF, 0x0003, L"betop-kp70c-vendor");
 }
 
+// The older KP70 family keeps the trigger-motor rendering (no 0x56).
+HidDeviceInfo kp70Wired() {
+    return interfaceInfo(0x20BC, 0x512F, 0x00FF, 0x0003, L"betop-kp70-vendor");
+}
+
 TransportPtr fakeTransport(HidDeviceInfo info, std::shared_ptr<Recorder> recorder) {
     return TransportPtr(new FakeTransport(std::move(info), std::move(recorder)));
 }
@@ -278,10 +283,11 @@ Environment testEnvironment(std::shared_ptr<Recorder> recorder, Timing timing,
 
 std::unique_ptr<BetopController> openController(const std::shared_ptr<Recorder>& recorder,
                                                 Timing timing = fastTiming(),
-                                                std::shared_ptr<OpenedInput> opened = {}) {
+                                                std::shared_ptr<OpenedInput> opened = {},
+                                                HidDeviceInfo info = kp70cWired()) {
     std::string error;
     bool unanswered = false;
-    auto controller = BetopController::open(fakeTransport(kp70cWired(), recorder), {}, error,
+    auto controller = BetopController::open(fakeTransport(std::move(info), recorder), {}, error,
                                             unanswered, testEnvironment(recorder, timing, opened));
     if (!controller) std::cerr << "open failed: " << error << '\n';
     assert(controller);
@@ -303,6 +309,41 @@ std::size_t countCommand(const std::vector<RecordedWrite>& writes, std::uint8_t 
 
 // Every byte that reached the transport: 64-byte frames, report ID 0x02, a
 // command the bridge path may send, no forbidden opcode, zero padding.
+struct TriggerWrite {
+    std::uint8_t side = 0;
+    asb::betop::ResistanceEffect effect;
+};
+
+// 0x56 writes, decoded back into effects (start/strength always; the rest by type).
+std::vector<TriggerWrite> triggerWrites(const std::vector<RecordedWrite>& writes) {
+    std::vector<TriggerWrite> out;
+    for (const auto& write : writes) {
+        if (write.bytes.size() < 10 || write.bytes[1] != 0x56) continue;
+        TriggerWrite t;
+        t.side = write.bytes[2];
+        t.effect.type = static_cast<asb::betop::ResistanceType>(write.bytes[3]);
+        t.effect.start = write.bytes[4];
+        t.effect.strength = write.bytes[5];
+        if (t.effect.type == asb::betop::ResistanceType::Gun) {
+            t.effect.startStrength = write.bytes[6];
+            t.effect.frequency = write.bytes[7];
+        } else if (t.effect.type == asb::betop::ResistanceType::Shot) {
+            t.effect.range = write.bytes[6];
+        }
+        out.push_back(t);
+    }
+    return out;
+}
+
+bool isValidTriggerEffectWrite(const RecordedWrite& write) {
+    const auto decoded = triggerWrites({write});
+    if (decoded.size() != 1 || decoded[0].side > 1) return false;
+    // Re-encoding gives the very same frame: nothing outside the typed encoder reached the pad.
+    const auto again = asb::betop::setTriggerEffect(static_cast<asb::betop::ResistanceSide>(decoded[0].side),
+                                                    decoded[0].effect);
+    return again && std::equal(again->frame().begin(), again->frame().end(), write.bytes.begin(), write.bytes.end());
+}
+
 void assertOnlyAllowListedWrites(const std::vector<RecordedWrite>& writes) {
     for (const auto& write : writes) {
         assert(write.bytes.size() == kGoldenFrameLen);
@@ -312,8 +353,9 @@ void assertOnlyAllowListedWrites(const std::vector<RecordedWrite>& writes) {
         assert(std::find(kGoldenForbidden.begin(), kGoldenForbidden.end(), command) ==
                kGoldenForbidden.end());
         // The bridge never sends setFuncReset (0x36) or exitMode (0x31).
-        assert(command == 0x15 || command == 0x16 || command == 0x21 || command == 0x55);
-        const std::size_t meaningful = command == 0x16 ? 6 : command == 0x21 ? 4 : 2;
+        assert(command == 0x15 || command == 0x16 || command == 0x21 || command == 0x55 || command == 0x56);
+        const std::size_t meaningful = command == 0x16 ? 6 : command == 0x21 ? 4 : command == 0x56 ? 10 : 2;
+        if (command == 0x56) assert(isValidTriggerEffectWrite(write));
         assert(std::all_of(write.bytes.begin() + static_cast<std::ptrdiff_t>(meaningful),
                            write.bytes.end(), [](std::uint8_t b) { return b == 0; }));
         if (command == 0x21) {
@@ -713,13 +755,15 @@ void feedbackBurstStaysPacedAndBounded() {
     // 2000 reports never become 2000 writes: at most one write per 16 ms,
     // plus the two stop frames from quiesce.
     const auto runtimeWrites = writes.size() - startWrites;
-    assert(runtimeWrites <= static_cast<std::size_t>(elapsed / 16ms) + 4);
+    // KP70C: quiesce also clears both triggers twice (4 more writes).
+    assert(runtimeWrites <= static_cast<std::size_t>(elapsed / 16ms) + 8);
     assert(isZeroVibrate(writes[writes.size() - 1]) && isZeroVibrate(writes[writes.size() - 2]));
 }
 
 void baselineGuardStopsMotorsOnDestruction() {
+    // Exact write counts: the KP70 family (the KP70C adds trigger clears, see the kp70c tests).
     auto recorder = std::make_shared<Recorder>();
-    auto controller = openController(recorder);
+    auto controller = openController(recorder, fastTiming(), {}, kp70Wired());
     const auto identityWrites = recorder->writeCount();
     assert(!controller->establishFeedbackBaseline(true));
     {
@@ -743,7 +787,7 @@ void baselineGuardStopsMotorsOnDestruction() {
 
 void quiesceAndResetsStopMotors() {
     auto recorder = std::make_shared<Recorder>();
-    auto controller = openController(recorder);
+    auto controller = openController(recorder, fastTiming(), {}, kp70Wired());
     assert(!controller->establishFeedbackBaseline(true));
     controller->createFeedback(asb::devices::FeedbackSettings{}, {});
     std::string error;
@@ -796,10 +840,10 @@ void resetsReportFailuresAndAbsentControllers() {
         assert(!controller->resetRumble(error));
         assert(!controller->resetTriggers(false, error));
         assert(error.rfind("Betop motor stop failed: ", 0) == 0);
-        // Still armed: destruction tries the stop again.
+        // Still armed: destruction tries the stop again (KP70C: None x2 per trigger, then zero vibrate x2).
         const auto before = recorder->writeCount();
         controller.reset();
-        assert(recorder->writeCount() == before + 2);
+        assert(recorder->writeCount() == before + 6);
     }
     {
         auto recorder = std::make_shared<Recorder>();
@@ -882,7 +926,7 @@ void reportingStrings() {
     assert(controller->rumbleRouted());
     assert(controller->usesHapticThreshold());
     assert(controller->stoppedMessage() == "Betop trigger and grip motors stopped.\n");
-    assert(controller->feedbackRoutingSummary().find("trigger-motor routing enabled") !=
+    assert(controller->feedbackRoutingSummary().find("trigger-resistance routing enabled") !=
            std::string::npos);
     std::ostringstream summary;
     controller->writeSummary(summary, asb::devices::SummarySection::Controller);
@@ -930,9 +974,9 @@ using CliCommand = std::function<int(asb::devices::PhysicalController&,
 
 // Runs one command on a fake KP70C. Whatever the command did, the pad only saw
 // allow-listed, paced writes and the motors end at zero.
-CliRun runCli(const CliCommand& command, std::function<bool()> stop = {}) {
+CliRun runCli(const CliCommand& command, std::function<bool()> stop = {}, HidDeviceInfo info = kp70cWired()) {
     auto recorder = std::make_shared<Recorder>();
-    auto controller = openController(recorder);
+    auto controller = openController(recorder, fastTiming(), {}, std::move(info));
     CliRun run;
     std::ostringstream out;
     std::ostringstream err;
@@ -952,12 +996,13 @@ CliRun runCli(const CliCommand& command, std::function<bool()> stop = {}) {
     return run;
 }
 
-CliRun runRumble(const asb::cli::RumbleTestOptions& options, std::function<bool()> stop = {}) {
+CliRun runRumble(const asb::cli::RumbleTestOptions& options, std::function<bool()> stop = {},
+                 HidDeviceInfo info = kp70cWired()) {
     return runCli(
         [&](asb::devices::PhysicalController& pad, const asb::cli::TestRunEnvironment& env) {
             return asb::cli::runControllerRumbleTest(pad, options, env);
         },
-        std::move(stop));
+        std::move(stop), std::move(info));
 }
 
 void cliRumbleDrivesTheGripsThroughThePipeline() {
@@ -987,7 +1032,7 @@ void cliRumblePinsOnlyTheRequestedTriggerMotors() {
     options.gripRight = 20;
     options.triggerLeft = std::uint8_t{120};
     options.duration = 250ms;
-    const auto left = runRumble(options);
+    const auto left = runRumble(options, {}, kp70Wired());
     assert(left.code == 0);
     assert(anyFrame(left.frames, [](const MotorFrame& f) {
         return f == MotorFrame{10, 20, 120, 0};
@@ -996,7 +1041,7 @@ void cliRumblePinsOnlyTheRequestedTriggerMotors() {
 
     options.triggerLeft = std::nullopt;
     options.triggerRight = std::uint8_t{255};
-    const auto right = runRumble(options);
+    const auto right = runRumble(options, {}, kp70Wired());
     assert(right.code == 0);
     assert(anyFrame(right.frames, [](const MotorFrame& f) {
         return f == MotorFrame{10, 20, 0, 255};
@@ -1011,7 +1056,7 @@ void cliRumbleStopsAtZeroOnCtrlC() {
     options.triggerLeft = std::uint8_t{255};
     options.duration = 30s;
     const auto begin = Clock::now();
-    const auto run = runRumble(options, [begin] { return Clock::now() - begin > 120ms; });
+    const auto run = runRumble(options, [begin] { return Clock::now() - begin > 120ms; }, kp70Wired());
     assert(run.code == 0);
     assert(run.took < 3s);
     assert(anyFrame(run.frames, [](const MotorFrame& f) { return f.gripLeft == 255; }));
@@ -1056,11 +1101,12 @@ asb::cli::TriggerTestOptions triggerOptions(std::string side, std::string mode,
     return options;
 }
 
-CliRun runTrigger(const asb::cli::TriggerTestOptions& options) {
+CliRun runTrigger(const asb::cli::TriggerTestOptions& options, HidDeviceInfo info = kp70Wired()) {
     return runCli(
         [&](asb::devices::PhysicalController& pad, const asb::cli::TestRunEnvironment& env) {
             return asb::cli::runControllerTriggerTest(pad, options, env);
-        });
+        },
+        {}, std::move(info));
 }
 
 void cliTriggerSideSelectsTheTriggerMotor() {
@@ -1194,7 +1240,7 @@ void apexOnlyCommandsRefuseABetopPad() {
 
 void triggerMotorOverrideReachesOnlyTheTriggerMotors() {
     auto recorder = std::make_shared<Recorder>();
-    auto controller = openController(recorder);
+    auto controller = openController(recorder, fastTiming(), {}, kp70Wired());
     assert(!controller->establishFeedbackBaseline(true));
     asb::devices::FeedbackSettings settings{};
     settings.routeRumble = true;
@@ -1223,6 +1269,134 @@ void triggerMotorOverrideReachesOnlyTheTriggerMotors() {
         500ms));
     controller->quiesceFeedback();
     assertOnlyAllowListedWrites(recorder->snapshot());
+}
+
+// ---- KP70C live trigger effects (0x56) ----------------------------------------
+
+using asb::betop::ResistanceType;
+
+std::size_t countTrigger(const std::vector<TriggerWrite>& writes, std::uint8_t side, ResistanceType type) {
+    return static_cast<std::size_t>(std::count_if(writes.begin(), writes.end(), [&](const TriggerWrite& w) {
+        return w.side == side && w.effect.type == type;
+    }));
+}
+
+// After the last non-None effect on `side`, the run ends with that side cleared.
+bool endsCleared(const std::vector<TriggerWrite>& writes, std::uint8_t side) {
+    for (auto it = writes.rbegin(); it != writes.rend(); ++it) {
+        if (it->side == side) return it->effect.type == ResistanceType::None;
+    }
+    return false;
+}
+
+void kp70cTriggerTestSendsLiveTriggerEffects() {
+    const auto vibration = runTrigger(triggerOptions("rt", "vibration"), kp70cWired());
+    assert(vibration.code == 0);
+    const auto writes = triggerWrites(vibration.writes);
+    assert(countTrigger(writes, 1, ResistanceType::Gun) >= 1);
+    assert(countTrigger(writes, 0, ResistanceType::Gun) == 0);
+    // The 0x16 trigger bytes stay 0 on the KP70C, and the grips are untouched.
+    assert(!anyFrame(vibration.frames, [](const MotorFrame& f) { return f != MotorFrame{}; }));
+    assert(endsCleared(writes, 0) && endsCleared(writes, 1));
+
+    const auto resistance = runTrigger(triggerOptions("lt", "resistance", 900ms), kp70cWired());
+    assert(resistance.code == 0);
+    assert(countTrigger(triggerWrites(resistance.writes), 0, ResistanceType::Race) >= 1);
+
+    const auto pistol = runTrigger(triggerOptions("rt", "pistol", 900ms), kp70cWired());
+    assert(pistol.code == 0);
+    assert(countTrigger(triggerWrites(pistol.writes), 1, ResistanceType::Shot) >= 1);
+}
+
+void kp70cTriggerEffectIsRefreshedThenClearedTwice() {
+    auto recorder = std::make_shared<Recorder>();
+    auto controller = openController(recorder);
+    assert(!controller->establishFeedbackBaseline(true));
+    asb::devices::FeedbackSettings settings{};
+    settings.routeRumble = true;
+    settings.triggerStrengthPercent = 100;
+    controller->createFeedback(settings, {});
+    std::string error;
+    assert(controller->startFeedback(error));
+
+    asb::dualsense::DualSenseFeedback feedback{};
+    feedback.enableBits1 = 0x04;  // right trigger
+    feedback.rightTriggerEffect = {0x21, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0x3F};  // feedback, all zones, strength 8
+    const auto started = Clock::now();
+    // The game re-sends the same effect at 60 Hz: that alone must not cause extra writes.
+    while (Clock::now() - started < 1300ms) {
+        controller->handleFeedback(feedback);
+        std::this_thread::sleep_for(16ms);
+    }
+    auto writes = triggerWrites(recorder->snapshot());
+    const auto races = countTrigger(writes, 1, ResistanceType::Race);
+    assert(races >= 3 && races <= 4);  // the first send plus a refresh every 500 ms
+    for (const auto& w : writes) {
+        if (w.effect.type == ResistanceType::Race) assert(w.side == 1 && w.effect.start == 0 && w.effect.strength == 100);
+    }
+
+    // Off: after the 100 ms hold, None goes out twice and then nothing more.
+    feedback.rightTriggerEffect = {};
+    controller->handleFeedback(feedback);
+    std::this_thread::sleep_for(900ms);
+    writes = triggerWrites(recorder->snapshot());
+    std::size_t nonesAfterLastRace = 0;
+    for (auto it = writes.rbegin(); it != writes.rend() && it->effect.type != ResistanceType::Race; ++it) {
+        if (it->side == 1) ++nonesAfterLastRace;
+    }
+    assert(nonesAfterLastRace == 2);
+    controller->quiesceFeedback();
+    const auto all = recorder->snapshot();
+    assertOnlyAllowListedWrites(all);
+    assertPaced(all);
+}
+
+void kp70cBaselineQuiesceAndGuardClearBothTriggers() {
+    auto recorder = std::make_shared<Recorder>();
+    {
+        auto controller = openController(recorder);
+        const auto before = recorder->writeCount();
+        assert(!controller->establishFeedbackBaseline(true));
+        auto writes = triggerWrites(recorder->snapshot());
+        assert(countTrigger(writes, 0, ResistanceType::None) == 2);
+        assert(countTrigger(writes, 1, ResistanceType::None) == 2);
+        assert(recorder->writeCount() == before + 1 + 4);  // zero vibrate, then None x2 per side
+
+        controller->quiesceFeedback();
+        writes = triggerWrites(recorder->snapshot());
+        assert(countTrigger(writes, 0, ResistanceType::None) == 4);
+        assert(countTrigger(writes, 1, ResistanceType::None) == 4);
+
+        std::string error;
+        assert(controller->resetTriggers(false, error));
+        writes = triggerWrites(recorder->snapshot());
+        assert(countTrigger(writes, 1, ResistanceType::None) == 6);
+        // Destruction with the guard armed clears them once more.
+    }
+    const auto writes = triggerWrites(recorder->snapshot());
+    assert(countTrigger(writes, 0, ResistanceType::None) >= 6);
+    assertOnlyAllowListedWrites(recorder->snapshot());
+}
+
+void kp70cHasNoTriggerMotorOverride() {
+    auto recorder = std::make_shared<Recorder>();
+    auto controller = openController(recorder);
+    assert(!controller->setTriggerMotorOverride(asb::devices::TriggerMotorLevels{7, 9}));
+    assert(controller->setTriggerMotorOverride(std::nullopt));
+    std::ostringstream out;
+    std::ostringstream err;
+    const asb::cli::TestRunEnvironment environment{{}, &out, &err};
+    asb::cli::RumbleTestOptions options;
+    options.triggerLeft = std::uint8_t{120};
+    options.duration = 100ms;
+    assert(asb::cli::runControllerRumbleTest(*controller, options, environment) != 0);
+    assert(err.str().find("--lt/--rt need trigger motors") != std::string::npos);
+}
+
+void kp70FamilyNeverSends0x56() {
+    const auto run = runTrigger(triggerOptions("both", "vibration"), kp70Wired());
+    assert(run.code == 0);
+    assert(triggerWrites(run.writes).empty());
 }
 
 } // namespace
@@ -1255,6 +1429,11 @@ int main() {
     cliClearPutsEveryMotorAtZero();
     apexOnlyCommandsRefuseABetopPad();
     triggerMotorOverrideReachesOnlyTheTriggerMotors();
+    kp70cTriggerTestSendsLiveTriggerEffects();
+    kp70cTriggerEffectIsRefreshedThenClearedTwice();
+    kp70cBaselineQuiesceAndGuardClearBothTriggers();
+    kp70cHasNoTriggerMotorOverride();
+    kp70FamilyNeverSends0x56();
     std::cout << "All Betop controller tests passed.\n";
     return 0;
 }

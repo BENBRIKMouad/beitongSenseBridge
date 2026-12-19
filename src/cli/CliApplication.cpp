@@ -93,7 +93,7 @@ void printUsage() {
         << "                               --seconds 1..60 is required\n"
         << "  test-rumble [index] [--left 0..255] [--right 0..255] [--lt 0..255] [--rt 0..255]\n"
         << "              [--seconds N]\n"
-        << "                               Grip-motor vibration test; --lt/--rt drive the Betop KP70 trigger motors\n"
+        << "                               Grip-motor vibration test; --lt/--rt drive the older Betop KP70's trigger motors (not the KP70C)\n"
         << "                               (Betop only, --seconds 1..60 required there)\n"
         << "  test-profile-switch [index] [--target 1..4]\n"
         << "                               Temporarily switch an Apex 5 or Apex 6 Pro profile, then restore it\n"

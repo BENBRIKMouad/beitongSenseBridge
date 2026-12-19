@@ -324,6 +324,43 @@ bool BetopLink::sendStop(std::string& error) {
     return ok;
 }
 
+bool BetopLink::sendTriggerEffect(ResistanceSide side, const ResistanceEffect& effect, std::string& error) {
+    if (!supportsResistance()) {
+        error = "0x56 trigger effects are only sent to the KP70C family";
+        return false;
+    }
+    const auto packet = setTriggerEffect(side, effect);
+    if (!packet) {
+        error = "BetopProtocol refused to encode the trigger effect";
+        return false;
+    }
+    bool ok = false;
+    {
+        std::lock_guard lock(ioMutex_);
+        ok = sendLocked(*packet, WriteKind::Trigger, error);
+    }
+    if (ok) {
+        std::lock_guard lock(stateMutex_);
+        (side == ResistanceSide::Left ? stats_.lastResistance.left : stats_.lastResistance.right) = effect;
+    }
+    return ok;
+}
+
+bool BetopLink::sendTriggerClear(std::string& error) {
+    if (!supportsResistance()) return true;
+    bool ok = true;
+    for (int i = 0; i < 2; ++i) {
+        for (const auto side : {ResistanceSide::Left, ResistanceSide::Right}) {
+            std::string writeError;
+            if (!sendTriggerEffect(side, ResistanceEffect{}, writeError)) {
+                if (ok) error = writeError;
+                ok = false;
+            }
+        }
+    }
+    return ok;
+}
+
 bool BetopLink::sendLocked(const Packet& packet, WriteKind kind, std::string& error) {
     if (!transport_ || !transport_->isOpen()) {
         error = "The Betop vendor interface is not open";
@@ -356,6 +393,7 @@ bool BetopLink::sendLocked(const Packet& packet, WriteKind kind, std::string& er
             ++stats_.vibrateWrites;
             stats_.lastFrame = MotorFrame{frame[2], frame[3], frame[4], frame[5]};
             break;
+        case WriteKind::Trigger: ++stats_.triggerEffectWrites; break;
         case WriteKind::Ping: ++stats_.pings; break;
         case WriteKind::BatteryPoll: ++stats_.batteryPolls; break;
         case WriteKind::Other: break;
@@ -389,6 +427,10 @@ void BetopLink::observeReply(std::span<const std::uint8_t> reply) {
 }
 
 bool BetopLink::start(FrameSource source, std::string& error) {
+    return start(std::move(source), {}, error);
+}
+
+bool BetopLink::start(FrameSource source, ResistanceSource resistance, std::string& error) {
     if (running_.load()) return true;
     if (writer_.joinable()) writer_.join();  // a writer that stopped after write failures
     if (!transport_ || !transport_->isOpen()) {
@@ -400,9 +442,15 @@ bool BetopLink::start(FrameSource source, std::string& error) {
         failure_.reset();
     }
     source_ = std::move(source);
+    resistanceSource_ = supportsResistance() ? std::move(resistance) : ResistanceSource{};
     const auto now = Clock::now();
-    // The baseline already put the motors at zero.
+    // The baseline already put the motors at zero and cleared both triggers.
     lastSentFrame_ = MotorFrame{};
+    lastSentResistance_ = {};
+    resistanceSentAt_ = {now, now};
+    noneRepeatPending_ = {};
+    lastFeedbackWasMotor_ = false;
+    lastResistanceSide_ = 1;
     lastFrameSentAt_ = now;
     nextPingAt_ = now;
     nextBatteryAt_ = now + timing_.batteryInterval;
@@ -467,11 +515,33 @@ void BetopLink::step(Clock::time_point now) {
     const bool refresh = !changed && frame != MotorFrame{} &&
                          now - lastFrameSentAt_ >= timing_.frameRefreshInterval;
     const bool motorWanted = changed || refresh;
+
+    // KP70C trigger effects: an invalid effect is never sent (it becomes None).
+    std::array<ResistanceEffect, 2> effects{};
+    if (resistanceSource_) {
+        const auto pair = resistanceSource_(now);
+        effects = {pair.left, pair.right};
+        for (auto& effect : effects) {
+            if (!isValidResistance(effect)) effect = {};
+        }
+    }
+    const auto sideWanted = [&](std::size_t side) {
+        if (!resistanceSource_) return false;
+        const auto& effect = effects[side];
+        if (effect != lastSentResistance_[side]) return true;
+        if (effect.type == ResistanceType::None) return noneRepeatPending_[side];
+        return now - resistanceSentAt_[side] >= timing_.resistanceRefreshInterval;
+    };
+    const std::array<bool, 2> triggerWanted{sideWanted(0), sideWanted(1)};
+    const bool resistanceWanted = triggerWanted[0] || triggerWanted[1];
+    const bool feedbackWanted = motorWanted || resistanceWanted;
+
     const bool pingDue = now >= nextPingAt_;
     const bool batteryDue = now >= nextBatteryAt_;
-    // Motor frames go first, but never twice in a row while a ping or a
-    // battery poll is due, so a busy effect cannot starve the keepalive.
-    const bool controlTurn = (pingDue || batteryDue) && (!motorWanted || lastWasMotor_);
+    // Feedback (motor frames and trigger effects) goes first, but never twice in a row
+    // while a ping or a battery poll is due, so a busy effect cannot starve the keepalive.
+    // Motor frames and trigger effects take turns, and so do the two triggers.
+    const bool controlTurn = (pingDue || batteryDue) && (!feedbackWanted || lastWasMotor_);
 
     std::string error;
     if (controlTurn) {
@@ -491,6 +561,21 @@ void BetopLink::step(Clock::time_point now) {
         lastWasMotor_ = false;
         expectRepliesUntil_ = now + kReplyWindow;
         recordWriteOutcome(ok, error);
+    } else if (resistanceWanted && (!motorWanted || lastFeedbackWasMotor_)) {
+        const std::size_t side = triggerWanted[0] && (!triggerWanted[1] || lastResistanceSide_ == 1) ? 0 : 1;
+        const auto& effect = effects[side];
+        const bool wasChange = effect != lastSentResistance_[side];
+        const bool ok = sendTriggerEffect(static_cast<ResistanceSide>(side), effect, error);
+        if (ok) {
+            // A new None goes out twice: once now, once more on the next turn.
+            noneRepeatPending_[side] = effect.type == ResistanceType::None && wasChange;
+            lastSentResistance_[side] = effect;
+            resistanceSentAt_[side] = now;
+        }
+        lastResistanceSide_ = side;
+        lastFeedbackWasMotor_ = false;
+        lastWasMotor_ = true;
+        recordWriteOutcome(ok, error);
     } else if (motorWanted) {
         const bool ok = sendVibrate(frame, error);
         if (ok) {
@@ -501,6 +586,7 @@ void BetopLink::step(Clock::time_point now) {
                 ++stats_.frameRefreshes;
             }
         }
+        lastFeedbackWasMotor_ = true;
         lastWasMotor_ = true;
         recordWriteOutcome(ok, error);
     }
@@ -559,6 +645,7 @@ BetopController::MotorStopGuard::~MotorStopGuard() {
     if (!link_) return;
     link_->stop();  // no queued frame may overtake the stop
     std::string ignored;
+    (void)link_->sendTriggerClear(ignored);  // triggers first: a stop always ends with the motors at zero
     (void)link_->sendStop(ignored);
 }
 
@@ -706,6 +793,9 @@ std::optional<devices::BaselineFailure> BetopController::establishFeedbackBaseli
     if (!link_.sendVibrate(MotorFrame{}, error)) {
         return devices::BaselineFailure{devices::BaselineStep::Rumble, std::move(error)};
     }
+    if (!link_.sendTriggerClear(error)) {
+        return devices::BaselineFailure{devices::BaselineStep::Triggers, std::move(error)};
+    }
     if (stopGuard_) stopGuard_->dismiss();
     stopGuard_ = std::make_unique<MotorStopGuard>(link_);
     return std::nullopt;
@@ -715,6 +805,9 @@ std::optional<devices::BaselineFailure> BetopController::restoreFeedbackBaseline
     std::string error;
     if (!link_.sendVibrate(MotorFrame{}, error)) {
         return devices::BaselineFailure{devices::BaselineStep::Rumble, std::move(error)};
+    }
+    if (!link_.sendTriggerClear(error)) {
+        return devices::BaselineFailure{devices::BaselineStep::Triggers, std::move(error)};
     }
     return std::nullopt;
 }
@@ -727,6 +820,7 @@ void BetopController::createFeedback(const devices::FeedbackSettings& settings,
     translatorSettings.vibrationStrengthPercent = settings.vibrationStrengthPercent;
     translatorSettings.hapticThresholdPercent = settings.hapticThresholdPercent;
     translatorSettings.routeRumble = settings.routeRumble;
+    translatorSettings.triggerResistance = link_.supportsResistance();
     auto translator = std::make_unique<FeedbackTranslator>(translatorSettings);
     translator->onTriggerPositions(initial.l2, initial.r2);
     std::lock_guard lock(translatorMutex_);
@@ -756,6 +850,8 @@ void BetopController::updateTriggerPositions(std::uint8_t left, std::uint8_t rig
 }
 
 bool BetopController::setTriggerMotorOverride(std::optional<devices::TriggerMotorLevels> levels) {
+    // The KP70C ignores the 0x16 trigger-motor bytes (hardware, 2026-12-19); its triggers are 0x56 only.
+    if (link_.supportsResistance()) return !levels.has_value();
     std::lock_guard lock(translatorMutex_);
     triggerOverride_ = levels;
     return true;
@@ -772,9 +868,19 @@ MotorFrame BetopController::nextFrame(Clock::time_point now) {
     return frame;
 }
 
+ResistancePair BetopController::nextResistance(Clock::time_point now) {
+    std::lock_guard lock(translatorMutex_);
+    if (!translating_ || !translator_) return {};
+    return translator_->resistance(now);
+}
+
 bool BetopController::startFeedback(std::string& error) {
     std::string cause;
-    if (!link_.start([this](Clock::time_point now) { return nextFrame(now); }, cause)) {
+    const auto frames = [this](Clock::time_point now) { return nextFrame(now); };
+    const bool started = link_.supportsResistance()
+        ? link_.start(frames, [this](Clock::time_point now) { return nextResistance(now); }, cause)
+        : link_.start(frames, cause);
+    if (!started) {
         error = "Could not start the Betop feedback writer: " + cause;
         return false;
     }
@@ -804,11 +910,16 @@ void BetopController::quiesceFeedback() noexcept {
     }
     link_.stop();  // no queued frame may overtake the stop below
     std::string ignored;
+    (void)clearTriggers(ignored);  // triggers first: a stop always ends with the motors at zero
     (void)stopMotors(ignored);
 }
 
 bool BetopController::stopMotors(std::string& error) {
     return link_.sendStop(error);
+}
+
+bool BetopController::clearTriggers(std::string& error) {
+    return link_.sendTriggerClear(error);
 }
 
 bool BetopController::resetRumble(std::string& error) {
@@ -823,7 +934,7 @@ bool BetopController::resetTriggers(bool controllerAbsent, std::string& error) {
         return true;
     }
     std::string cause;
-    const bool ok = stopMotors(cause);
+    const bool ok = clearTriggers(cause) && stopMotors(cause);
     if (!ok) {
         error = "Betop motor stop failed: " + cause;
         return false;
@@ -833,7 +944,9 @@ bool BetopController::resetTriggers(bool controllerAbsent, std::string& error) {
 }
 
 std::string BetopController::feedbackRoutingSummary() const {
-    std::string summary = "Betop trigger-motor routing enabled.\n";
+    std::string summary = link_.supportsResistance()
+        ? "Betop trigger-resistance routing enabled (live 0x56 effects).\n"
+        : "Betop trigger-motor routing enabled.\n";
     summary += settings_.routeRumble
         ? "Grip-motor rumble and DualSense audio-haptics routing enabled.\n"
         : "Grip-rumble and audio haptics routing remain disabled.\n";
@@ -860,6 +973,11 @@ void BetopController::writeSummary(std::ostream& out, devices::SummarySection se
     const auto stats = link_.stats();
     switch (section) {
     case devices::SummarySection::Triggers:
+        if (link_.supportsResistance()) {
+            out << "betop_trigger_effect_writes=" << stats.triggerEffectWrites << '\n'
+                << "betop_last_trigger_effect=" << static_cast<unsigned>(stats.lastResistance.left.type) << ','
+                << static_cast<unsigned>(stats.lastResistance.right.type) << '\n';
+        }
         break;
     case devices::SummarySection::Rumble:
         out << "betop_vibrate_writes=" << stats.vibrateWrites << '\n'
