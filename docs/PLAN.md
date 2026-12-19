@@ -36,7 +36,7 @@ of this table swapped the digits; the full spec is `docs/protocol/betop-kp70.md`
 | `0x22`/`0x62`/`0xA2`/`0xE2` | profile writes | **Never send** |
 | `0x27`/`0x37` | MAC / target MAC (same byte reads and writes) | **Never send**: breaks pairing |
 | `0x14` / `0x0F` / `0x86` | firmware-update handshake / firmware tunnel / macro recording | **Never send** |
-| `0x56 side type …` | Live trigger effect: side 0 left / 1 right, type None/Race/Gun/Shot/Follow/Multiple, values ≤ 100. Expires after a few seconds unless re-sent (T1.4.5, T1.4.6) | **Yes: the live resistance path.** Race confirmed on the dongle 2026-12-19 |
+| `0x56 side type …` | Live trigger effect: side 0 left / 1 right, type None/Race/Gun/Shot/Follow/Multiple, values ≤ 100. Expires after a few seconds unless re-sent (T1.4.5, T1.4.6) | **Yes: the live resistance path.** Race, Gun, Shot, Follow confirmed on the dongle 2026-12-19 |
 
 Vendor channel: usage page `0x00FF`, usage `0x0003`, 64-byte writes including the report ID,
 via `WriteFile`/`hid_write`, about 16 ms apart. Never open VID `0x20DD` (bootloader).
@@ -204,10 +204,11 @@ probe-2 reads to cover both triggers.
 **Hardware session (2026-12-19, KP70C on the dongle, firmware 1.0.5):** the probe now runs on the
 pad (it matched the wrong interface before; fixed). Battery and firmware info work; vibration writes
 sustain 250/s at about 4 ms each. Input stays on XInput: the vendor channel only answers polls. Gyro
-only appears in factory test mode. **`0x56` Race works:** resistance on the right trigger,
-`02 56 side 01 start strength 00 00`, expiring after a few seconds unless re-sent, and gone after
-power-off (spec T1.4.6). Still to do: the rumble byte-order check (which motor at each step), wired
-captures, the other effect types, and the DualSense → `0x56` mapping in the engine.
+only appears in factory test mode. **`0x56` works for every mode tried:** Race (resistance from a start point), Gun (kicks), Shot
+(a wall, then a break, like a sniper trigger) and Follow (the trigger copies the grip vibration), each
+expiring after a few seconds unless re-sent, and gone after power-off (spec T1.4.6, with byte layouts).
+Still to do: the rumble byte-order check (which motor at each step), wired captures, and the
+DualSense → `0x56` mapping in the engine.
 
 Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI
 Adaptive turned on for FH5). It sends **live trigger effects with `0x56`** (`02 56 side type params…`:

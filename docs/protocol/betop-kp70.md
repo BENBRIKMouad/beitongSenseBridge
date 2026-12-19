@@ -178,7 +178,7 @@ from the native code. All five were read by static disassembly. **confirmed** un
 
 | Wire | op/sub | Function | Request bytes | Reply | Safe? | Evidence |
 |---|---|---|---|---|---|---|
-| `0x56` | 6/5 | **Live trigger effect** (T1.4.5; Race and None **confirmed on hardware** 2026-12-19, T1.4.6): `02 56 side type params… damp1 damp2`, side 0 left / 1 right, type 0 None, 1 Race, 2 Gun, 3 Shot, 4 Follow, 5 Multiple. Expires after a few seconds unless re-sent; not kept across power-off. The overlays only send `02 56 side 00` (type None, clears that trigger); `btGameCenterDet.exe` sends every type | `02 56 01 01 start strength 00 00` (right, Race), `02 56 side 00` (None); full layouts in T1.4.5 | none seen | probe only: None and Race (strength ≤ 70, damp 0); other types need their own probe and review | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500`; btGameCenterDet `0x1401dccc0` |
+| `0x56` | 6/5 | **Live trigger effect** (T1.4.5; None, Race, Gun, Shot and Follow **confirmed on hardware** 2026-12-19, T1.4.6): `02 56 side type params… damp1 damp2`, side 0 left / 1 right, type 0 None, 1 Race, 2 Gun, 3 Shot, 4 Follow, 5 Multiple. Expires after a few seconds unless re-sent; not kept across power-off. The overlays only send `02 56 side 00` (type None, clears that trigger); `btGameCenterDet.exe` sends every type | `02 56 01 01 start strength 00 00` (right, Race), `02 56 side 00` (None); full layouts in T1.4.5 | none seen | probe only: None, Race, Gun, Shot, Follow; strength ≤ 70, Betop's config ranges otherwise, trailing bytes 0 (Follow's flag 0/1); never Multiple | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500`; btGameCenterDet `0x1401dccc0` |
 | `0x86` | 6/8 | Macro record on the pad. `k` = `0x10`–`0x15` starts recording on M1–M6, `0xFF` stops. The sender rejects any other `k` | `02 86 k` | not traced | **NEVER** (records into the pad's macro memory) | newAIPan `0x140037490`: range check `k-0x10 ≤ 5 or k == 0xFF`, log `[MACRO_RECORD] rejected invalid command keyCode`; the stop caller at `0x1400fc192` passes `0xFF` after `stop request accepted` |
 | `0x14` | 4/1 | Firmware update: ask the pad to reboot into its bootloader. Resent every 1000 ms until a VID `0x20DD` device appears | `02 14 01 00 00 00 0N`, N = 1, 2, 3 | none (the pad re-enumerates) | **NEVER** | betoplib update types 15 and 17–20 reach it. KP70/KP70C pad = type 19, KP70C dongle = type 20 (`SetUpdateInfo(0, 19, "KP70C_gamepad.bin")`, `kp70c.js:3027-3037`). Builder `0x1008330c`; `cmp esi,0x20dd` at `0x10083360` |
 | `0x34` | 4/3 | Firmware update: image verification. The updater first hashes the image with SHA-256 (IV constants at `0x10081656`) | `02 34 n s`, s = 0, 1, 2 | checks `02 34 n 00`; later bytes not decoded | **NEVER** | betoplib `0x10082443`–`0x1008246d` (types 17–20), `0x10081748` (types 15/16) |
@@ -721,11 +721,30 @@ Run with `tools/betop_probe.py trigger` (Betop's apps closed, idle check passed 
 | 1b-refresh | `02 56 01 01 00 28 00 00` (strength 40) | every 500 ms, 15 s | slightly stronger than 20; held the whole 15 s, no drop |
 | 1b-start | `02 56 01 01 3C 14 00 00` (start 60, strength 20) | every 500 ms, 15 s | free first part of the pull, then weak resistance late: **byte 4 = start, byte 5 = strength** |
 
+| 1 Gun | `02 56 01 02 00 1E 1E 14 00 00` (start 0, strength 30, start strength 30, freq 20) | 500 ms | **kicks** |
+| 5 Gun | `02 56 01 02 00 32 00 14 00 00` (strength 50, start strength 0) | 500 ms | stronger kicks than run 1: **byte 5 = strength, byte 6 = start strength** |
+| 2 Shot | `02 56 01 03 00 1E 1E 00 00` (start 0, strength 30, range 30) | 500 ms | **like a sniper trigger** (a wall, then a break) |
+| 3, 4 Follow | `02 56 01 04 00 1E 00 14 00 00`, then `… 00 3C 01 63 00 00` | 500 ms | nothing (grips silent) |
+| 6a Follow | `02 56 01 04 00 3C 01 63 00 00` + grips pulsing 1 s on / 1 s off (`02 16 78 78 00 00`) | 500 ms | **the trigger buzzes with the grips** |
+| 6b Follow | as 6a with the last byte (`followVibration`) = 1 | 500 ms | the same; no difference felt |
+
 Every run ended with `02 56 00 00` and `02 56 01 00`. After a power-cycle the trigger felt normal.
 
 **Confirmed:**
 - `0x56` sets live trigger resistance over the 2.4 GHz dongle, with no flash or profile write.
-- Race layout: `02 56 side 01 start strength damp1 damp2`. Side 1 is the right trigger.
+- Layouts, bytes from 2 (parameter order = key order in Betop's `effect.json`, and the helper's parser
+  stores them in that order; Race and Gun order also checked by feel):
+
+  | Type | Bytes 2… | Feels like |
+  |---|---|---|
+  | 0 None | `side 00 00 00` | clears the trigger |
+  | 1 Race | `side 01 start strength t1 t2` | resistance from `start` on, scaled by `strength` |
+  | 2 Gun | `side 02 start strength start_strength freq t1 t2` | repeated kicks |
+  | 3 Shot | `side 03 start strength range t1 t2` | a wall, then a break (weapon trigger) |
+  | 4 Follow | `side 04 start strength threshold freq t1 followVibration` | the trigger motor copies the grip vibration (`0x16` grips) |
+
+  `t1`/`t2` are the trailing bytes, kept at 0 (for Follow, `t2` is the helper's `followVibration` flag,
+  parser `0x1402cce4b`–`0x1402cce72`; setting it changed nothing that could be felt). Side 1 is the right trigger.
 - An effect **expires after a few seconds** (roughly 4–5 s, from the person's report) unless the same packet
   is re-sent. Re-sending every 500 ms holds it. This matches the helper's "expire send" strings.
 - Effects are not kept across power-off. Type None clears the effect.
@@ -734,8 +753,8 @@ Every run ended with `02 56 00 00` and `02 56 01 00`. After a power-cycle the tr
 **Not shown:** the trigger travel from `0x25` reached 255 on every press, so a Race effect at strength
 ≤ 40 does not stop the trigger. Press speed varied too much for travel timing to measure resistance.
 
-**Still open:** wired mode; Gun, Shot, Follow and Multiple; what the two damp bytes do; the exact expiry
-time; whether the left trigger (side 0) behaves the same.
+**Still open:** wired mode; Multiple; what `freq`, `range`, `threshold` and the trailing bytes do in
+detail; the exact expiry time; whether the left trigger (side 0) behaves the same.
 
 ### T1.4.5 The downloaded helper `btGameCenterDet.exe` (static, 2026-11-28)
 
