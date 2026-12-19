@@ -178,7 +178,7 @@ from the native code. All five were read by static disassembly. **confirmed** un
 
 | Wire | op/sub | Function | Request bytes | Reply | Safe? | Evidence |
 |---|---|---|---|---|---|---|
-| `0x56` | 6/5 | `TriggerMode` side select (newAIPan, aipan70) | `02 56 00 00` (left), `02 56 01 00` (right). Any other side value sends nothing | none parsed | caution: off the allow-list, see T1.4 probe 1 | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500` |
+| `0x56` | 6/5 | **Live trigger effect** (T1.4.5): `02 56 side type params… damp1 damp2`, side 0/1, type 0 None, 1 Race, 2 Gun, 3 Shot, 4 Follow, 5 Multiple. The overlays only send `02 56 side 00` (type None, so it probably clears that trigger's effect); `btGameCenterDet.exe` sends every type | `02 56 00 00` (left, None), `02 56 01 00` (right, None); full layouts in T1.4.5 | none parsed | caution: off the allow-list until a hardware probe and review, see T1.4.4 | newAIPan `0x14004aa30` (`cmp al,1` at `0x14004ab0f`); aipan70 `0x408424`, `0x408500`; btGameCenterDet `0x1401dccc0` |
 | `0x86` | 6/8 | Macro record on the pad. `k` = `0x10`–`0x15` starts recording on M1–M6, `0xFF` stops. The sender rejects any other `k` | `02 86 k` | not traced | **NEVER** (records into the pad's macro memory) | newAIPan `0x140037490`: range check `k-0x10 ≤ 5 or k == 0xFF`, log `[MACRO_RECORD] rejected invalid command keyCode`; the stop caller at `0x1400fc192` passes `0xFF` after `stop request accepted` |
 | `0x14` | 4/1 | Firmware update: ask the pad to reboot into its bootloader. Resent every 1000 ms until a VID `0x20DD` device appears | `02 14 01 00 00 00 0N`, N = 1, 2, 3 | none (the pad re-enumerates) | **NEVER** | betoplib update types 15 and 17–20 reach it. KP70/KP70C pad = type 19, KP70C dongle = type 20 (`SetUpdateInfo(0, 19, "KP70C_gamepad.bin")`, `kp70c.js:3027-3037`). Builder `0x1008330c`; `cmp esi,0x20dd` at `0x10083360` |
 | `0x34` | 4/3 | Firmware update: image verification. The updater first hashes the image with SHA-256 (IV constants at `0x10081656`) | `02 34 n s`, s = 0, 1, 2 | checks `02 34 n 00`; later bytes not decoded | **NEVER** | betoplib `0x10082443`–`0x1008246d` (types 17–20), `0x10081748` (types 15/16) |
@@ -592,6 +592,11 @@ aipan70 VAs use base `0x400000`.
 
 ### T1.4.1 Answer
 
+> **Corrected 2026-11-28 by T1.4.5.** The downloaded helper `btGameCenterDet.exe` sends live trigger
+> effects itself with **`0x56`** (`02 56 side type params…`), straight to the pad through its own
+> `hidapi.dll`. It does not go through the overlay's profile writer, and no `0x62`/`0x13` builder was
+> found in it. The text below is the original 2026-11-27 answer, written before the helper was available.
+
 No live resistance opcode was found. Resistance appears to come from **firmware presets in the
 profile** (`config_adapt_mt`: `ui_type`, `mt_type`, preset `id`, with `mt_race_param`/`mt_gun_param`/
 `mt_shot_param` tables), and Betop's "live" AI mode most likely switches presets. Confirmed and
@@ -653,17 +658,18 @@ Sniper, Trigger Lock, Vibration.
 
 ### T1.4.3 Recommendation
 
-- **Bridge now:** keep vibration "by meaning" (`docs/design/betop-feedback.md`). No live resistance
-  path that avoids flash is proven.
+- **Bridge now:** keep vibration "by meaning" (`docs/design/betop-feedback.md`) until the `0x56`
+  effect probe (T1.4.4 probe 1b) passes on hardware.
 - **Deny-list:** `0x13 0x23 0x33 0x27 0x37 0x22 0x62 0xA2 0xE2 0x14 0x0F 0x86` stay forbidden in
   the bridge and in the general probe, and `0x34` was added on 2026-11-28 (§2b). `0x56` stays off
-  the allow-list.
-- **Possible resistance path, to test on hardware:** if a single `0x62` block write *without* `0x13`
-  changes resistance and reverts after a power cycle, the bridge could map DualSense effects to the
-  closest firmware preset (or preset parameters) per trigger, rate-limited, never saving. That needs
-  a separate design and review before any code.
-- **To settle (a)/(d) statically:** the helper binary. It only appears after enabling AI Adaptive in
-  Betop's app and starting FH6, which is the user's call; then analyse it the same static way.
+  the allow-list until probe 1b and a review.
+- **Preferred resistance path (2026-11-28, T1.4.5):** `0x56` live effects. They are the path Betop's
+  own helper uses for real-time effects, they skip the profile writer, and their types (Race, Gun,
+  Shot, Follow) match the DualSense effect families the translator already classifies. If probe 1b
+  shows resistance, design the mapping DualSense effect → `0x56` type and parameters, rate-limited,
+  values clamped to 0–100 (the helper drops packets with any of bytes 2–7 above 100).
+- **Fallback path:** the `0x62` write without `0x13` (probe 3). It is only needed if `0x56` turns out
+  to do nothing on wired/dongle.
 
 ### T1.4.4 Hardware probes (hand-run only, after the basic captures)
 
@@ -672,7 +678,12 @@ Pad wired, Betop's apps closed, one test per run, `info` capture before and afte
 1. **`0x56` side select.** Send `02 56 00 00` once, then `02 56 01 00` once. Never send any side
    value other than 0 or 1. Watch **both** triggers, plus any reply with header `0x56` and any change
    in `0x25`/`0x21` replies. Expect nothing visible by itself (it selects a side). Stop on any motor
-   noise or stuck trigger.
+   noise or stuck trigger. (T1.4.5: this is type None, so it most likely clears that trigger's effect.)
+1b. **`0x56` live effect (proposal, needs review before it goes in the probe).** Right trigger only, a
+   weak Race effect, then clear it: `02 56 01 01 00 14 00 00` (side 1, Race, start 0, strength 20,
+   both damp bytes 0), press the trigger, then `02 56 01 00` (None). Every byte from 2 to 7 stays
+   ≤ 100, as the helper enforces. Then power-cycle and confirm the trigger is back to normal (the
+   effect should not persist). Parameter order is inferred from the effect JSON, see T1.4.5.
 2. **Read the trigger profile block (read-only).** Needs the profile-read command (`0x52`), not yet
    in the probe. Handshake: `0x21` ping first; never add `0x11`; if `0x52` gets no reply, stop.
    Offsets computed by `re/tools/profile_layout.py` (see the profile-layout appendix; checked
@@ -697,6 +708,84 @@ Pad wired, Betop's apps closed, one test per run, `info` capture before and afte
    - Feel the trigger, power-cycle, re-read. Reverted = the write did not survive a reboot (a
      RAM-only path likely exists). Survived = persistent, probably flash: stop, and restore by
      writing the original block once.
+
+### T1.4.5 The downloaded helper `btGameCenterDet.exe` (static, 2026-11-28)
+
+**Source.** The user turned on AI Adaptive for Forza Horizon 5 in Betop's app (no controller
+connected). The app was already running from another install
+(`translate-controller-app2\betopgame\uQPyfSxx\`), and its helper lives in
+`bin\GameCenterDetApp23\`: `btGameCenterDet.exe` (x64, 4.5 MB, PE timestamp `1795588773`, unsigned)
+next to `hidapi.dll`, `opencv_world480.dll`, `onnxruntime.dll`, `DirectML.dll`, `AudioCaptureLib.dll`,
+`CONFIG\` (per-game JSON) and `DATA\` (47 model folders, 210 MB). Copied to the git-ignored
+`betopgame/uQPyfSxx/bin/GameCenterDetApp23/`. Dumps: `re/native/GameCenterDetApp23_*` (pe_static.py).
+Read as bytes only; the helper was never run by us (Betop's app had launched it, pid seen in `tasklist`).
+VAs below use base `0x140000000`.
+
+**What it is.** One binary holding many game modules (`GameSpace\<Game>\bt*det.cpp` paths). Most
+modules recognise HUD elements with YOLO models (`YOLOV5/8/26@AISpace`, screen capture through
+DXGI/WGC/GDI, per-resolution ROI JSON); a few read game telemetry over UDP instead. **Forza Horizon
+4/5/6 share one module**, `ForzaHorizon\btfhdet.cpp` (`fh4app|fh5app|fh6app`): it binds a UDP socket
+on `127.0.0.1` (port from `btfhdet_data.ini`) and logs `isRaceOn`, `Speed`, `Gear`, `LapNumber`.
+That is Forza's "Data Out" telemetry. Forza Motorsport has `btfmdet.cpp`; two other modules listen on
+UDP 0502 and 0520. *(Confirmed: imports `bind`/`recvfrom` and no `sendto`; strings.)*
+
+**It writes to the pad itself.** It imports `hid_enumerate`, `hid_open_path`, `hid_write` and `hid_read`
+from its own `hidapi.dll` (one `hid_write` call site, `0x1401e164e`, a generic buffer writer). Its device
+table names `BTP-KP70A`, `BTP-KP70A1`, `BTP-KP70C`, `BTP-KP70C1`, `BTP-KP70C2`, KP40D/E, KP50D, KP20D/E
+and PG01A. So the earlier picture (helper → JSON → overlay → CfgSync `0x62` + `0x13`) is not how
+effects reach the pad: the overlay hop exists, but this helper also has a direct path. *(Confirmed:
+imports. Which path a given game uses was not traced.)*
+
+**`0x56` is the live trigger effect.** Builder `0x1401dccc0` allocates a 42-byte (`0x2a`) buffer and
+fills it from an effect struct `e`:
+
+| Byte | Value | Source |
+|---|---|---|
+| 0 | `0x02` | report id |
+| 1 | `0x56` | command |
+| 2 | side: 0 or 1 | `e+6`; picks which per-side "last effect" string is updated |
+| 3 | type 0–5 | `e+5`; jump table at `0x1401dd58c`, `ja` past 5 skips building |
+| 4… | type parameters, then `e+0x30`, `e+0x31` | per type, below |
+
+| Type | Name (string the builder stores) | Bytes 4… | Effect JSON keys, same count (order inferred) |
+|---|---|---|---|
+| 0 | `NULL` | `e+30 e+31` | `type:None` |
+| 1 | `Race` | `e+7 e+8 e+30 e+31` | `start`, `streng` |
+| 2 | `Gun` | `e+9 e+A e+B e+C e+30 e+31`; if `e+B` > 100 it is replaced by `e+A` | `start`, `start_streng`, `streng`, `freq` |
+| 3 | `Shot` | `e+E e+F e+10 e+30 e+31` | `start`, `range`, `streng` |
+| 4 | `Follow` | `e+11 e+12 e+13 e+14 e+30 e+31` | `start`, `streng`, `threshold`, `freq` |
+| 5 | `Multiple` | a count, then a list of segments, then `e+30 e+31` | timelines in effect JSON |
+
+- After building, it **drops the packet if any of bytes 2–7 is above 100** (`cmp byte ptr [rcx+N], 0x64`
+  at `0x1401dd291`–`0x1401dd2c7`), matching the log "Trigger effect param 0x%02X clamped to 0x64
+  (DevCenter drops >100)". Then it keeps a per-side copy (left `+0x128/+0x140`, right `+0x148/+0x160`),
+  most likely to skip repeats (strings "drop repeat", "queue", "expire send"). *(Confirmed: disassembly.
+  Repeat-dropping: inferred from strings.)*
+- `e+0x30`/`e+0x31` trail every type. The effect log prints `Damp(L=%d/%d R=%d/%d)`, two numbers per
+  side, so these are probably damping values. *(Inferred.)*
+- The effect names and parameter families match the profile's preset tables `mt_race_param`,
+  `mt_gun_param`, `mt_shot_param` (§6 / T1.4.1), so `0x56` most likely sets the same resistance motor
+  model live, without touching the profile. *(Inferred.)*
+- The overlays' `02 56 00 00` / `02 56 01 00` (T1.4.2 (c)) are this command with type 0 (None) and no
+  parameters: probably "clear this trigger's effect". *(Inferred; consistent with the layout.)*
+
+**No flash writes found in the helper.** The command-byte scan (`xref.command_stores`, the same one
+`opcode_coverage.py` uses) finds `0x56`, `0x16` (grip/trigger vibration, `0x1401dd62b`), `0x15`
+(battery), and the low-confidence hits `0x12`, `0x3F`, `0xAF`, `0xE7`, `0xFF`, which have no visible
+packet build. It finds **no `0x13`, `0x23`, `0x33`, `0x62` or other deny-listed byte**. The scan only
+catches packets built by immediate stores, so this is strong but not complete evidence.
+
+**Effect vocabulary across the 13 games in `CONFIG\` (effect.json):** `Follow` (freq 6–99, streng
+1–100, start, threshold 0–2), `Gun` (start, start_streng, streng, freq 0–99), `Race` (start,
+streng 1–69), `Shot` (start, range 0–55, streng 5–70), `None`. Rules also have shoulder (LB/RB)
+timelines and `isBullet`. Summary script: run `effects.py` over `CONFIG\` (kept in the session
+scratchpad, not in the repo).
+
+**Open:**
+- The Forza module's mapping from telemetry (speed, gear, …) to a `0x56` effect was not traced.
+- Whether the pad honours `0x56` over the dongle as well as wired, and whether effects persist after
+  power-off: hardware (probe 1b).
+- The exact meaning of the two trailing damping bytes, and the `Multiple` segment format.
 
 ---
 

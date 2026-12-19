@@ -36,7 +36,7 @@ of this table swapped the digits; the full spec is `docs/protocol/betop-kp70.md`
 | `0x22`/`0x62`/`0xA2`/`0xE2` | profile writes | **Never send** |
 | `0x27`/`0x37` | MAC / target MAC (same byte reads and writes) | **Never send**: breaks pairing |
 | `0x14` / `0x0F` / `0x86` | firmware-update handshake / firmware tunnel / macro recording | **Never send** |
-| `0x56 00 00` / `0x56 01 00` | `TriggerMode` side select in Betop's AI apps: 0 = left trigger, 1 = right per the code; other values send nothing (T1.4) | Unknown effect: probe once on hardware |
+| `0x56 side type …` | Live trigger effect: side 0/1, type None/Race/Gun/Shot/Follow/Multiple, values ≤ 100. Betop's overlays send only type None; the downloaded helper sends all types (T1.4.5) | **Likely the live resistance path**: probe on hardware (T1.4.4 probe 1b) |
 
 Vendor channel: usage page `0x00FF`, usage `0x0003`, 64-byte writes including the report ID,
 via `WriteFile`/`hid_write`, about 16 ms apart. Never open VID `0x20DD` (bootloader).
@@ -197,24 +197,30 @@ this). `0x34`, a firmware-update step, was added to every deny-list. The KP70/KP
 is computed from Betop's struct declarations (profile-layout appendix), which corrects the T1.4
 probe-2 reads to cover both triggers.
 
+Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI
+Adaptive turned on for FH5). It sends **live trigger effects with `0x56`** (`02 56 side type params…`:
+None, Race, Gun, Shot, Follow, Multiple, each value ≤ 100) straight to the pad, with no `0x62`/`0x13`
+found. That gives a likely live resistance path that never writes flash. Forza 4/5/6 share a module that
+reads the game's UDP telemetry. Details: `docs/protocol/betop-kp70.md` T1.4.5; next step is probe 1b.
+
 Open:
 - **Needs the controller:** run `tools/betop_probe.py capture` wired and on the dongle
   (`docs/protocol/captures/README.md`), then the resistance probes below, then T3.5 isolation,
   trigger-feel tuning (`docs/design/betop-feedback.md`), T5.1 hardware matrix, T5.2 latency.
-- **Resistance probes (hardware).** T1.4 is done: no live resistance opcode was found; Betop's
-  live resistance most likely switches firmware presets through `0x62` profile writes, and its
-  profile writer follows those writes with the flash save `0x13` (confirmed for the writer; that
-  preset changes go through it is inferred). Whether a write without the save is RAM-only is
-  unclear (design-level evidence only).
+- **Resistance probes (hardware).** Lead found statically, not solved: Betop's helper sets live
+  trigger effects with `0x56` (`02 56 side type params…`) and no flash write was found in it
+  (T1.4.5). Whether the pad actually changes resistance from it, wired and on the dongle, is unproven.
   Hand-run, one test per run, wired, Betop's apps closed, `info` capture before and after; exact
   steps in `docs/protocol/betop-kp70.md`, "Appendix: resistance research (T1.4)", §T1.4.4:
-  1. `0x56` side select (`02 56 00 00`, then `02 56 01 00`): expect no visible effect by itself.
+  1. `0x56` type None (`02 56 00 00`, then `02 56 01 00`): expect nothing; it probably clears.
+  1b. **The deciding test:** a weak Race effect on the right trigger (`02 56 01 01 00 14 00 00`),
+     press it, clear with `02 56 01 00`, power-cycle. Needs a review and a probe change first.
+  If 1b works: design the DualSense effect → `0x56` mapping and drop probes 2–3. Only if it does
+  nothing:
   2. Read the trigger profile blocks (KP70C blocks 8-10, KP70 blocks 5-7; needs a read command
      added to the probe first).
   3. One `0x62` write without `0x13`, then power cycle: only after (2) works and a separate
      review. The probe's deny-list and allow-list stay as they are until then.
-- **Optional, your call:** let Betop's app download the FH6 helper (`btGameCenterDet.exe`, after
-  enabling AI Adaptive and starting FH6) so its telemetry-to-preset mapping can be read statically.
 - **No hardware needed:** T5.3 installer (replace upstream release notes it copies), Playnite
   extension Betop arguments, an original controller picture for Betop (the placeholder is
   Flydigi-derived), engine `--trigger-strength` cap is 100 (translator takes 200; Tray caps at 100).
