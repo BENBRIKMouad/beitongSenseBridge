@@ -817,6 +817,25 @@ shoulder's strength/time pairs), and the KP70C's trigger motors do not respond t
 presets may drive trigger rumble the pad doesn't have, or doesn't enable outside Betop's Bluetooth mode.
 A later re-test on the dongle (Machine Gun, mode 4, 14 sends, `KP70C-preset-dongle-20261219-180033.txt`) also gave nothing, while a `0x56` Shot run just before it (`KP70C-trigger-dongle-20261219-175917.txt`) worked as before. Not pursued: `0x56` is the working trigger path.
 
+Paired with `0x56` Follow, as Betop sends it in its Resident Evil and RDR2 paths (preset, then
+`02 56 01 04 00 64 00 32 00 00` or strength 1; `0x1402ab870`, `0x1402a7622`; struct type +5, side +6, Follow
+params +0x11): Machine Gun mode 4 with strength 100 and with strength 1, and mode 2 with strength 100,
+on the dongle (`KP70C-preset-dongle-20261219-1807*`/`-180803`). Still nothing.
+
+**Why (confirmed, static): the presets are trigger *vibration* for the KP40E, not the KP70C.** The preset
+sender `0x1401de000` checks capability flag `+0x344` and looks the pad's VID/PID up in its own device list
+(`+0x80`). The config loader `0x1401df6ed`–`0x1401df751` fills the flags from the JSON keys `AIVibration` (+0x340),
+`AITrigger` (+0x341, `0x56`), `AIShoulder` (+0x342), `AILight` (+0x343) and `AIVibrationTrigger` (+0x344), and
+the device lists from `VibrationShankType`, `ShoulderShankType`, `TriggerShankType`, `AILightShankType` and
+`VibrationTriggerShankType`. Betop's app builds that JSON (`20261125.asar`, `check()`): `TriggerShankType =
+adaptTriggerGamepadModel` when `adaptTriggerShakeType < 3`, `VibrationTriggerShankType =
+adapt40eTriggerGamepadModel` when it is `> 1`, and `AIVibrationTrigger = true` only for type 2. "40e" is the
+**BTP-KP40E** ("BEITONG KP40 Haptic Feedback Elite", `kp40e.js`), a pad with haptic trigger motors. So the
+KP70C gets `0x56` resistance, and the KP40E gets these vibration timelines. That fits the KP70C ignoring both
+these presets and the `0x16` trigger-motor bytes. There is no fix on the KP70C side: the nearest
+equivalent is a `0x56` effect (Gun for Machine Gun, Shot for Pistol/Sniper, Race for the vehicles), or Follow plus a
+grip pattern.
+
 **Trigger rumble through `0x16` does nothing on the dongle** (see §3, motor order), so `0x56` is the only
 trigger feedback path there.
 
