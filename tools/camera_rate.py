@@ -21,17 +21,19 @@ class CameraError(OSError):
 
 
 class CameraRecorder:
-    def __init__(self, index: int = 1, fps: int = 30, exposure: float | None = -6.0, gain: float | None = None):
+    def __init__(self, index: int = 0, fps: int = 30, exposure: float | None = None, gain: float | None = None):
         import cv2  # noqa: PLC0415
         self.cv2 = cv2
-        self.cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
+        self.cap = cv2.VideoCapture(index, cv2.CAP_MSMF)  # DroidCam only opens through Media Foundation
+        if not self.cap.isOpened():
+            self.cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
         if not self.cap.isOpened():
             raise CameraError(f"camera {index} did not open. Is another app using it? Try --camera with another index")
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         self.cap.set(cv2.CAP_PROP_FPS, fps)
-        if exposure is not None:  # a fixed short exposure is what lets this camera reach 30 fps
+        if exposure is not None:  # the laptop camera needs a fixed short exposure (-6) to reach 30 fps
             self.cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)
             self.cap.set(cv2.CAP_PROP_EXPOSURE, exposure)
         if gain is not None:

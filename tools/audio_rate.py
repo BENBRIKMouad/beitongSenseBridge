@@ -46,6 +46,7 @@ class _WaveInCaps(ctypes.Structure):
 
 WAVE_MAPPER = 0xFFFFFFFF  # Windows' default input
 VIRTUAL_HINTS = ("voicemeeter", "vb-audio", "virtual", "stereo mix", "cable output")
+PREFERRED_HINTS = ("droidcam",)  # a phone microphone through DroidCam beats any built-in one
 
 
 def list_input_devices() -> list[tuple[int, str]]:
@@ -62,12 +63,16 @@ def list_input_devices() -> list[tuple[int, str]]:
 
 
 def pick_device(spec: str, devices: list[tuple[int, str]]) -> tuple[int, str]:
-    """'auto': the first device that is not a virtual channel (Voicemeeter etc.), else the default.
+    """'auto': a DroidCam microphone if there is one, else the first device that is not a virtual channel
+    (Voicemeeter etc.), else the default.
     'default': Windows' default. A number: that index. Anything else: the first name containing it."""
     spec = spec.strip()
     if spec == "default":
         return WAVE_MAPPER, "Windows default input"
     if spec == "auto":
+        preferred = [d for d in devices if any(h in d[1].lower() for h in PREFERRED_HINTS)]
+        if preferred:
+            return preferred[0]
         real = [d for d in devices if not any(h in d[1].lower() for h in VIRTUAL_HINTS)]
         return real[0] if real else (WAVE_MAPPER, "Windows default input")
     if spec.isdigit():

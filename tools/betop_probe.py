@@ -1250,7 +1250,7 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
         if brightness < 25:
             log(f"gun-sweep: WARNING: the picture is very dark (brightness {brightness:.0f}/255). More light, "
                 "or a longer --exposure (e.g. -5), will help")
-    elif not args.no_record and not t.dry_run:
+    if not args.no_record and not t.dry_run and args.mic != "none":
         import audio_rate  # noqa: PLC0415 (only needed when recording)
         try:
             device, device_name = audio_rate.pick_device(args.mic, audio_rate.list_input_devices())
@@ -1259,8 +1259,10 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
         result["mic"] = device_name
         log(f"gun-sweep: recording from {device_name!r} (--mic to choose another)")
         recorder = (recorder_factory or audio_rate.MicRecorder)(total + 5.0, device=device)
+    if recorder is not None and camera is not None:
+        log("gun-sweep: recording sound and picture together")
     index = 12 + 4 + side
-    if camera is not None:
+    if camera is not None and recorder is None:
         log(f"gun-sweep: PRESS THE {args.side.upper()} TRIGGER ABOUT HALFWAY AND HOLD IT GENTLY for the whole run "
             f"(about {round(total)} s), so it can move. Keep the pad and the camera still.")
     else:
@@ -1321,18 +1323,18 @@ def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, record
             row.update(audio_rate.measure(samples[a:b], rate))
         if frames is not None:
             import camera_rate  # noqa: PLC0415
-            row.update(camera_rate.measure(frames, seg["start"] + 0.5, seg["end"]))
+            row.update({f"cam_{k}": v for k, v in camera_rate.measure(frames, seg["start"] + 0.5, seg["end"]).items()})
         rows.append(row)
     result["steps"] = rows
     if frames is not None:
-        log("  freq |  fps | motion | kicks/s (conf) | trigger min")
+        log("  camera: freq |  fps | motion | kicks/s (conf) | trigger min")
         for r in rows:
             name = "quiet" if r["freq"] is None else f"{r['freq']:4d}"
-            log(f"  {name:>5} | {r['fps']:4.1f} | {r['motion']:6.2f} | {r['kicks_hz']:7.2f} ({r['kicks_conf']:.2f}) "
+            log(f"  {name:>5} | {r['cam_fps']:4.1f} | {r['cam_motion']:6.2f} | {r['cam_kicks_hz']:7.2f} ({r['cam_kicks_conf']:.2f}) "
                 f"| {r['travel_min']}")
         log("gun-sweep: the camera can only count up to about half its fps; faster settings read as 0 or wrong")
     if samples is not None:
-        log("  freq | level dB | depth | kicks/s (conf) | pitch Hz (conf) | trigger min")
+        log("  sound: freq | level dB | depth | kicks/s (conf) | pitch Hz (conf) | trigger min")
         for r in rows:
             name = "quiet" if r["freq"] is None else f"{r['freq']:4d}"
             log(f"  {name:>5} | {r['level_db']:8.1f} | {r['depth']:5.2f} | {r['kicks_hz']:7.2f} ({r['kicks_conf']:.2f}) "
@@ -1607,13 +1609,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--gap-s", type=float, default=1.0, help="silent seconds between steps (default 1)")
     sp.add_argument("--no-record", action="store_true", help="do not use the microphone")
     sp.add_argument("--camera", type=int, default=None, metavar="INDEX",
-                    help="measure with a webcam instead of the microphone (this PC: 1). Needs opencv-python")
-    sp.add_argument("--exposure", type=float, default=-6.0,
-                    help="camera exposure, log2 seconds (default -6 = 1/64 s, which allows 30 fps)")
+                    help="also film the trigger (DroidCam: 0, laptop camera: 1). Needs opencv-python")
+    sp.add_argument("--exposure", type=float, default=None,
+                    help="fixed camera exposure, log2 seconds; the laptop camera needs -6 for 30 fps (default: automatic)")
     sp.add_argument("--aim-s", type=float, default=12.0, help="seconds of live preview to aim the camera (default 12)")
     sp.add_argument("--mic", default="auto",
-                    help="input device: auto (first non-virtual device, default), default, an index, or part "
-                         "of its name, e.g. WF-1000XM5")
+                    help="input device: auto (DroidCam, else the first non-virtual device; default), default, "
+                         "none, an index, or part of its name, e.g. DroidCam")
     sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
     sp.add_argument("--allow-traffic", action="store_true",
                     help="send even if other reports arrive during the idle check")

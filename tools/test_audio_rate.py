@@ -56,6 +56,10 @@ class PickDeviceTest(unittest.TestCase):
         self.assertEqual(ar.pick_device("auto", self.DEVICES), (3, "Headset (WF-1000XM5)"))
         self.assertEqual(ar.pick_device("auto", self.DEVICES[:2])[0], ar.WAVE_MAPPER)
 
+    def test_auto_prefers_droidcam_even_though_it_is_virtual(self):
+        devices = self.DEVICES + [(9, "Microphone (DroidCam Virtual Au")]
+        self.assertEqual(ar.pick_device("auto", devices)[0], 9)
+
     def test_by_index_name_and_default(self):
         self.assertEqual(ar.pick_device("1", self.DEVICES)[0], 1)
         self.assertEqual(ar.pick_device("wf-1000", self.DEVICES)[0], 3)
