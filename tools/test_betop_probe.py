@@ -124,7 +124,7 @@ class DenyListTest(unittest.TestCase):
     def test_no_raw_send_subcommand(self):
         sub = next(a for a in bp.build_parser()._actions if a.dest == "command")
         self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture", "trigger", "shoulder",
-                                            "preset"})
+                                            "preset", "gun-sweep"})
 
 
 class ShoulderTest(unittest.TestCase):
@@ -263,6 +263,25 @@ class TriggerPresetTest(unittest.TestCase):
                                               "--side", "left", "--preset", "sniper", "--hold-s", "0.1",
                                               "--idle-s", "0"))
         self.assertEqual(r["tx"][0]["hex"][:17], "02 76 02 00 04 0A")
+
+
+class GunSweepTest(unittest.TestCase):
+    def test_dry_run_steps_through_each_freq_and_clears(self):
+        r = json.loads(TriggerEffectTest._run("gun-sweep", "--dry-run", "--json", "--pid", "5174", "--freqs", "6,87",
+                                              "--step-s", "0.6", "--gap-s", "0.2", "--idle-s", "0"))
+        tx = [e["hex"][:29] for e in r["tx"] if e["hex"].startswith("02 56")]
+        gun6, gun87, none = "02 56 01 02 00 3C 05 06 00 00", "02 56 01 02 00 3C 05 57 00 00", "02 56 01 00 00 00 00 00 00 00"
+        self.assertEqual(tx[0], gun6)
+        self.assertIn(gun87, tx)
+        self.assertLess(tx.index(none), tx.index(gun87))      # cleared between steps
+        self.assertEqual(tx[-2:], ["02 56 00 00 00 00 00 00 00 00", none])  # guard clears both at the end
+        self.assertEqual([s["freq"] for s in r["steps"]], [None, 6, 87])
+
+    def test_out_of_range_freq_refused_before_sending(self):
+        r = json.loads(TriggerEffectTest._run("gun-sweep", "--dry-run", "--json", "--pid", "5174", "--freqs", "6,101",
+                                              "--idle-s", "0"))
+        self.assertIn("freq", r["error"])
+        self.assertEqual(r.get("tx", []), [])
 
 
 class TriggerEffectTest(unittest.TestCase):

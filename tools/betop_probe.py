@@ -1207,6 +1207,120 @@ def cmd_preset(args, t: Transport, log: Log, info: dict | None = None) -> dict:
     return result
 
 
+def _parse_int_list(text: str) -> list[int]:
+    return [int(part, 0) for part in text.split(",") if part.strip()]
+
+
+def cmd_gun_sweep(args, t: Transport, log: Log, info: dict | None = None, recorder_factory=None) -> dict:
+    """Gun at a list of frequencies with silent gaps, recorded through the microphone and measured."""
+    side = TRIGGER_SIDES[args.side]
+    try:
+        freqs = _parse_int_list(args.freqs)
+    except ValueError as e:
+        raise ForbiddenCommandError(f"--freqs: {e}") from e
+    if not freqs:
+        raise ForbiddenCommandError("--freqs: give at least one value")
+    steps = [(f, build_packet(CMD_TRIGGER_EFFECT, trigger_effect_payload(
+        side, "gun", start=args.start, strength=args.strength, start_strength=args.start_strength, freq=f),
+        t.packet_len)) for f in freqs]  # every packet validated before anything is sent
+    clear = build_packet(CMD_TRIGGER_EFFECT, trigger_effect_payload(side, "none"), t.packet_len)
+    result: dict = {"side": args.side, "start": args.start, "strength": args.strength,
+                    "start_strength": args.start_strength, "freqs": freqs, "step_s": args.step_s, "gap_s": args.gap_s,
+                    "started": _dt.datetime.now().isoformat(timespec="seconds")}
+    log(f"gun-sweep: idle check {args.idle_s} s (nothing else may talk to the pad)")
+    idle = collect(t, args.idle_s, log)
+    if idle and not args.allow_traffic:
+        raise OSError(f"{len(idle)} report(s) arrived without a request: another program (Betop's app?) "
+                      "is using the pad. Close it, or pass --allow-traffic")
+    total = args.gap_s + len(steps) * (args.step_s + args.gap_s) + 2.0
+    recorder = None
+    if not args.no_record and not t.dry_run:
+        import audio_rate  # noqa: PLC0415 (only needed when recording)
+        recorder = (recorder_factory or audio_rate.MicRecorder)(total + 5.0)
+    index = 12 + 4 + side
+    log(f"gun-sweep: PRESS THE {args.side.upper()} TRIGGER ALL THE WAY DOWN AND HOLD IT for the whole run "
+        f"(about {round(total)} s). Keep the pad still, close to the microphone, and the room quiet.")
+    for n in (3, 2, 1):
+        log(f"    starting in {n}")
+        t.sleep(1.0)
+    segments: list[dict] = []
+
+    def hold(seconds: float, packet: bytes | None) -> list[int]:
+        travel: list[int] = []
+        end = t.now() + seconds
+        next_refresh, next_poll = t.now() + 0.5, t.now()
+        while t.now() < end:
+            if packet is not None and t.now() >= next_refresh:
+                t.send(packet)  # 0x56 expires unless re-sent
+                next_refresh += 0.5
+            if t.now() >= next_poll:
+                send_command(t, CMD_KEY_EVENT)
+                next_poll += 0.1
+            data = t.read(5)
+            if data and data[:2] == bytes([REPORT_ID, CMD_KEY_EVENT]) and len(data) > index:
+                travel.append(data[index])
+        return travel
+
+    with TriggerEffectGuard(t):
+        if recorder is not None:
+            recorder.start()
+        t0 = t.now()
+        base_travel = hold(args.gap_s, None)
+        segments.append({"freq": None, "start": 0.0, "end": t.now() - t0, "travel": base_travel})
+        for f, packet in steps:
+            log(f"    freq {f}")
+            s0 = t.now() - t0
+            t.send(packet)
+            travel = hold(args.step_s, packet)
+            s1 = t.now() - t0
+            t.send(clear)
+            segments.append({"freq": f, "start": s0, "end": s1, "travel": travel})
+            hold(args.gap_s, None)
+        samples = recorder.stop() if recorder is not None else None
+    log("gun-sweep: done, trigger cleared. You can let go.")
+
+    rows = []
+    for seg in segments:
+        travel = seg.pop("travel")
+        row = {"freq": seg["freq"], "start": round(seg["start"], 3), "end": round(seg["end"], 3),
+               "travel_min": min(travel) if travel else None}
+        if samples is not None:
+            import audio_rate  # noqa: PLC0415
+            rate = recorder.rate
+            a = int((seg["start"] + 0.5) * rate)  # skip the first 0.5 s of each step
+            b = int(seg["end"] * rate)
+            row.update(audio_rate.measure(samples[a:b], rate))
+        rows.append(row)
+    result["steps"] = rows
+    if samples is not None:
+        log("  freq | level dB | depth | kicks/s (conf) | pitch Hz (conf) | trigger min")
+        for r in rows:
+            name = "quiet" if r["freq"] is None else f"{r['freq']:4d}"
+            log(f"  {name:>5} | {r['level_db']:8.1f} | {r['depth']:5.2f} | {r['kicks_hz']:7.2f} ({r['kicks_conf']:.2f}) "
+                f"| {r['pitch_hz']:8.1f} ({r['pitch_conf']:.2f}) | {r['travel_min']}")
+        if max(r["level_db"] for r in rows) < -85:
+            log("gun-sweep: WARNING: the recording is silent. Check that a microphone is connected and unmuted, "
+                "and that Settings > Privacy & security > Microphone lets desktop apps use it.")
+        if any(r["travel_min"] is not None and r["travel_min"] < 200 for r in rows if r["freq"] is not None):
+            log("gun-sweep: note: the trigger was not fully held during some steps (trigger min < 200)")
+    if not t.dry_run and info is not None:
+        when = _dt.datetime.now()
+        name = capture_filename(f"{info['slug'] or 'unknown'}-gunsweep", info["connection"], when)
+        path = repo_root() / "docs" / "protocol" / "captures" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if samples is not None:
+            import audio_rate  # noqa: PLC0415
+            wav = path.with_suffix(".wav")
+            audio_rate.write_wav(wav, samples, recorder.rate)
+            result["wav"] = wav.name
+            log(f"gun-sweep: audio written to {wav}")
+        body = ("\n".join(log.lines) + "\n\n=== JSON ===\n"
+                + json.dumps({**result, "device": info, "tx": t.tx}, indent=2, default=str) + "\n")
+        path.write_bytes(body.encode("utf-8"))
+        log(f"gun-sweep: log written to {path}")
+    return result
+
+
 class _null_guard:
     def __enter__(self):
         return self
@@ -1441,6 +1555,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--allow-traffic", action="store_true",
                     help="send even if other reports arrive during the idle check")
 
+    sp = sub.add_parser("gun-sweep", parents=[common],
+                        help="0x56 Gun at several frequencies, recorded through the microphone and measured")
+    sp.add_argument("--side", choices=list(TRIGGER_SIDES), default="right")
+    sp.add_argument("--freqs", default="1,3,6,10,15,20,30,45,60,70,87,100",
+                    help="comma-separated freq values 0..100 (default: 1,3,6,10,15,20,30,45,60,70,87,100)")
+    sp.add_argument("--strength", type=byte_value, default=60, help="Gun intensity 1..100 (default 60)")
+    sp.add_argument("--start-strength", dest="start_strength", type=byte_value, default=5,
+                    help="Gun start force 0..100 (default 5, Betop's Vibration preset)")
+    sp.add_argument("--start", type=byte_value, default=0, help="start position 0..100 (default 0)")
+    sp.add_argument("--step-s", type=float, default=3.0, help="seconds per frequency (default 3)")
+    sp.add_argument("--gap-s", type=float, default=1.0, help="silent seconds between steps (default 1)")
+    sp.add_argument("--no-record", action="store_true", help="do not use the microphone")
+    sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
+    sp.add_argument("--allow-traffic", action="store_true",
+                    help="send even if other reports arrive during the idle check")
+
     sp = sub.add_parser("capture", parents=[common],
                         help="list + info + read + rate, saved to docs/protocol/captures/")
     add_read_opts(sp, 30.0)
@@ -1483,6 +1613,8 @@ def main(argv: list[str] | None = None, stdout=None) -> int:
                 result.update(cmd_shoulder(args, t, log, info))
             elif args.command == "preset":
                 result.update(cmd_preset(args, t, log, info))
+            elif args.command == "gun-sweep":
+                result.update(cmd_gun_sweep(args, t, log, info))
             else:
                 fn = {"info": cmd_info, "rumble": cmd_rumble, "read": cmd_read, "rate": cmd_rate}[args.command]
                 result.update(fn(args, t, log))
