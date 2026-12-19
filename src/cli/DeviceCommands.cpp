@@ -364,7 +364,9 @@ int commandList() {
         std::cerr << "HID enumeration warning: " << error << "\n";
     }
     if (candidates.empty()) {
-        std::cout << "No APEX 4/5/6 vendor HID interface found.\n";
+        std::cout << "No APEX 4/5/6 vendor HID interface found.\n"
+                  << "No Betop KP70/KP70C vendor interface found either "
+                     "(connect its cable or its dongle and turn the pad on).\n";
         return 2;
     }
     std::cout << "Found " << candidates.size() << " candidate(s):\n\n";

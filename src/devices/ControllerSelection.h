@@ -45,7 +45,8 @@ struct ControllerSelection {
 
 inline constexpr std::string_view kNoControllerCandidates =
     "No APEX 4/5/6 vendor HID interface found. For Apex 4, use USB or "
-    "the 2.4 GHz dongle in DInput mode; for Apex 5, wake the controller.";
+    "the 2.4 GHz dongle in DInput mode; for Apex 5, wake the controller. "
+    "No Betop KP70/KP70C was found either: connect its cable or its dongle and turn the pad on.";
 
 [[nodiscard]] std::string severalControllersError(std::size_t count);
 
