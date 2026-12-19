@@ -849,7 +849,9 @@ def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
                       "is using the pad. Close it, or pass --allow-traffic")
     rt_index = 12 + 4 + side  # 0x25 mapped block: LT at byte 16, RT at byte 17
     travel: list[dict] = []
-    with TriggerEffectGuard(t):
+    grip = args.grip_pulse
+    result["grip_pulse"] = grip
+    with FeedbackGuard(t) if grip else _null_guard(), TriggerEffectGuard(t):
         log(f"trigger: send {result['packet']}  ({args.side}, {args.effect}"
             + "".join(f", {p} {v}" for p, v in used.items()) + ")")
         t.send(effect)
@@ -859,7 +861,15 @@ def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
         next_poll, next_tick = t.now(), t.now()
         refresh = args.refresh_ms / 1000.0
         next_refresh = t.now() + refresh
+        hold_start, next_grip, grip_on = t.now(), t.now(), None
         while t.now() < end:
+            if grip and t.now() >= next_grip:  # 1 s on / 1 s off, re-sent every 200 ms while on
+                on = int(t.now() - hold_start) % 2 == 0
+                if on != grip_on:
+                    log(f"    grips {'ON' if on else 'off'}")
+                    grip_on = on
+                send_vibrate(t, (grip, grip, 0, 0) if on else (0, 0, 0, 0))
+                next_grip += 0.2
             if refresh > 0 and t.now() >= next_refresh:
                 t.send(effect)  # the same validated packet, re-sent
                 next_refresh += refresh
@@ -894,6 +904,14 @@ def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
         path.write_bytes(body.encode("utf-8"))
         log(f"trigger: log written to {path}")
     return result
+
+
+class _null_guard:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
 
 
 def cmd_rate(args, t: Transport, log: Log) -> dict:
@@ -1083,6 +1101,8 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument(f"--{param.replace('_', '-')}", dest=param, type=byte_value, default=None,
                         help=f"{'; '.join(ranges)} (default {TRIGGER_DEFAULTS[param]})")
     sp.add_argument("--hold-s", type=float, default=10.0, help="seconds to hold the effect (default 10)")
+    sp.add_argument("--grip-pulse", type=byte_value, default=0,
+                    help="also pulse both grip motors at this level, 1 s on / 1 s off, during the hold (0 = off)")
     sp.add_argument("--refresh-ms", type=int, default=0,
                     help="re-send the same effect every N ms during the hold, 0 = once (default)")
     sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")

@@ -186,6 +186,16 @@ class TriggerEffectTest(unittest.TestCase):
                                               "--effect", "race", "--follow-vibration", "1"))
         self.assertIn("race takes no follow_vibration", r["error"])
 
+    def test_grip_pulse_stops_grips_and_clears_triggers(self):
+        r = json.loads(TriggerEffectTest._run("trigger", "--dry-run", "--json", "--pid", "5174", "--effect", "follow",
+                                              "--grip-pulse", "100", "--hold-s", "2.5", "--idle-s", "0"))
+        tx = [e["hex"] for e in r["tx"]]
+        self.assertIn("02 16 64 64 00 00", tx)
+        self.assertIn("02 16 00 00 00 00", tx)
+        # triggers cleared first (inner guard), then grips stopped and reset (outer guard)
+        self.assertEqual(tx[-5:], ["02 56 00 00 00 00 00 00 00 00", "02 56 01 00 00 00 00 00 00 00",
+                                   "02 16 00 00 00 00", "02 16 00 00 00 00", "02 36"])
+
     def test_cli_refuses_parameter_the_effect_does_not_take(self):
         r = json.loads(TriggerEffectTest._run("trigger", "--dry-run", "--json", "--pid", "5174",
                                               "--effect", "race", "--freq", "3"))
