@@ -1,0 +1,2223 @@
+opened #3 KP70C (dongle) PID 0x5174 if=1 usage 00FF:0003 packet length 64 (report descriptor), write mode output
+trigger: idle check 0.5 s (nothing else may talk to the pad)
+trigger: send 02 56 01 03 14 4B 10 00 00 00  (right, shot, start 20, strength 75, range 16)
+trigger: hold 15.0 s. PRESS AND RELEASE THE RIGHT TRIGGER, slowly, a few times
+    15 s left
+    14 s left
+    13 s left
+    12 s left
+    11 s left
+    10 s left
+    9 s left
+    8 s left
+    7 s left
+    6 s left
+    5 s left
+    4 s left
+    3 s left
+    2 s left
+    1 s left
+  stop sent: trigger effect None on side 0 and side 1
+trigger: right trigger travel from 0x25, 310 samples, max 255 (255 = fully pressed)
+trigger: done. Power-cycle the pad, then check the trigger feels normal again.
+
+=== JSON ===
+{
+  "side": "right",
+  "effect": "shot",
+  "params": {
+    "start": 20,
+    "strength": 75,
+    "range": 16
+  },
+  "packet": "02 56 01 03 14 4B 10 00 00 00",
+  "hold_s": 15.0,
+  "refresh_ms": 500,
+  "started": "2026-12-19T18:46:57",
+  "grip_pulse": 0,
+  "replies_after_send": [],
+  "trigger_travel": [
+    {
+      "t": 0.8691,
+      "value": 0
+    },
+    {
+      "t": 0.9171,
+      "value": 0
+    },
+    {
+      "t": 0.965,
+      "value": 0
+    },
+    {
+      "t": 1.0131,
+      "value": 0
+    },
+    {
+      "t": 1.0612,
+      "value": 0
+    },
+    {
+      "t": 1.1091,
+      "value": 0
+    },
+    {
+      "t": 1.1571,
+      "value": 1
+    },
+    {
+      "t": 1.2051,
+      "value": 1
+    },
+    {
+      "t": 1.2531,
+      "value": 2
+    },
+    {
+      "t": 1.3011,
+      "value": 4
+    },
+    {
+      "t": 1.3491,
+      "value": 5
+    },
+    {
+      "t": 1.3971,
+      "value": 7
+    },
+    {
+      "t": 1.4451,
+      "value": 8
+    },
+    {
+      "t": 1.493,
+      "value": 9
+    },
+    {
+      "t": 1.5412,
+      "value": 12
+    },
+    {
+      "t": 1.5893,
+      "value": 14
+    },
+    {
+      "t": 1.6371,
+      "value": 15
+    },
+    {
+      "t": 1.6851,
+      "value": 19
+    },
+    {
+      "t": 1.733,
+      "value": 24
+    },
+    {
+      "t": 1.7811,
+      "value": 255
+    },
+    {
+      "t": 1.8291,
+      "value": 255
+    },
+    {
+      "t": 1.8771,
+      "value": 255
+    },
+    {
+      "t": 1.9251,
+      "value": 255
+    },
+    {
+      "t": 1.9731,
+      "value": 255
+    },
+    {
+      "t": 2.0211,
+      "value": 255
+    },
+    {
+      "t": 2.069,
+      "value": 165
+    },
+    {
+      "t": 2.1171,
+      "value": 0
+    },
+    {
+      "t": 2.1651,
+      "value": 0
+    },
+    {
+      "t": 2.2131,
+      "value": 0
+    },
+    {
+      "t": 2.2611,
+      "value": 0
+    },
+    {
+      "t": 2.3091,
+      "value": 0
+    },
+    {
+      "t": 2.3571,
+      "value": 0
+    },
+    {
+      "t": 2.4051,
+      "value": 1
+    },
+    {
+      "t": 2.4532,
+      "value": 4
+    },
+    {
+      "t": 2.5011,
+      "value": 8
+    },
+    {
+      "t": 2.5492,
+      "value": 11
+    },
+    {
+      "t": 2.5972,
+      "value": 12
+    },
+    {
+      "t": 2.6451,
+      "value": 14
+    },
+    {
+      "t": 2.6931,
+      "value": 14
+    },
+    {
+      "t": 2.7413,
+      "value": 15
+    },
+    {
+      "t": 2.7891,
+      "value": 19
+    },
+    {
+      "t": 2.8373,
+      "value": 19
+    },
+    {
+      "t": 2.8852,
+      "value": 38
+    },
+    {
+      "t": 2.9331,
+      "value": 255
+    },
+    {
+      "t": 2.9811,
+      "value": 255
+    },
+    {
+      "t": 3.0292,
+      "value": 255
+    },
+    {
+      "t": 3.0772,
+      "value": 255
+    },
+    {
+      "t": 3.1252,
+      "value": 255
+    },
+    {
+      "t": 3.1731,
+      "value": 255
+    },
+    {
+      "t": 3.2211,
+      "value": 19
+    },
+    {
+      "t": 3.2692,
+      "value": 0
+    },
+    {
+      "t": 3.3172,
+      "value": 0
+    },
+    {
+      "t": 3.3651,
+      "value": 0
+    },
+    {
+      "t": 3.4131,
+      "value": 0
+    },
+    {
+      "t": 3.4611,
+      "value": 0
+    },
+    {
+      "t": 3.5092,
+      "value": 4
+    },
+    {
+      "t": 3.5571,
+      "value": 5
+    },
+    {
+      "t": 3.6052,
+      "value": 8
+    },
+    {
+      "t": 3.6531,
+      "value": 9
+    },
+    {
+      "t": 3.7012,
+      "value": 11
+    },
+    {
+      "t": 3.7491,
+      "value": 12
+    },
+    {
+      "t": 3.7972,
+      "value": 14
+    },
+    {
+      "t": 3.8451,
+      "value": 14
+    },
+    {
+      "t": 3.8931,
+      "value": 14
+    },
+    {
+      "t": 3.9413,
+      "value": 18
+    },
+    {
+      "t": 3.9892,
+      "value": 19
+    },
+    {
+      "t": 4.0371,
+      "value": 34
+    },
+    {
+      "t": 4.0852,
+      "value": 255
+    },
+    {
+      "t": 4.1332,
+      "value": 255
+    },
+    {
+      "t": 4.1811,
+      "value": 255
+    },
+    {
+      "t": 4.2292,
+      "value": 255
+    },
+    {
+      "t": 4.2772,
+      "value": 255
+    },
+    {
+      "t": 4.3252,
+      "value": 255
+    },
+    {
+      "t": 4.3811,
+      "value": 74
+    },
+    {
+      "t": 4.4212,
+      "value": 0
+    },
+    {
+      "t": 4.4692,
+      "value": 0
+    },
+    {
+      "t": 4.5172,
+      "value": 0
+    },
+    {
+      "t": 4.5652,
+      "value": 0
+    },
+    {
+      "t": 4.6134,
+      "value": 0
+    },
+    {
+      "t": 4.6613,
+      "value": 0
+    },
+    {
+      "t": 4.7092,
+      "value": 7
+    },
+    {
+      "t": 4.7572,
+      "value": 8
+    },
+    {
+      "t": 4.8052,
+      "value": 11
+    },
+    {
+      "t": 4.8532,
+      "value": 14
+    },
+    {
+      "t": 4.9012,
+      "value": 14
+    },
+    {
+      "t": 4.9492,
+      "value": 14
+    },
+    {
+      "t": 4.9971,
+      "value": 18
+    },
+    {
+      "t": 5.0453,
+      "value": 19
+    },
+    {
+      "t": 5.0932,
+      "value": 19
+    },
+    {
+      "t": 5.1412,
+      "value": 31
+    },
+    {
+      "t": 5.1892,
+      "value": 255
+    },
+    {
+      "t": 5.2372,
+      "value": 255
+    },
+    {
+      "t": 5.2852,
+      "value": 255
+    },
+    {
+      "t": 5.3333,
+      "value": 255
+    },
+    {
+      "t": 5.3812,
+      "value": 255
+    },
+    {
+      "t": 5.4292,
+      "value": 255
+    },
+    {
+      "t": 5.4772,
+      "value": 154
+    },
+    {
+      "t": 5.5294,
+      "value": 0
+    },
+    {
+      "t": 5.5732,
+      "value": 0
+    },
+    {
+      "t": 5.6212,
+      "value": 0
+    },
+    {
+      "t": 5.6692,
+      "value": 0
+    },
+    {
+      "t": 5.7172,
+      "value": 0
+    },
+    {
+      "t": 5.7653,
+      "value": 5
+    },
+    {
+      "t": 5.8132,
+      "value": 8
+    },
+    {
+      "t": 5.8612,
+      "value": 9
+    },
+    {
+      "t": 5.9092,
+      "value": 12
+    },
+    {
+      "t": 5.9572,
+      "value": 14
+    },
+    {
+      "t": 6.0052,
+      "value": 15
+    },
+    {
+      "t": 6.0532,
+      "value": 18
+    },
+    {
+      "t": 6.1012,
+      "value": 19
+    },
+    {
+      "t": 6.1492,
+      "value": 19
+    },
+    {
+      "t": 6.1972,
+      "value": 21
+    },
+    {
+      "t": 6.2532,
+      "value": 72
+    },
+    {
+      "t": 6.2933,
+      "value": 255
+    },
+    {
+      "t": 6.3454,
+      "value": 255
+    },
+    {
+      "t": 6.3893,
+      "value": 255
+    },
+    {
+      "t": 6.4374,
+      "value": 255
+    },
+    {
+      "t": 6.4853,
+      "value": 255
+    },
+    {
+      "t": 6.5334,
+      "value": 255
+    },
+    {
+      "t": 6.5812,
+      "value": 0
+    },
+    {
+      "t": 6.6292,
+      "value": 0
+    },
+    {
+      "t": 6.6773,
+      "value": 0
+    },
+    {
+      "t": 6.7253,
+      "value": 0
+    },
+    {
+      "t": 6.7733,
+      "value": 0
+    },
+    {
+      "t": 6.8212,
+      "value": 0
+    },
+    {
+      "t": 6.8693,
+      "value": 4
+    },
+    {
+      "t": 6.9173,
+      "value": 8
+    },
+    {
+      "t": 6.9653,
+      "value": 8
+    },
+    {
+      "t": 7.0133,
+      "value": 9
+    },
+    {
+      "t": 7.0612,
+      "value": 11
+    },
+    {
+      "t": 7.1093,
+      "value": 14
+    },
+    {
+      "t": 7.1573,
+      "value": 14
+    },
+    {
+      "t": 7.2053,
+      "value": 14
+    },
+    {
+      "t": 7.2532,
+      "value": 14
+    },
+    {
+      "t": 7.3013,
+      "value": 14
+    },
+    {
+      "t": 7.3494,
+      "value": 15
+    },
+    {
+      "t": 7.3973,
+      "value": 18
+    },
+    {
+      "t": 7.4453,
+      "value": 19
+    },
+    {
+      "t": 7.4933,
+      "value": 27
+    },
+    {
+      "t": 7.5412,
+      "value": 255
+    },
+    {
+      "t": 7.5893,
+      "value": 255
+    },
+    {
+      "t": 7.6373,
+      "value": 255
+    },
+    {
+      "t": 7.6853,
+      "value": 255
+    },
+    {
+      "t": 7.7333,
+      "value": 255
+    },
+    {
+      "t": 7.7812,
+      "value": 255
+    },
+    {
+      "t": 7.8293,
+      "value": 0
+    },
+    {
+      "t": 7.8773,
+      "value": 0
+    },
+    {
+      "t": 7.9254,
+      "value": 0
+    },
+    {
+      "t": 7.9733,
+      "value": 0
+    },
+    {
+      "t": 8.0213,
+      "value": 0
+    },
+    {
+      "t": 8.0693,
+      "value": 0
+    },
+    {
+      "t": 8.1173,
+      "value": 5
+    },
+    {
+      "t": 8.1653,
+      "value": 8
+    },
+    {
+      "t": 8.2133,
+      "value": 11
+    },
+    {
+      "t": 8.2614,
+      "value": 14
+    },
+    {
+      "t": 8.3093,
+      "value": 15
+    },
+    {
+      "t": 8.3573,
+      "value": 18
+    },
+    {
+      "t": 8.4053,
+      "value": 18
+    },
+    {
+      "t": 8.4533,
+      "value": 19
+    },
+    {
+      "t": 8.5014,
+      "value": 19
+    },
+    {
+      "t": 8.5493,
+      "value": 19
+    },
+    {
+      "t": 8.5974,
+      "value": 37
+    },
+    {
+      "t": 8.6454,
+      "value": 255
+    },
+    {
+      "t": 8.6933,
+      "value": 255
+    },
+    {
+      "t": 8.7415,
+      "value": 255
+    },
+    {
+      "t": 8.7893,
+      "value": 255
+    },
+    {
+      "t": 8.8374,
+      "value": 255
+    },
+    {
+      "t": 8.8853,
+      "value": 255
+    },
+    {
+      "t": 8.9813,
+      "value": 0
+    },
+    {
+      "t": 9.0293,
+      "value": 0
+    },
+    {
+      "t": 9.0774,
+      "value": 0
+    },
+    {
+      "t": 9.1253,
+      "value": 0
+    },
+    {
+      "t": 9.1733,
+      "value": 0
+    },
+    {
+      "t": 9.2214,
+      "value": 0
+    },
+    {
+      "t": 9.2693,
+      "value": 5
+    },
+    {
+      "t": 9.3173,
+      "value": 5
+    },
+    {
+      "t": 9.3653,
+      "value": 7
+    },
+    {
+      "t": 9.4133,
+      "value": 8
+    },
+    {
+      "t": 9.4614,
+      "value": 9
+    },
+    {
+      "t": 9.5093,
+      "value": 11
+    },
+    {
+      "t": 9.5573,
+      "value": 11
+    },
+    {
+      "t": 9.6053,
+      "value": 14
+    },
+    {
+      "t": 9.6534,
+      "value": 14
+    },
+    {
+      "t": 9.7013,
+      "value": 18
+    },
+    {
+      "t": 9.7494,
+      "value": 18
+    },
+    {
+      "t": 9.7973,
+      "value": 18
+    },
+    {
+      "t": 9.8454,
+      "value": 18
+    },
+    {
+      "t": 9.9013,
+      "value": 44
+    },
+    {
+      "t": 9.9413,
+      "value": 255
+    },
+    {
+      "t": 9.9894,
+      "value": 255
+    },
+    {
+      "t": 10.0374,
+      "value": 255
+    },
+    {
+      "t": 10.0854,
+      "value": 255
+    },
+    {
+      "t": 10.1334,
+      "value": 255
+    },
+    {
+      "t": 10.1813,
+      "value": 255
+    },
+    {
+      "t": 10.2773,
+      "value": 115
+    },
+    {
+      "t": 10.3253,
+      "value": 15
+    },
+    {
+      "t": 10.3734,
+      "value": 0
+    },
+    {
+      "t": 10.4213,
+      "value": 0
+    },
+    {
+      "t": 10.4694,
+      "value": 2
+    },
+    {
+      "t": 10.5174,
+      "value": 8
+    },
+    {
+      "t": 10.5654,
+      "value": 12
+    },
+    {
+      "t": 10.6135,
+      "value": 19
+    },
+    {
+      "t": 10.6614,
+      "value": 89
+    },
+    {
+      "t": 10.7094,
+      "value": 255
+    },
+    {
+      "t": 10.7574,
+      "value": 255
+    },
+    {
+      "t": 10.8054,
+      "value": 255
+    },
+    {
+      "t": 10.8534,
+      "value": 255
+    },
+    {
+      "t": 10.9014,
+      "value": 255
+    },
+    {
+      "t": 10.9494,
+      "value": 255
+    },
+    {
+      "t": 10.9974,
+      "value": 144
+    },
+    {
+      "t": 11.0534,
+      "value": 35
+    },
+    {
+      "t": 11.0934,
+      "value": 15
+    },
+    {
+      "t": 11.1415,
+      "value": 0
+    },
+    {
+      "t": 11.1894,
+      "value": 0
+    },
+    {
+      "t": 11.2374,
+      "value": 2
+    },
+    {
+      "t": 11.2854,
+      "value": 9
+    },
+    {
+      "t": 11.3335,
+      "value": 12
+    },
+    {
+      "t": 11.3814,
+      "value": 19
+    },
+    {
+      "t": 11.4376,
+      "value": 54
+    },
+    {
+      "t": 11.4774,
+      "value": 255
+    },
+    {
+      "t": 11.5256,
+      "value": 255
+    },
+    {
+      "t": 11.5735,
+      "value": 255
+    },
+    {
+      "t": 11.6214,
+      "value": 255
+    },
+    {
+      "t": 11.6694,
+      "value": 255
+    },
+    {
+      "t": 11.7174,
+      "value": 41
+    },
+    {
+      "t": 11.7654,
+      "value": 0
+    },
+    {
+      "t": 11.8134,
+      "value": 0
+    },
+    {
+      "t": 11.8614,
+      "value": 0
+    },
+    {
+      "t": 11.9094,
+      "value": 0
+    },
+    {
+      "t": 11.9574,
+      "value": 5
+    },
+    {
+      "t": 12.0054,
+      "value": 12
+    },
+    {
+      "t": 12.0535,
+      "value": 15
+    },
+    {
+      "t": 12.1014,
+      "value": 18
+    },
+    {
+      "t": 12.1574,
+      "value": 31
+    },
+    {
+      "t": 12.1975,
+      "value": 255
+    },
+    {
+      "t": 12.2455,
+      "value": 255
+    },
+    {
+      "t": 12.2934,
+      "value": 255
+    },
+    {
+      "t": 12.3416,
+      "value": 255
+    },
+    {
+      "t": 12.3894,
+      "value": 255
+    },
+    {
+      "t": 12.4454,
+      "value": 38
+    },
+    {
+      "t": 12.4855,
+      "value": 0
+    },
+    {
+      "t": 12.5334,
+      "value": 0
+    },
+    {
+      "t": 12.5815,
+      "value": 0
+    },
+    {
+      "t": 12.6336,
+      "value": 0
+    },
+    {
+      "t": 12.6774,
+      "value": 5
+    },
+    {
+      "t": 12.7255,
+      "value": 11
+    },
+    {
+      "t": 12.7735,
+      "value": 12
+    },
+    {
+      "t": 12.8215,
+      "value": 14
+    },
+    {
+      "t": 12.8774,
+      "value": 21
+    },
+    {
+      "t": 12.9175,
+      "value": 97
+    },
+    {
+      "t": 12.9655,
+      "value": 255
+    },
+    {
+      "t": 13.0135,
+      "value": 255
+    },
+    {
+      "t": 13.0615,
+      "value": 255
+    },
+    {
+      "t": 13.1095,
+      "value": 255
+    },
+    {
+      "t": 13.1575,
+      "value": 141
+    },
+    {
+      "t": 13.2055,
+      "value": 0
+    },
+    {
+      "t": 13.2535,
+      "value": 0
+    },
+    {
+      "t": 13.3016,
+      "value": 0
+    },
+    {
+      "t": 13.3495,
+      "value": 0
+    },
+    {
+      "t": 13.3975,
+      "value": 7
+    },
+    {
+      "t": 13.4455,
+      "value": 12
+    },
+    {
+      "t": 13.4935,
+      "value": 18
+    },
+    {
+      "t": 13.5414,
+      "value": 21
+    },
+    {
+      "t": 13.5895,
+      "value": 169
+    },
+    {
+      "t": 13.6376,
+      "value": 255
+    },
+    {
+      "t": 13.6855,
+      "value": 255
+    },
+    {
+      "t": 13.7336,
+      "value": 255
+    },
+    {
+      "t": 13.7815,
+      "value": 255
+    },
+    {
+      "t": 13.8296,
+      "value": 35
+    },
+    {
+      "t": 13.8774,
+      "value": 0
+    },
+    {
+      "t": 13.9255,
+      "value": 0
+    },
+    {
+      "t": 13.9735,
+      "value": 0
+    },
+    {
+      "t": 14.0215,
+      "value": 0
+    },
+    {
+      "t": 14.0696,
+      "value": 7
+    },
+    {
+      "t": 14.1175,
+      "value": 12
+    },
+    {
+      "t": 14.1655,
+      "value": 14
+    },
+    {
+      "t": 14.2135,
+      "value": 19
+    },
+    {
+      "t": 14.2615,
+      "value": 45
+    },
+    {
+      "t": 14.3095,
+      "value": 255
+    },
+    {
+      "t": 14.3575,
+      "value": 255
+    },
+    {
+      "t": 14.4055,
+      "value": 255
+    },
+    {
+      "t": 14.4535,
+      "value": 255
+    },
+    {
+      "t": 14.5015,
+      "value": 255
+    },
+    {
+      "t": 14.5495,
+      "value": 24
+    },
+    {
+      "t": 14.5975,
+      "value": 0
+    },
+    {
+      "t": 14.6456,
+      "value": 0
+    },
+    {
+      "t": 14.6935,
+      "value": 0
+    },
+    {
+      "t": 14.7418,
+      "value": 0
+    },
+    {
+      "t": 14.7895,
+      "value": 8
+    },
+    {
+      "t": 14.8375,
+      "value": 14
+    },
+    {
+      "t": 14.8855,
+      "value": 17
+    },
+    {
+      "t": 14.9336,
+      "value": 24
+    },
+    {
+      "t": 14.9815,
+      "value": 146
+    },
+    {
+      "t": 15.0295,
+      "value": 255
+    },
+    {
+      "t": 15.0775,
+      "value": 255
+    },
+    {
+      "t": 15.1256,
+      "value": 255
+    },
+    {
+      "t": 15.1735,
+      "value": 255
+    },
+    {
+      "t": 15.2215,
+      "value": 77
+    },
+    {
+      "t": 15.2695,
+      "value": 0
+    },
+    {
+      "t": 15.3176,
+      "value": 0
+    },
+    {
+      "t": 15.3656,
+      "value": 0
+    },
+    {
+      "t": 15.4136,
+      "value": 0
+    },
+    {
+      "t": 15.4615,
+      "value": 7
+    },
+    {
+      "t": 15.5096,
+      "value": 9
+    },
+    {
+      "t": 15.5576,
+      "value": 12
+    },
+    {
+      "t": 15.6056,
+      "value": 18
+    },
+    {
+      "t": 15.6536,
+      "value": 19
+    },
+    {
+      "t": 15.7015,
+      "value": 39
+    },
+    {
+      "t": 15.7495,
+      "value": 255
+    },
+    {
+      "t": 15.7977,
+      "value": 255
+    }
+  ],
+  "travel_max": 255,
+  "device": {
+    "index": 3,
+    "path": "\\\\?\\HID#VID_20BC&PID_5174&MI_01&Col01#8&f1006b0&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+    "vid": 8380,
+    "pid": 20852,
+    "model": "BTP-KP70C",
+    "slug": "KP70C",
+    "model_name": "KP70 6D upgrade (KP706D)",
+    "connection": "dongle",
+    "interface_number": 1,
+    "usage_page": 255,
+    "usage": 3,
+    "product": "BTP-KP70C XINPUT DONGLE",
+    "manufacturer": "BEITONG",
+    "serial": "",
+    "release": 256,
+    "descriptor_hex": "05 FF 09 03 A1 01 85 02 19 01 29 02 15 00 26 FF 00 75 08 95 3F 81 02 19 01 29 02 15 00 26 FF 00 75 08 95 3F 91 02 C0",
+    "reports": {
+      "input": {
+        "2": 64
+      },
+      "output": {
+        "2": 64
+      },
+      "feature": {}
+    },
+    "packet_len": 64,
+    "packet_len_source": "report descriptor"
+  },
+  "tx": [
+    {
+      "t": 0.5127,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 0.8237,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 0.9326,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.0269,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.1358,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.2293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.3363,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 1.3372,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.4299,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.539,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.632,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.7253,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.8292,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 1.8334,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 1.9251,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.0377,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.1311,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.2392,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.3323,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 2.3333,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.4253,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.5356,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.6281,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.7372,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.8298,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 2.8333,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 2.9332,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.0293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.1253,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.2341,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.3281,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 3.3293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.4376,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.5319,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.6259,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.7345,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.8277,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 3.8294,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 3.9375,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.0303,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.1246,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.2292,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.3253,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 4.3293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.4347,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.528,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.6362,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.7299,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.8241,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 4.8254,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 4.9321,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.0259,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.1356,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.2287,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.3333,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 5.3374,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.4293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.5252,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.634,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.7291,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.8378,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 5.8414,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 5.9309,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.0265,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.1368,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.2283,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.3384,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 6.3414,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.4332,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.5265,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.6293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.7254,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.8379,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 6.8415,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 6.9324,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.0244,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.1329,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.2269,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.3345,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 7.3374,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.4275,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.537,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.6308,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.7239,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.8294,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 7.8337,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 7.9254,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.0359,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.1293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.2382,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.3333,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 8.3374,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.4264,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.5341,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.6282,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.7382,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.8296,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 8.8337,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 8.9238,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.0294,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.1254,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.2361,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.3298,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 9.3335,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.4388,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.5319,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.6244,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.7329,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.8258,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 9.8297,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 9.9346,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.029,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.1334,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.231,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.3254,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 10.3295,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.4347,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.5288,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.6379,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.7311,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.8247,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 10.8258,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 10.9357,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.0295,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.1388,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.2329,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.3261,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 11.3296,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.4336,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.525,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.6348,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.7278,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.8376,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 11.8418,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 11.931,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.0242,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.1337,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.2253,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.3342,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 12.3377,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.4263,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.5335,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.6293,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.7256,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.8295,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 12.8338,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 12.9373,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.032,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.1268,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.2351,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.3283,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 13.3296,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.4355,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.5274,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.6368,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.7303,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.8242,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 13.8257,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 13.9255,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.0268,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.1363,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.2299,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.3391,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 14.3416,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.4327,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.5253,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.635,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.7287,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.8375,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 14.8423,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 14.9317,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.0246,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.1257,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.2408,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.3357,
+      "hex": "02 56 01 03 14 4B 10 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 15.3377,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.4281,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.5375,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.6309,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.725,
+      "hex": "02 25",
+      "name": "getKeyEvent"
+    },
+    {
+      "t": 15.835,
+      "hex": "02 56 00 00 00 00 00 00 00 00",
+      "name": "setTriggerEffect"
+    },
+    {
+      "t": 15.8538,
+      "hex": "02 56 01 00 00 00 00 00 00 00",
+      "name": "setTriggerEffect"
+    }
+  ]
+}
