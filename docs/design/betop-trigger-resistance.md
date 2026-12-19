@@ -1,7 +1,8 @@
 # Betop trigger resistance through `0x56` (design, 2026-12-19)
 
 Status: **built** 2026-12-19 (`BetopProtocol::setTriggerEffect`, `BetopTriggerResistance`,
-`FeedbackTranslator::resistance`, the link's resistance source). Not yet tried in a game. It replaces the "Trigger motors" half of
+`FeedbackTranslator::resistance`, the link's resistance source). Checked on the pad through the whole pipeline
+(see "Hardware check"); not yet tried in a game. It replaces the "Trigger motors" half of
 [betop-feedback.md](betop-feedback.md) for the KP70C. Hardware facts come from
 [betop-kp70.md](../protocol/betop-kp70.md) T1.4.6.
 
@@ -118,6 +119,23 @@ a buzz from about 30 Hz. The top end (70–100) can't be measured with a phone o
 3. Link with a fake transport: send on change, 500 ms refresh, no duplicate within the window, None twice
    then silence, writes still ≥ 16 ms apart.
 4. Controller: None to both sides at start, stop and failure; the KP70 family still gets the old frames.
+
+## Hardware check (2026-12-19, KP70C on the dongle)
+
+`BeitongSenseBridge test-trigger` sends a DualSense effect through the full pipeline (translator, mapping,
+writer). Felt by the user:
+
+| Run | `0x56` sent | Felt |
+|---|---|---|
+| `--side rt --mode resistance --level 4` | Race | steady resistance, as expected |
+| `--side rt --mode weapon --level 4` | Shot | a wall, then a break, as expected |
+| `--side rt --mode vibration --level 4` | Gun, freq 100 (130 Hz test effect) | a buzz, as expected |
+| `--side rt --mode machinegun` | Gun, freq 8 (11 shots/s) | kicks; stronger at `--level 3`/`4` (intensity 75/100), which the user preferred to level 2 (50) |
+| `--side lt --mode bow --level 4` | Shot | as expected |
+
+Each trigger was normal again after the run. The first machinegun run felt like a buzz, because the test sent its generic
+130 Hz vibration for every rapid-fire preset. It now uses the preset's fire rate (`769c23f`). No mapping change was
+needed: a game chooses the strength, and the trigger-strength setting scales it.
 
 ## Later
 

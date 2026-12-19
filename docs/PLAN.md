@@ -222,7 +222,8 @@ trigger presets are KP40E trigger-motor timelines and do nothing on the KP70C.
 **Engine, 2026-12-19:** the KP70C now gets DualSense trigger effects as live `0x56` effects
 (`docs/design/betop-trigger-resistance.md`): Feedback → Race, Weapon/Bow → Shot, Vibration/Machine/Galloping →
 Gun (freq = Hz − 3), re-sent every 500 ms, cleared at start, stop and exit. The older KP70 family keeps the
-trigger-motor rendering. Engine ctest 49/49. Next: try it in games (`BeitongSenseBridge test-trigger`, then a
+trigger-motor rendering. Engine ctest 49/49. `test-trigger` on the pad felt right for resistance, weapon, vibration,
+machine gun (kicks) and bow (design doc, "Hardware check"). Next: try it in games (a
 real DualSense game), tune strengths, then T3.5 isolation and the T5.1 hardware matrix. Later, optional:
 Follow, and the `0x76` shoulder press feedback.
 
