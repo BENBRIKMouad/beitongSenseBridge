@@ -121,7 +121,51 @@ class DenyListTest(unittest.TestCase):
 
     def test_no_raw_send_subcommand(self):
         sub = next(a for a in bp.build_parser()._actions if a.dest == "command")
-        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture"})
+        self.assertEqual(set(sub.choices), {"list", "info", "rumble", "read", "rate", "capture", "trigger"})
+
+
+class TriggerEffectTest(unittest.TestCase):
+    @staticmethod
+    def pkt(*body):
+        p = bytes([0x02, 0x56, *body])
+        return p + bytes(64 - len(p))
+
+    def test_allowed_effects(self):
+        for body in ((0, 0), (1, 0), (1, 1, 0, 20), (0, 1, 100, 1), (1, 1, 50, 70)):
+            bp.assert_packet_allowed(self.pkt(*body))
+
+    def test_refused_effects(self):
+        bad = (
+            (2, 0),                    # side other than 0/1
+            (0xFF, 0),
+            (1, 2, 0, 20, 0, 0),       # Gun and every other type
+            (1, 5, 1),
+            (1, 0, 1),                 # None with a parameter
+            (1, 1, 0, 0),              # Race strength 0
+            (1, 1, 0, 71),             # Race strength above Betop's own maximum
+            (1, 1, 101, 20),           # start above 100
+            (1, 1, 0, 20, 1, 0),       # damp bytes (meaning unknown)
+            (1, 1, 0, 20, 0, 1),
+            (1, 1, 0, 20, 0, 0, 1),    # anything after the 6-byte payload
+        )
+        for body in bad:
+            with self.assertRaises(bp.ForbiddenCommandError, msg=str(body)):
+                bp.assert_packet_allowed(self.pkt(*body))
+
+    def test_payload_builder(self):
+        self.assertEqual(bp.trigger_effect_payload(1, "race", 0, 20), bytes([1, 1, 0, 20, 0, 0]))
+        self.assertEqual(bp.trigger_effect_payload(0, "none"), bytes(6))
+        with self.assertRaises(bp.ForbiddenCommandError):
+            bp.build_packet(0x56, bp.trigger_effect_payload(1, "race", 0, 90))
+
+    def test_guard_clears_both_sides_on_interrupt(self):
+        t = bp.DryRunTransport(64, "output", quiet_log())
+        with self.assertRaises(KeyboardInterrupt):
+            with bp.TriggerEffectGuard(t):
+                bp.send_command(t, 0x56, bp.trigger_effect_payload(1, "race", 0, 20))
+                raise KeyboardInterrupt
+        self.assertEqual([e["hex"] for e in t.tx],
+                         ["02 56 01 01 00 14 00 00", "02 56 00 00 00 00 00 00", "02 56 01 00 00 00 00 00"])
 
 
 class PacketTest(unittest.TestCase):
@@ -170,9 +214,12 @@ class ModelTest(unittest.TestCase):
 
     def test_select_prefers_vendor_usage_page(self):
         infos = [
-            {"index": 0, "path": "a", "vid": bp.VID, "pid": 0x5173, "model": "BTP-KP70C", "usage_page": 0x01},
-            {"index": 1, "path": "b", "vid": bp.VID, "pid": 0x5173, "model": "BTP-KP70C", "usage_page": 0xFF00},
-            {"index": 2, "path": "c", "vid": bp.VID, "pid": 0x5130, "model": "BTP-KP70A", "usage_page": 0xFF00},
+            {"index": 0, "path": "a", "vid": bp.VID, "pid": 0x5173, "model": "BTP-KP70C",
+             "usage_page": 0x01, "usage": 0x05},
+            {"index": 1, "path": "b", "vid": bp.VID, "pid": 0x5173, "model": "BTP-KP70C",
+             "usage_page": 0x00FF, "usage": 0x03},
+            {"index": 2, "path": "c", "vid": bp.VID, "pid": 0x5130, "model": "BTP-KP70A",
+             "usage_page": 0x00FF, "usage": 0x03},
         ]
         self.assertEqual(bp.select_interface(infos, None, None)["index"], 1)
         self.assertEqual(bp.select_interface(infos, None, 0x5130)["index"], 2)
@@ -182,6 +229,19 @@ class ModelTest(unittest.TestCase):
             bp.select_interface(infos, "9", None)
         with self.assertRaises(LookupError):
             bp.select_interface([], None, None)
+
+    def test_select_never_falls_back_to_gamepad_collection(self):
+        # Real KP70C dongle, 2026-12-19: the gamepad collection (0001:0005) is listed first and
+        # has no output report; picking it made every write fail.
+        infos = [
+            {"index": 0, "path": "a", "vid": bp.VID, "pid": 0x5174, "model": "BTP-KP70C",
+             "usage_page": 0x0001, "usage": 0x0005},
+            {"index": 3, "path": "d", "vid": bp.VID, "pid": 0x5174, "model": "BTP-KP70C",
+             "usage_page": 0x00FF, "usage": 0x0003},
+        ]
+        self.assertEqual(bp.select_interface(infos, None, None)["index"], 3)
+        with self.assertRaises(LookupError):
+            bp.select_interface(infos[:1], None, None)
 
     def test_capture_filename(self):
         import datetime
@@ -351,7 +411,7 @@ class FakeHidModule:
 
 def fake_kp70c():
     return {"vendor_id": 0x20BC, "product_id": 0x5173, "path": b"\\\\?\\hid#vid_20bc&pid_5173&mi_03",
-            "interface_number": 3, "usage_page": 0xFF00, "usage": 1, "product_string": "KP70C",
+            "interface_number": 3, "usage_page": 0x00FF, "usage": 3, "product_string": "KP70C",
             "manufacturer_string": "BETOP", "serial_number": "", "release_number": 0x100}
 
 
@@ -385,6 +445,49 @@ class FakeHidEndToEndTest(unittest.TestCase):
         rc, r = self.run_main(fake, "list", "--json")
         self.assertEqual(r["interfaces"][0]["slug"], "KP70C")
         self.assertEqual(r["interfaces"][0]["reports"]["output"], {"2": 64})  # JSON keys are strings
+
+    def test_trigger_sends_effect_then_clears_and_saves_log(self):
+        import tempfile
+        fake = FakeHidModule([fake_kp70c()])
+        make_device = fake.device
+
+        def quiet_device():  # no unsolicited reply, so the idle check passes
+            d = make_device()
+            d.replies = []
+            return d
+
+        fake.device = quiet_device
+        with tempfile.TemporaryDirectory() as tmp:
+            with unittest.mock.patch.object(bp, "repo_root", return_value=Path(tmp)):
+                rc, r = self.run_main(fake, "trigger", "--hold-s", "0.2", "--idle-s", "0.05", "--json")
+            self.assertEqual(rc, 0)
+            writes = [w for w in fake.opened[-1].writes if w[1] == 0x56]
+            self.assertEqual([w[:8] for w in writes],
+                             [bytes([2, 0x56, 1, 1, 0, 20, 0, 0]), bytes([2, 0x56, 0, 0, 0, 0, 0, 0]),
+                              bytes([2, 0x56, 1, 0, 0, 0, 0, 0])])
+            self.assertEqual(len(list((Path(tmp) / "docs" / "protocol" / "captures").glob("KP70C-trigger-wired-*.txt"))), 1)
+
+    def test_trigger_refresh_resends_the_same_effect(self):
+        r = json.loads(self._dry("trigger", "--dry-run", "--json", "--pid", "5174",
+                                 "--hold-s", "1", "--refresh-ms", "250", "--idle-s", "0"))
+        effects = [e["hex"] for e in r["tx"] if e["hex"].startswith("02 56 01 01")]
+        self.assertGreaterEqual(len(effects), 4)
+        self.assertEqual(set(effects), {"02 56 01 01 00 14 00 00"})
+        self.assertEqual([e["hex"] for e in r["tx"]][-2:], ["02 56 00 00 00 00 00 00", "02 56 01 00 00 00 00 00"])
+
+    @staticmethod
+    def _dry(*argv):
+        out = io.StringIO()
+        with unittest.mock.patch("sys.stderr", io.StringIO()):
+            bp.main(list(argv), stdout=out)
+        return out.getvalue()
+
+    def test_trigger_aborts_if_another_program_talks_to_the_pad(self):
+        fake = FakeHidModule([fake_kp70c()])  # one unsolicited 0x55 reply arrives during the idle check
+        rc, r = self.run_main(fake, "trigger", "--hold-s", "0.2", "--idle-s", "0.05", "--json")
+        self.assertEqual(rc, 2)
+        self.assertIn("another program", r["error"])
+        self.assertFalse(any(w[1] == 0x56 for w in fake.opened[-1].writes))
 
     def test_capture_without_device_still_saves_listing(self):
         import tempfile

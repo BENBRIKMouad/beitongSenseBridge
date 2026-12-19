@@ -97,7 +97,17 @@ ALLOWED_COMMANDS: dict[int, tuple[str, int, bytes | None]] = {
     0x35: ("getTestData", 0, b""),
     0x45: ("getTestDataExt", 0, b""),
     0x21: ("ping (syncMode type 2)", 2, b"\x00\x10"),
+    # Live trigger effect (T1.4.5, probe 1b): side, type, 2 params, 2 damp bytes. Only type
+    # None and Race, checked byte by byte in _check_trigger_effect().
+    0x56: ("setTriggerEffect", 6, None),
 }
+
+CMD_TRIGGER_EFFECT = 0x56
+TRIGGER_TYPES = {"none": 0, "race": 1}
+TRIGGER_SIDES = {"left": 0, "right": 1}  # 0 = left, 1 = right: read from newAIPan, not yet seen on hardware
+# Betop's own game configs (effect.json) never use a Race strength above 69; the helper drops > 100.
+TRIGGER_RACE_STRENGTH_MAX = 70
+TRIGGER_START_MAX = 100
 
 CMD_BASE_INFO, CMD_KEY_EVENT, CMD_FW_INFO, CMD_REMOTE_INFO = 0x15, 0x25, 0x55, 0x18
 CMD_VIBRATE, CMD_RESET, CMD_TEST_MODE, CMD_TEST_DATA, CMD_TEST_DATA_EXT, CMD_PING = (
@@ -130,6 +140,34 @@ def assert_packet_allowed(packet: bytes) -> None:
         raise ForbiddenCommandError(f"{name}: payload must be {fixed.hex(' ')}")
     if any(packet[2 + plen:]):
         raise ForbiddenCommandError(f"{name}: bytes after the payload must be zero")
+    if cmd == CMD_TRIGGER_EFFECT:
+        _check_trigger_effect(packet)
+
+
+def _check_trigger_effect(packet: bytes) -> None:
+    """02 56 side type a b d1 d2: side 0/1; None = all zero; Race = start, strength, damp 0 0."""
+    side, kind, a, b, d1, d2 = packet[2:8]
+    if side not in (0, 1):
+        raise ForbiddenCommandError(f"setTriggerEffect: side must be 0 or 1, not {side}")
+    if d1 or d2:
+        raise ForbiddenCommandError("setTriggerEffect: damp bytes must be 0 (meaning unknown)")
+    if kind == TRIGGER_TYPES["none"]:
+        if a or b:
+            raise ForbiddenCommandError("setTriggerEffect: type None takes no parameters")
+    elif kind == TRIGGER_TYPES["race"]:
+        if a > TRIGGER_START_MAX:
+            raise ForbiddenCommandError(f"setTriggerEffect: Race start must be <= {TRIGGER_START_MAX}")
+        if not 1 <= b <= TRIGGER_RACE_STRENGTH_MAX:
+            raise ForbiddenCommandError(
+                f"setTriggerEffect: Race strength must be 1..{TRIGGER_RACE_STRENGTH_MAX}")
+    else:
+        raise ForbiddenCommandError(f"setTriggerEffect: only type None (0) and Race (1), not {kind}")
+
+
+def trigger_effect_payload(side: int, kind: str, start: int = 0, strength: int = 0) -> bytes:
+    if kind == "none":
+        return bytes([side, TRIGGER_TYPES["none"], 0, 0, 0, 0])
+    return bytes([side, TRIGGER_TYPES[kind], start, strength, 0, 0])
 
 
 def build_packet(cmd: int, payload: bytes = b"", length: int = DEFAULT_PACKET_LEN) -> bytes:
@@ -290,6 +328,10 @@ def capture_filename(slug: str, connection: str, when: _dt.datetime) -> str:
     return f"{slug}-{connection}-{when.strftime('%Y%m%d-%H%M%S')}.txt"
 
 
+VENDOR_USAGE_PAGE = 0x00FF
+VENDOR_USAGE = 0x0003
+
+
 def select_interface(infos: list[dict], device: str | None, pid: int | None) -> dict:
     """Pick the interface to open. `device` is a `list` index or a HID path."""
     if device is not None:
@@ -306,11 +348,14 @@ def select_interface(infos: list[dict], device: str | None, pid: int | None) -> 
     cands = [i for i in infos if i["vid"] == VID and i["model"] is not None]
     if pid is not None:
         cands = [i for i in cands if i["pid"] == pid]
-    vendor = [i for i in cands if i["usage_page"] >= 0xFF00]
-    pick = vendor or cands
-    if not pick:
-        raise LookupError("no known KP70 interface found; run `list` and pass --device")
-    return pick[0]
+    # Same match as the engine (BetopController.h kVendorUsagePage/kVendorUsage). Never fall back
+    # to the gamepad collection: it has no output report 0x02, so every write fails there.
+    vendor = [i for i in cands
+              if i["usage_page"] == VENDOR_USAGE_PAGE and i["usage"] == VENDOR_USAGE]
+    if not vendor:
+        raise LookupError("no KP70 vendor interface (usage page 0x00FF, usage 0x0003) found; "
+                          "run `list` and pass --device")
+    return vendor[0]
 
 
 # --------------------------------------------------------------------------- environment
@@ -548,6 +593,36 @@ class FeedbackGuard:
         self.t.log("  stop sent: vibrate 0 0 0 0 (x2) + reset 0x36")
 
 
+class TriggerEffectGuard:
+    """Clears both triggers (type None) on exit, Ctrl+C and atexit."""
+
+    def __init__(self, t: Transport):
+        self.t = t
+        self.armed = False
+
+    def __enter__(self):
+        self.armed = True
+        atexit.register(self.stop)
+        return self
+
+    def __exit__(self, *exc):
+        self.stop()
+        atexit.unregister(self.stop)
+        return False
+
+    def stop(self) -> None:
+        if not self.armed:
+            return
+        self.armed = False
+        for side in (0, 1):
+            try:
+                send_command(self.t, CMD_TRIGGER_EFFECT, trigger_effect_payload(side, "none"))
+            except Exception as e:  # noqa: BLE001 (still try the other side)
+                self.t.log(f"  ! clear trigger {side} failed: {e!r}")
+            self.t.sleep(APP_WRITE_DELAY_MS / 1000.0)
+        self.t.log("  stop sent: trigger effect None on side 0 and side 1")
+
+
 # --------------------------------------------------------------------------- device opening
 
 def open_transport(args, log: Log) -> tuple[Transport, dict]:
@@ -738,6 +813,67 @@ def cmd_read(args, t: Transport, log: Log, seconds: float | None = None, test_mo
     return result
 
 
+def cmd_trigger(args, t: Transport, log: Log, info: dict | None = None) -> dict:
+    """T1.4.4 probe 1b: one 0x56 effect, hold while the user presses, then clear both sides."""
+    side = TRIGGER_SIDES[args.side]
+    payload = trigger_effect_payload(side, args.effect, args.start, args.strength)
+    effect = build_packet(CMD_TRIGGER_EFFECT, payload, t.packet_len)  # validated here, before anything is sent
+    result: dict = {"side": args.side, "effect": args.effect, "packet": hexs(trim_packet(effect)),
+                    "hold_s": args.hold_s, "refresh_ms": args.refresh_ms, "started": _dt.datetime.now().isoformat(timespec="seconds")}
+    log(f"trigger: idle check {args.idle_s} s (nothing else may talk to the pad)")
+    idle = collect(t, args.idle_s, log)
+    if idle and not args.allow_traffic:
+        raise OSError(f"{len(idle)} report(s) arrived without a request: another program (Betop's app?) "
+                      "is using the pad. Close it, or pass --allow-traffic")
+    rt_index = 12 + 4 + side  # 0x25 mapped block: LT at byte 16, RT at byte 17
+    travel: list[dict] = []
+    with TriggerEffectGuard(t):
+        log(f"trigger: send {result['packet']}  ({args.side}, {args.effect}"
+            + (f", start {args.start}, strength {args.strength})" if args.effect != "none" else ")"))
+        t.send(effect)
+        result["replies_after_send"] = collect(t, 0.3, log)
+        log(f"trigger: hold {args.hold_s} s. PRESS AND RELEASE THE {args.side.upper()} TRIGGER, slowly, a few times")
+        end = t.now() + args.hold_s
+        next_poll, next_tick = t.now(), t.now()
+        refresh = args.refresh_ms / 1000.0
+        next_refresh = t.now() + refresh
+        while t.now() < end:
+            if refresh > 0 and t.now() >= next_refresh:
+                t.send(effect)  # the same validated packet, re-sent
+                next_refresh += refresh
+            if t.now() >= next_tick:
+                log(f"    {max(0, round(end - t.now()))} s left")
+                next_tick += 1.0
+            if t.now() >= next_poll:
+                send_command(t, CMD_KEY_EVENT)
+                next_poll += 0.1
+            data = t.read(5)
+            if not data:
+                continue
+            e = reply_entry(t, data, t.now())
+            if data[:2] == bytes([REPORT_ID, CMD_KEY_EVENT]) and len(data) > rt_index:
+                travel.append({"t": e["t"], "value": data[rt_index]})
+            else:
+                log(f"  RX t={e['t']:9.4f} len={e['len']:3d} {e['hex']}  {fmt_decoded(e['decoded'])}")
+    result["trigger_travel"] = travel
+    if travel:
+        values = [x["value"] for x in travel]
+        result["travel_max"] = max(values)
+        log(f"trigger: {args.side} trigger travel from 0x25, {len(values)} samples, max {max(values)} "
+            f"(255 = fully pressed)")
+    log("trigger: done. Power-cycle the pad, then check the trigger feels normal again.")
+    if not t.dry_run and info is not None:
+        when = _dt.datetime.now()
+        name = capture_filename(f"{info['slug'] or 'unknown'}-trigger", info["connection"], when)
+        path = repo_root() / "docs" / "protocol" / "captures" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        body = ("\n".join(log.lines) + "\n\n=== JSON ===\n"
+                + json.dumps({**result, "device": info, "tx": t.tx}, indent=2, default=str) + "\n")
+        path.write_bytes(body.encode("utf-8"))
+        log(f"trigger: log written to {path}")
+    return result
+
+
 def cmd_rate(args, t: Transport, log: Log) -> dict:
     seconds = args.rate_seconds
     if t.dry_run:
@@ -880,7 +1016,7 @@ def build_parser() -> argparse.ArgumentParser:
                     "are impossible to send. Close betopgame.exe / aipan70.exe / newAIPan.exe first.",
         epilog="examples:\n  betop_probe.py list\n  betop_probe.py rumble --motor trigL --level 96 --ms 500\n"
                "  betop_probe.py read --seconds 20\n  betop_probe.py capture --test-mode\n"
-               "  betop_probe.py rumble --dry-run",
+               "  betop_probe.py rumble --dry-run\n  betop_probe.py trigger --side right --effect race --strength 20",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -914,6 +1050,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("rate", parents=[common], help="max sustained vibrate write rate and latency")
     add_rate_opts(sp)
+
+    sp = sub.add_parser("trigger", parents=[common],
+                        help="T1.4.4 probe 1b: one 0x56 trigger effect (None or weak Race), then clear both")
+    sp.add_argument("--side", choices=list(TRIGGER_SIDES), default="right")
+    sp.add_argument("--effect", choices=list(TRIGGER_TYPES), default="race")
+    sp.add_argument("--start", type=byte_value, default=0, help=f"Race start 0..{TRIGGER_START_MAX} (default 0)")
+    sp.add_argument("--strength", type=byte_value, default=20,
+                    help=f"Race strength 1..{TRIGGER_RACE_STRENGTH_MAX} (default 20)")
+    sp.add_argument("--hold-s", type=float, default=10.0, help="seconds to hold the effect (default 10)")
+    sp.add_argument("--refresh-ms", type=int, default=0,
+                    help="re-send the same effect every N ms during the hold, 0 = once (default)")
+    sp.add_argument("--idle-s", type=float, default=0.5, help="idle check before sending (default 0.5)")
+    sp.add_argument("--allow-traffic", action="store_true",
+                    help="send even if other reports arrive during the idle check")
 
     sp = sub.add_parser("capture", parents=[common],
                         help="list + info + read + rate, saved to docs/protocol/captures/")
@@ -951,8 +1101,11 @@ def main(argv: list[str] | None = None, stdout=None) -> int:
         else:
             t, info = open_transport(args, log)
             result["device"] = info
-            fn = {"info": cmd_info, "rumble": cmd_rumble, "read": cmd_read, "rate": cmd_rate}[args.command]
-            result.update(fn(args, t, log))
+            if args.command == "trigger":
+                result.update(cmd_trigger(args, t, log, info))
+            else:
+                fn = {"info": cmd_info, "rumble": cmd_rumble, "read": cmd_read, "rate": cmd_rate}[args.command]
+                result.update(fn(args, t, log))
     except KeyboardInterrupt:
         log("interrupted (stop packets were sent by the guard if motors were active)")
         result["interrupted"] = True
