@@ -166,12 +166,12 @@ Enabling **Force continuous activation** before launching the game (Issue B) kee
 
 ### Issue G: The Controller Was Switched Off or Unplugged During a Game
 
-**What should happen (APEX 4 and APEX 5):** the Tray shows **Waiting for controller**, the game keeps its virtual DualSense (it receives a neutral input and does not see a disconnection), and when you switch the controller back on the bridge reattaches by itself within a few seconds. You do not need to restart the game or the bridge. The bridge waits 10 minutes by default.
+**What should happen (APEX 4, APEX 5 and Betop KP70):** the Tray shows **Waiting for controller**, the game keeps its virtual DualSense (it receives a neutral input and does not see a disconnection), and when you switch the controller back on the bridge reattaches by itself within a few seconds. You do not need to restart the game or the bridge. The bridge waits 10 minutes by default.
 
 **If it did not come back:**
-1. Switch the controller on with the same connection as before (the same receiver or the same cable). Another APEX connected at the same time cannot take over the session: with several controllers only the one the bridge was using is accepted.
-2. Close Flydigi Space Station if it is running; it competes for the controller's vendor interface while the bridge asks it to identify itself.
-3. Check `tray_bridge.log` for lines starting with `Physical APEX lost`, `Waiting for the physical APEX:` (the last reason shown) and `Physical APEX reattached`. A message about controller isolation means HidHide did not accept the returning controller; the bridge then stops instead of exposing it to the game.
+1. Switch the controller on with the same connection as before (the same receiver or the same cable). A Betop KP70 can also move between its dongle and its cable, if it was the only controller connected when the session started. Another controller connected at the same time cannot take over the session: with several controllers only the one the bridge was using is accepted.
+2. Close Flydigi Space Station or Betop's app if it is running; it competes for the controller's vendor interface while the bridge asks it to identify itself.
+3. Check `tray_bridge.log` for lines starting with `Physical controller lost`, `Waiting for the physical controller:` (the last reason shown) and `Physical controller reattached`. A message about controller isolation means HidHide did not accept the returning controller; the bridge then stops instead of exposing it to the game.
 4. After 10 minutes without the controller, after more than six losses within 10 minutes, or on an APEX 6 Pro, the bridge stops as before; use **Resume bridge** in the Tray and restart the game if it does not pick the new DualSense up.
 
 `bridge-triggers --reattach-seconds N` changes the wait (0 to 3600 seconds); `0` disables the automatic reattachment. The telemetry file reports `physical_reattaches` and `physical_lost_ms`.

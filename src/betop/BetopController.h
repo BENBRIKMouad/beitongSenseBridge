@@ -113,6 +113,11 @@ public:
     bool sendTriggerClear(std::string& error);
     // The KP70C family drives its triggers with 0x56; the KP70 family is untested with it.
     [[nodiscard]] bool supportsResistance() const noexcept { return model_->family == Family::Kp70c; }
+    [[nodiscard]] bool isOpen() const;
+    // Stops the writer and closes the transport. info() and model() keep describing the lost pad.
+    void close() noexcept;
+    // Continues on the transport of `verified`, a link whose pad has already answered.
+    void adopt(BetopLink& verified);
     platform::HidReadStatus read(std::span<std::uint8_t> report,
                                  std::chrono::milliseconds timeout, std::size_t& bytesRead,
                                  std::string& error);
@@ -222,6 +227,12 @@ public:
               std::ostream& warnings) override;
     [[nodiscard]] devices::BatteryTelemetry batteryTelemetry() const override;
 
+    // The lost pad on its old interface or, when it was the only controller, the same model on
+    // the other connection (cable plugged in while playing over the dongle, or back).
+    bool reacquire(const HidDeviceInfo& lostInterface, bool singleControllerSession,
+                   const std::function<bool()>& shouldStop, std::string& error) override;
+    void releaseTransport() noexcept override;
+
     [[nodiscard]] std::optional<devices::BaselineFailure> establishFeedbackBaseline(
         bool routeRumble) override;
     [[nodiscard]] std::optional<devices::BaselineFailure> restoreFeedbackBaseline() override;
@@ -232,6 +243,7 @@ public:
     void updateTriggerPositions(std::uint8_t left, std::uint8_t right) override;
     bool setTriggerMotorOverride(std::optional<devices::TriggerMotorLevels> levels) override;
     bool startFeedback(std::string& error) override;
+    bool resumeFeedbackWriter(std::string& error) override;
     [[nodiscard]] bool feedbackFailed() override;
     [[nodiscard]] std::optional<devices::ControllerFailure> feedbackFailure() const override;
     void quiesceFeedback() noexcept override;
@@ -262,6 +274,10 @@ private:
         BetopLink* link_;
     };
 
+    // One attempt on one returning interface. Changes nothing unless the pad answers and sends input.
+    bool reacquireOn(const HidDeviceInfo& info, const std::function<bool()>& shouldStop,
+                     std::string& error);
+    bool startWriter(std::string& cause);
     bool stopMotors(std::string& error);
     bool clearTriggers(std::string& error);
     [[nodiscard]] MotorFrame nextFrame(Clock::time_point now);
@@ -275,6 +291,7 @@ private:
     std::optional<FwInfo> firmware_;
     devices::FeedbackSettings settings_{};
     bool routeRumble_ = false;
+    std::optional<unsigned int> xinputIndex_;  // as last requested through openInput()
     std::uint64_t batteryGenerationSeen_ = 0;
 
     mutable std::mutex translatorMutex_;

@@ -1,5 +1,6 @@
 #include "betop/BetopController.h"
 
+#include "cli/PhysicalReattach.h"
 #include "dualsense/DualSenseInput.h"
 #include "platform/PhysicalInputSource.h"
 
@@ -402,6 +403,31 @@ bool BetopLink::sendLocked(const Packet& packet, WriteKind kind, std::string& er
     return ok;
 }
 
+bool BetopLink::isOpen() const {
+    std::lock_guard lock(ioMutex_);
+    return transport_ && transport_->isOpen();
+}
+
+void BetopLink::close() noexcept {
+    stop();
+    std::lock_guard lock(ioMutex_);
+    transport_.reset();
+}
+
+void BetopLink::adopt(BetopLink& verified) {
+    stop();
+    verified.stop();
+    const auto baseInfo = verified.latestBaseInfo();
+    std::scoped_lock lock(ioMutex_, stateMutex_);
+    transport_ = std::move(verified.transport_);
+    info_ = verified.info_;
+    model_ = verified.model_;
+    lastWriteEndedAt_ = verified.lastWriteEndedAt_;  // keeps the write spacing
+    failure_.reset();
+    latestBaseInfo_ = baseInfo;
+    baseInfoGeneration_.fetch_add(1);
+}
+
 platform::HidReadStatus BetopLink::read(std::span<std::uint8_t> report,
                                         std::chrono::milliseconds timeout,
                                         std::size_t& bytesRead, std::string& error) {
@@ -702,7 +728,7 @@ std::unique_ptr<BetopController> BetopController::open(TransportPtr transport,
 devices::ControllerCaps BetopController::caps() const noexcept {
     devices::ControllerCaps caps{};
     caps.pcmHaptics = false;
-    caps.reattach = false;
+    caps.reattach = true;
     return caps;
 }
 
@@ -753,6 +779,7 @@ std::unique_ptr<platform::PhysicalInputSource> BetopController::openInput(
         error = "No input source is available for Betop controllers";
         return nullptr;
     }
+    xinputIndex_ = xinputIndex;
     std::string cause;
     auto input = environment_.openInput(link_.info(), xinputIndex, cause);
     if (!input) {
@@ -786,6 +813,72 @@ devices::BatteryTelemetry BetopController::batteryTelemetry() const {
     telemetry.failures =
         stats.batteryPolls > stats.baseInfoReplies ? stats.batteryPolls - stats.baseInfoReplies : 0;
     return telemetry;
+}
+
+bool BetopController::reacquire(const HidDeviceInfo& lostInterface, bool singleControllerSession,
+                                const std::function<bool()>& shouldStop, std::string& error) {
+    std::string findError;
+    const auto candidates = environment_.enumerate
+        ? selectCandidates(environment_.enumerate(findError))
+        : std::vector<HidDeviceInfo>{};
+
+    std::vector<std::size_t> attempts;
+    if (const auto same = cli::selectReturningController(lostInterface, candidates,
+                                                         singleControllerSession)) {
+        attempts.push_back(*same);
+    }
+    // Cable and dongle have different PIDs, and the dongle can stay visible after the pad
+    // moved to the cable. So the other connection is tried even when the old one is there.
+    const auto* lostModel = findModel(lostInterface.vendorId, lostInterface.productId);
+    if (singleControllerSession && lostModel) {
+        std::vector<std::size_t> otherConnection;
+        for (std::size_t i = 0; i < candidates.size(); ++i) {
+            const auto* model = findModel(candidates[i].vendorId, candidates[i].productId);
+            if (model->modelId == lostModel->modelId && model->isDongle != lostModel->isDongle) {
+                otherConnection.push_back(i);
+            }
+        }
+        if (otherConnection.size() == 1) attempts.push_back(otherConnection.front());
+    }
+    if (attempts.empty()) {
+        error = findError.empty() ? "the controller is not visible yet" : findError;
+        return false;
+    }
+    for (const auto index : attempts) {
+        error.clear();
+        if (reacquireOn(candidates[index], shouldStop, error)) return true;
+        if (cancelled(shouldStop)) return false;
+    }
+    return false;
+}
+
+bool BetopController::reacquireOn(const HidDeviceInfo& info,
+                                  const std::function<bool()>& shouldStop, std::string& error) {
+    auto transport = environment_.openTransport ? environment_.openTransport(info, error)
+                                                : TransportPtr{};
+    if (!transport || !transport->isOpen()) {
+        if (error.empty()) error = "could not open the Betop vendor interface";
+        return false;
+    }
+    BetopLink returned(std::move(transport), *findModel(info.vendorId, info.productId),
+                       environment_.timing);
+    bool unanswered = false;
+    const auto baseInfo = requestBaseInfo(returned, shouldStop, error, unanswered);
+    if (!baseInfo) return false;
+    // The pad can answer before Windows has its XInput side ready. Isolation needs that side
+    // to be there, so wait for it here.
+    std::string cause;
+    if (!environment_.openInput || !environment_.openInput(info, xinputIndex_, cause)) {
+        error = "the controller is not sending input yet: " + cause;
+        return false;
+    }
+    link_.adopt(returned);
+    identityBaseInfo_ = *baseInfo;
+    return true;
+}
+
+void BetopController::releaseTransport() noexcept {
+    link_.close();
 }
 
 std::optional<devices::BaselineFailure> BetopController::establishFeedbackBaseline(
@@ -876,13 +969,20 @@ ResistancePair BetopController::nextResistance(Clock::time_point now) {
     return translator_->resistance(now);
 }
 
-bool BetopController::startFeedback(std::string& error) {
-    std::string cause;
+bool BetopController::startWriter(std::string& cause) {
     const auto frames = [this](Clock::time_point now) { return nextFrame(now); };
-    const bool started = link_.supportsResistance()
+    return link_.supportsResistance()
         ? link_.start(frames, [this](Clock::time_point now) { return nextResistance(now); }, cause)
         : link_.start(frames, cause);
-    if (!started) {
+}
+
+bool BetopController::resumeFeedbackWriter(std::string& error) {
+    return startWriter(error);
+}
+
+bool BetopController::startFeedback(std::string& error) {
+    std::string cause;
+    if (!startWriter(cause)) {
         error = "Could not start the Betop feedback writer: " + cause;
         return false;
     }
@@ -925,7 +1025,8 @@ bool BetopController::clearTriggers(std::string& error) {
 }
 
 bool BetopController::resetRumble(std::string& error) {
-    const bool ok = stopMotors(error);
+    // A pad that is away has nothing left to stop: its effects ended with the connection.
+    const bool ok = !link_.isOpen() || stopMotors(error);
     if (ok && stopGuard_ && !link_.running()) stopGuard_->dismiss();
     return ok;
 }

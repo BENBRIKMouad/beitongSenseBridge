@@ -451,7 +451,7 @@ void identityAcceptsBaseInfoReply() {
     assert(controller->connectionName() == "wired");
     assert(controller->selectionSummary() == "Betop KP70C over USB cable");
     const auto caps = controller->caps();
-    assert(!caps.pcmHaptics && !caps.reattach);
+    assert(!caps.pcmHaptics && caps.reattach);
     assert(controller->calibrationModel().empty());
 
     // Battery decoded from the golden 0x15 reply (75 %, charging).
@@ -1407,6 +1407,188 @@ void kp70cHasNoTriggerMotorOverride() {
     assert(err.str().find("--lt/--rt need trigger motors") != std::string::npos);
 }
 
+// ---- Coming back after a loss --------------------------------------------------
+
+HidDeviceInfo kp70cDongle(std::wstring path = L"betop-kp70c-dongle-vendor") {
+    return interfaceInfo(0x20BC, 0x5174, 0x00FF, 0x0003, std::move(path));
+}
+
+// A pad that can disappear and return: what is enumerated, which recorder answers on each
+// path, and whether XInput sees a pad.
+struct Returning {
+    std::shared_ptr<Recorder> first = std::make_shared<Recorder>();
+    std::vector<HidDeviceInfo> present;
+    std::vector<std::pair<std::wstring, std::shared_ptr<Recorder>>> pads;
+    std::vector<std::wstring> opened;
+    std::optional<unsigned int> inputIndex;
+    bool xinputReady = true;
+    std::unique_ptr<BetopController> controller;
+
+    explicit Returning(HidDeviceInfo info) {
+        Environment environment{};
+        environment.timing = fastTiming();
+        environment.enumerate = [this](std::string&) { return present; };
+        environment.openTransport = [this](const HidDeviceInfo& wanted, std::string& error) {
+            opened.push_back(wanted.path);
+            for (const auto& [path, recorder] : pads) {
+                if (path == wanted.path) return fakeTransport(wanted, recorder);
+            }
+            error = "fake open failure";
+            return TransportPtr{};
+        };
+        environment.openInput = [this](const HidDeviceInfo&, std::optional<unsigned int> index,
+                                       std::string& error)
+            -> std::unique_ptr<asb::platform::PhysicalInputSource> {
+            inputIndex = index;
+            if (xinputReady) return std::make_unique<FakeInputSource>();
+            error = "no XInput pad";
+            return {};
+        };
+        std::string error;
+        bool unanswered = false;
+        controller = BetopController::open(fakeTransport(std::move(info), first), {}, error,
+                                           unanswered, environment);
+        assert(controller);
+        assert(!controller->establishFeedbackBaseline(true));
+    }
+
+    // What the session does when the pad is lost.
+    HidDeviceInfo lose() {
+        const auto lost = controller->info();
+        controller->releaseFeedback();
+        controller->releaseTransport();
+        return lost;
+    }
+    std::shared_ptr<Recorder> plug(const HidDeviceInfo& info) {
+        auto recorder = std::make_shared<Recorder>();
+        present.push_back(info);
+        pads.emplace_back(info.path, recorder);
+        return recorder;
+    }
+};
+
+void lostPadReturnsOnTheSameInterface() {
+    Returning pad(kp70cDongle());
+    std::string error;
+    assert(pad.controller->startFeedback(error));
+    const auto lost = pad.lose();
+    assert(pad.first->transportsDestroyed == 1);
+    assert(!pad.controller->link().running());
+
+    // Nothing there yet: a plain "not yet", so the session keeps waiting.
+    assert(!pad.controller->reacquire(lost, true, {}, error));
+    assert(error == "the controller is not visible yet");
+
+    const auto back = pad.plug(kp70cDongle());
+    error.clear();
+    assert(pad.controller->reacquire(lost, true, {}, error));
+    assert(countCommand(back->snapshot(), 0x15) == 1);
+
+    // The session's order: neutral outputs, writer, then a new translator.
+    assert(!pad.controller->restoreFeedbackBaseline());
+    assert(pad.controller->resumeFeedbackWriter(error));
+    pad.controller->createFeedback({}, {});
+    pad.controller->beginRuntime(Clock::now());
+    assert(waitFor([&] { return countCommand(back->snapshot(), 0x21) >= 1; }, 1000ms));
+    assert(!pad.controller->feedbackFailed());
+    pad.controller->quiesceFeedback();
+    assertOnlyAllowListedWrites(back->snapshot());
+    assertPaced(back->snapshot());
+}
+
+void silentOrInputlessPadKeepsTheSessionWaiting() {
+    Returning pad(kp70cDongle());
+    const auto lost = pad.lose();
+    const auto back = pad.plug(kp70cDongle());
+
+    // The dongle stays plugged in while the pad is off: it opens, but nobody answers.
+    back->set([](Recorder& r) { r.answerBaseInfo = false; });
+    std::string error;
+    assert(!pad.controller->reacquire(lost, true, {}, error));
+    assert(error.find("0x15") != std::string::npos);
+    assert(back->transportsDestroyed == 1);
+
+    // It answers, but Windows has no XInput pad for it yet.
+    back->set([](Recorder& r) { r.answerBaseInfo = true; });
+    pad.xinputReady = false;
+    assert(!pad.controller->reacquire(lost, true, {}, error));
+    assert(error == "the controller is not sending input yet: no XInput pad");
+    assert(back->transportsDestroyed == 2);
+    // A failed attempt leaves the controller as it was: still the lost pad, still closed.
+    assert(pad.controller->info().path == lost.path);
+    assert(!pad.controller->resumeFeedbackWriter(error));
+
+    pad.xinputReady = true;
+    assert(pad.controller->reacquire(lost, true, {}, error));
+}
+
+void padMovesBetweenDongleAndCable() {
+    // Playing over the dongle, then plugging the cable in to charge. The dongle stays visible.
+    Returning pad(kp70cDongle());
+    const auto lost = pad.lose();
+    const auto dongle = pad.plug(kp70cDongle());
+    dongle->set([](Recorder& r) { r.answerBaseInfo = false; });
+    const auto cable = pad.plug(kp70cWired());
+    std::string error;
+    assert(pad.controller->reacquire(lost, true, {}, error));
+    assert(pad.controller->info().path == kp70cWired().path);
+    assert(pad.controller->describe() == "Betop KP70C (wired)");
+    assert(countCommand(cable->snapshot(), 0x15) == 1);
+}
+
+void anotherPadNeverTakesTheSessionOver() {
+    std::string error;
+    {
+        // A different model, even as the only pad.
+        Returning pad(kp70cDongle());
+        const auto lost = pad.lose();
+        pad.plug(kp70Wired());
+        assert(!pad.controller->reacquire(lost, true, {}, error));
+        assert(pad.opened.empty());
+    }
+    {
+        // The same model on the other connection, but the session started with several pads.
+        Returning pad(kp70cDongle());
+        const auto lost = pad.lose();
+        pad.plug(kp70cWired());
+        assert(!pad.controller->reacquire(lost, false, {}, error));
+        assert(pad.opened.empty());
+    }
+    {
+        // Two cabled pads of the model: no way to tell which one it was.
+        Returning pad(kp70cDongle());
+        const auto lost = pad.lose();
+        pad.plug(kp70cWired());
+        pad.plug(interfaceInfo(0x20BC, 0x5173, 0x00FF, 0x0003, L"second-kp70c"));
+        assert(!pad.controller->reacquire(lost, true, {}, error));
+        assert(pad.opened.empty());
+    }
+}
+
+void stoppingWhileThePadIsAwayIsClean() {
+    Returning pad(kp70cDongle());
+    pad.lose();
+    std::string error;
+    pad.controller->quiesceFeedback();
+    assert(pad.controller->resetRumble(error));  // nothing left to stop
+    assert(pad.controller->resetTriggers(true, error));
+    assert(error.empty());
+    assert(!pad.controller->feedbackFailure());
+}
+
+void reacquireStopsOnRequestAndKeepsTheXInputSlot() {
+    Returning pad(kp70cDongle());
+    std::string error;
+    assert(pad.controller->openInput(2U, error));
+    const auto lost = pad.lose();
+    const auto back = pad.plug(kp70cDongle());
+    assert(!pad.controller->reacquire(lost, true, [] { return true; }, error));
+    assert(back->writeCount() == 0);
+    pad.inputIndex.reset();
+    assert(pad.controller->reacquire(lost, true, {}, error));
+    assert(pad.inputIndex == 2U);
+}
+
 void kp70FamilyNeverSends0x56() {
     const auto run = runTrigger(triggerOptions("both", "vibration"), kp70Wired());
     assert(run.code == 0);
@@ -1448,6 +1630,12 @@ int main() {
     kp70cBaselineQuiesceAndGuardClearBothTriggers();
     kp70cHasNoTriggerMotorOverride();
     kp70FamilyNeverSends0x56();
+    lostPadReturnsOnTheSameInterface();
+    silentOrInputlessPadKeepsTheSessionWaiting();
+    padMovesBetweenDongleAndCable();
+    anotherPadNeverTakesTheSessionOver();
+    stoppingWhileThePadIsAwayIsClean();
+    reacquireStopsOnRequestAndKeepsTheXInputSlot();
     std::cout << "All Betop controller tests passed.\n";
     return 0;
 }

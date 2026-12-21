@@ -1118,12 +1118,12 @@ int commandBridgeTriggers(int argc, char** argv) {
         [&](asb::cli::PhysicalLossCause cause, std::string& failureMessage) -> LossOutcome {
         const auto lostAt = std::chrono::steady_clock::now();
         if (!reattachBudget.allows(lostAt)) {
-            failureMessage = "The physical APEX was lost too many times within 10 minutes; "
+            failureMessage = "The physical controller was lost too many times within 10 minutes; "
                              "automatic reattachment stopped.";
             return LossOutcome::GaveUp;
         }
         reattachBudget.record(lostAt);
-        std::cout << "Physical APEX lost ("
+        std::cout << "Physical controller lost ("
                   << asb::cli::describePhysicalLossCause(cause)
                   << "); the virtual DualSense stays connected. Waiting up to "
                   << options.reattachWindow.count() << " s for the controller." << std::endl;
@@ -1158,7 +1158,7 @@ int commandBridgeTriggers(int argc, char** argv) {
             const auto now = std::chrono::steady_clock::now();
             if (options.duration && now - started >= *options.duration) return LossOutcome::Stopped;
             if (now >= deadline) {
-                failureMessage = "The physical APEX did not return within " +
+                failureMessage = "The physical controller did not return within " +
                                  std::to_string(options.reattachWindow.count()) + " seconds.";
                 return LossOutcome::GaveUp;
             }
@@ -1166,7 +1166,7 @@ int commandBridgeTriggers(int argc, char** argv) {
                 disconnected = true;
                 if (sessionControl) sessionControl->markInterrupted(
                     asb::platform::SessionInterruption::VirtualDisconnected);
-                failureMessage = "The virtual DualSense disconnected while waiting for the physical APEX.";
+                failureMessage = "The virtual DualSense disconnected while waiting for the physical controller.";
                 return LossOutcome::GaveUp;
             }
             if (now >= nextKeepalive) {
@@ -1190,7 +1190,7 @@ int commandBridgeTriggers(int argc, char** argv) {
                     }
                 }
                 if (fatal) {
-                    failureMessage = "Could not reattach the physical APEX: " + bringUpError;
+                    failureMessage = "Could not reattach the physical controller: " + bringUpError;
                     return LossOutcome::GaveUp;
                 }
                 if (attached) {
@@ -1218,7 +1218,7 @@ int commandBridgeTriggers(int argc, char** argv) {
                     physicalLostTotal += lostFor;
                     if (sessionControl) sessionControl->clearProgress(
                         asb::platform::SessionProgress::PhysicalLost);
-                    std::cout << "Physical APEX reattached after " << lostFor.count()
+                    std::cout << "Physical controller reattached after " << lostFor.count()
                               << " ms: " << controller->describe()
                               << ", connection: " << controller->connectionName()
                               << "; the game keeps its virtual DualSense." << std::endl;
@@ -1227,7 +1227,7 @@ int commandBridgeTriggers(int argc, char** argv) {
                 const std::string reason = !attachError.empty() ? attachError : bringUpError;
                 if (!reason.empty() && reason != lastReported) {
                     lastReported = reason;
-                    std::cout << "Waiting for the physical APEX: " << reason << std::endl;
+                    std::cout << "Waiting for the physical controller: " << reason << std::endl;
                 }
                 nextScan = std::chrono::steady_clock::now() + asb::cli::kReattachPollInterval;
             }
@@ -1362,7 +1362,7 @@ int commandBridgeTriggers(int argc, char** argv) {
         } else if (inputStatus == asb::platform::PhysicalInputStatus::Timeout) {
             if (inputSource->eventDriven() && inputFreshness.expired(inputObservedAt)) {
                 inputProxyError =
-                    "The mandatory physical APEX input stream produced no fresh "
+                    "The mandatory physical controller input stream produced no fresh "
                     "report for one second.";
                 const auto outcome = handleLoss(
                     asb::cli::PhysicalLossCause::InputStale,
@@ -1387,8 +1387,8 @@ int commandBridgeTriggers(int argc, char** argv) {
                 inputStatus == asb::platform::PhysicalInputStatus::Disconnected;
             if (inputProxyError.empty()) {
                 inputProxyError = sourceDisconnected
-                    ? "The mandatory physical APEX input source disconnected."
-                    : "The mandatory physical APEX input source failed.";
+                    ? "The mandatory physical controller input source disconnected."
+                    : "The mandatory physical controller input source failed.";
             }
             const auto outcome = handleLoss(
                 sourceDisconnected ? asb::cli::PhysicalLossCause::InputDisconnected

@@ -227,6 +227,12 @@ machine gun (kicks) and bow (design doc, "Hardware check"). Next: try it in game
 real DualSense game), tune strengths, then T3.5 isolation and the T5.1 hardware matrix. Later, optional:
 Follow, and the `0x76` shoulder press feedback.
 
+**First full session, 2026-12-21 (KP70C on the dongle):** 73 s with the virtual DualSense and HidHide isolation active:
+ready in 459 ms, forwarding p99 135 us, no write failures. No game sent feedback in it, so trigger effects in a real game are
+still open. A lost Betop pad no longer ends the session: the bridge waits for it like it does for APEX 4/5, and accepts the same
+model on its other connection (dongle or cable). That is tested against fakes only; switching a real pad off and on, and plugging
+the cable in while playing over the dongle, still have to be tried.
+
 Helper analysis (2026-11-28, static only): Betop's app downloaded `btGameCenterDet.exe` (AI
 Adaptive turned on for FH5). It sends **live trigger effects with `0x56`** (`02 56 side type params…`:
 None, Race, Gun, Shot, Follow, Multiple, each value ≤ 100) straight to the pad, with no `0x62`/`0x13`

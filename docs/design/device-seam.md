@@ -112,7 +112,9 @@ and RGB blocks (`--apex-profile` / `--sync-lightbar` are refused with the existi
      dismiss the guard.
    - `createFeedback`/`handleFeedback`: T3.4 translator (rumble to grip, trigger effects
      to per-trigger motor patterns, audio envelope to grip via `HapticProcessor`).
-   - `caps()`: `{ .pcmHaptics = false, .reattach = false }`.
+   - `caps()`: `{ .pcmHaptics = false, .reattach = true }`. `reacquire` accepts the lost interface or,
+     when the session started with a single controller, the same model on its other connection
+     (dongle or cable). It waits until the pad answers `0x15` and has an XInput slot.
    - `calibrationModel()`: empty until a Betop calibration exists.
    - Never send a `forbidden_opcodes` byte; route every write through `BetopProtocol`.
 2. `betop::controllerFamily()`: `findCandidates` filters `platform::enumerateHidDevices`
