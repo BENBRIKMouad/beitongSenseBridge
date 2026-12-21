@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "неподвижен",
   "Loc_SteamAlreadyRunningTitle": "Steam уже был запущен",
   "Loc_SteamAlreadyRunningBody": "Steam был запущен при скрытии контроллера. Если вы видите повторяющиеся входные данные, полностью закройте Steam и снова откройте его, пока Bridge активен. Отключите Steam Input для игры.",
+  "Loc_CompetingAppTitle": "Запущено другое приложение для геймпада",
+  "Loc_CompetingAppBody": "Закройте {0}, пока Bridge активен. Это приложение может перехватить вибрацию и триггеры геймпада.",
   "Loc_ResetToDefault": "Сбросить по умолчанию",
   "Loc_GameTuningCustomize": "Настроить параметры для этой игры",
   "Loc_GameTuningUseGlobal": "Параметры по умолчанию",

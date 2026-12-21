@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "静止中",
   "Loc_SteamAlreadyRunningTitle": "Steamは既に実行中です",
   "Loc_SteamAlreadyRunningBody": "コントローラーが隠された時、Steamは既に実行中でした。重複した入力が見られる場合は、Steamを完全に終了してからBridgeがアクティブな状態で再度開いてください。ゲームのSteam Inputは無効にしてください。",
+  "Loc_CompetingAppTitle": "別のコントローラーアプリが実行中です",
+  "Loc_CompetingAppBody": "Bridgeの動作中は{0}を終了してください。コントローラーの振動やトリガーが奪われることがあります。",
   "Loc_ResetToDefault": "既定値に戻す",
   "Loc_GameTuningCustomize": "このゲームの設定をカスタマイズ",
   "Loc_GameTuningUseGlobal": "既定の設定",

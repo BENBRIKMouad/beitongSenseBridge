@@ -103,6 +103,7 @@ internal static class TrayLearningTests
             TestPidTrackingFastPathPerformance();
             TestMissPerformance(testRoot);
             TestSteamAlreadyRunningDetection();
+            TestCompetingAppsAreReported();
             TestInstallerIdentityIgnoresVersionResourcePadding(testRoot);
             TestStartupDiagnosticsReport();
             assertions += UpdatePackageTests.Run(testRoot);
@@ -2098,6 +2099,8 @@ internal static class TrayLearningTests
                 failureCode = int.Parse(parts[0], CultureInfo.InvariantCulture);
                 failureMessage = parts[1];
             }
+            var fakeStderr = Environment.GetEnvironmentVariable("ASB_TEST_FAKE_STDERR");
+            if (!string.IsNullOrEmpty(fakeStderr)) Console.Error.WriteLine(fakeStderr);
             progress.Write(0, 0x50534241u);
             progress.Write(4, 1u);
             foreach (uint stages in new uint[] { 1, 3, 7 })
@@ -3614,6 +3617,45 @@ internal static class TrayLearningTests
         {
             return false;
         }
+    }
+
+    private static void TestCompetingAppsAreReported()
+    {
+        // Exact engine line (competingHapticsEnginesWarning) as BridgeSession forwards it.
+        const string warning = "WARNING: BEITONG Betop app is running (betopgame.exe, aipan70.exe). It holds the " +
+            "controller and can send vibration to it while BeitongSenseBridge runs, and it can write controller " +
+            "settings to flash. Close it before a bridge session.";
+        Assert(string.Join("|", EngineSessionManager.ParseCompetingApps("[bridge] " + warning)) == "betopgame.exe|aipan70.exe",
+            "The competing apps were not read from the engine warning.");
+        Assert(EngineSessionManager.ParseCompetingApps("[bridge] Warning: Windows default-audio protection is unavailable").Length == 0 &&
+            EngineSessionManager.ParseCompetingApps(null).Length == 0, "Another engine line was taken for a competing app.");
+
+        var manager = new EngineSessionManager(() => Assembly.GetExecutingAssembly().Location,
+            "Local\\ASB.CompetingTest." + Guid.NewGuid().ToString("N"), () => false);
+        try
+        {
+            var reported = new List<string>();
+            var log = new List<string>();
+            manager.CompetingAppsRunning += apps => reported.Add(string.Join(",", apps));
+            manager.LogMessage += line => { lock (log) log.Add(line); };
+            string error;
+            Assert(manager.StartSession("Quiet Game", "standard", new TraySettings(), out error), "The session did not start: " + error);
+            manager.StopSession("Test stop");
+            Assert(reported.Count == 0, "A session without a competing app reported one.");
+
+            Environment.SetEnvironmentVariable("ASB_TEST_FAKE_STDERR", warning);
+            Assert(manager.StartSession("Busy Game", "standard", new TraySettings(), out error), "The session did not start: " + error);
+            manager.StopSession("Test stop");
+            Assert(reported.Count == 1 && reported[0] == "betopgame.exe,aipan70.exe", "The competing apps were not reported once.");
+            lock (log) Assert(log.Any(line => line == "[WARN] [bridge] " + warning), "The engine warning was logged as an error.");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASB_TEST_FAKE_STDERR", null);
+            manager.Dispose();
+        }
+        foreach (var language in new[] { "en", "es", "fr", "ja", "ko", "pt", "ru", "vi", "zh" })
+            Assert(ReadLanguage(language)["Loc_CompetingAppBody"].Contains("{0}"), "The app names are missing for " + language + ".");
     }
 
     private static void TestSteamAlreadyRunningDetection()

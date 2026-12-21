@@ -31,6 +31,19 @@ namespace ApexSenseBridgeTray.Services
             return true;
         }
 
+        // The engine prints one "WARNING: <app> is running (<exe>, <exe>). <advice>" line for each group of
+        // programs that drive the same controller (src/platform/CompetingHapticsEngines.cpp).
+        private static readonly Regex CompetingApps =
+            new Regex(@"WARNING: .+ is running \(([^()]+)\)\.", RegexOptions.CultureInvariant);
+
+        internal static string[] ParseCompetingApps(string line)
+        {
+            var match = CompetingApps.Match(line ?? string.Empty);
+            return match.Success
+                ? match.Groups[1].Value.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)
+                : new string[0];
+        }
+
         public bool CanRetryHidHideBusy
         {
             get
@@ -306,6 +319,8 @@ namespace ApexSenseBridgeTray.Services
         public event Action<string> SessionError;
         public event Action<string> LogMessage;
         public event Action SteamAlreadyRunning;
+        // Raised once per started session with the executables that compete for the controller.
+        public event Action<string[]> CompetingAppsRunning;
 
         public bool StartSession(string gameTitle, string profileName, TraySettings settings, out string error)
         {
@@ -389,12 +404,18 @@ namespace ApexSenseBridgeTray.Services
 
                 int timeoutSec = Math.Max(MinimumInitializationSeconds,
                     settings != null ? settings.InitializationTimeoutSeconds : 20);
+                var competingApps = new List<string>();
                 var session = BridgeSession.TryStart(
                     enginePath,
                     args,
                     TimeSpan.FromSeconds(timeoutSec),
                     msg => RaiseLogMessage(msg),
-                    err => RaiseLogMessage("[ERROR] " + err),
+                    err =>
+                    {
+                        lock (competingApps) competingApps.AddRange(ParseCompetingApps(err));
+                        bool warning = err != null && err.StartsWith("[bridge] WARNING", StringComparison.OrdinalIgnoreCase);
+                        RaiseLogMessage((warning ? "[WARN] " : "[ERROR] ") + err);
+                    },
                     out error, gameTitle, activeProfile, sessionDiscoveryName, progressChanged: state =>
                     {
                         if (state.Phase == SessionPhase.Failed) engineExitCode = state.ExitCode;
@@ -443,6 +464,10 @@ namespace ApexSenseBridgeTray.Services
                     }
                 }
                 catch { }
+
+                string[] competing;
+                lock (competingApps) competing = competingApps.ToArray();
+                if (competing.Length > 0) CompetingAppsRunning?.Invoke(competing);
 
                 var startHandler = SessionStarted;
                 if (startHandler != null)

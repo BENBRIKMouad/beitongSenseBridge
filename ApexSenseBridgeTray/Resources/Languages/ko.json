@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "정지됨",
   "Loc_SteamAlreadyRunningTitle": "Steam이 이미 실행 중입니다",
   "Loc_SteamAlreadyRunningBody": "컨트롤러가 숨겨졌을 때 Steam이 이미 실행 중이었습니다. 중복 입력이 보이면 Steam을 완전히 종료하고 Bridge가 활성화된 상태에서 다시 열어주세요. 게임에 대해 Steam Input을 비활성화하세요.",
+  "Loc_CompetingAppTitle": "다른 컨트롤러 앱이 실행 중입니다",
+  "Loc_CompetingAppBody": "Bridge가 실행되는 동안 {0}을(를) 종료하세요. 컨트롤러의 진동과 트리거를 가로챌 수 있습니다.",
   "Loc_ResetToDefault": "기본값으로 재설정",
   "Loc_GameTuningCustomize": "이 게임의 설정 사용자 지정",
   "Loc_GameTuningUseGlobal": "기본 설정",

@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "静止",
   "Loc_SteamAlreadyRunningTitle": "Steam已在运行",
   "Loc_SteamAlreadyRunningBody": "Steam在控制器被隐藏时已在运行。如果看到重复输入，请完全退出Steam，然后在Bridge活跃时重新打开它。对游戏禁用Steam Input。",
+  "Loc_CompetingAppTitle": "另一个手柄应用正在运行",
+  "Loc_CompetingAppBody": "Bridge 运行期间请关闭 {0}。它可能会抢占手柄的振动和扳机控制。",
   "Loc_ResetToDefault": "恢复默认值",
   "Loc_GameTuningCustomize": "自定义此游戏的设置",
   "Loc_GameTuningUseGlobal": "默认设置",

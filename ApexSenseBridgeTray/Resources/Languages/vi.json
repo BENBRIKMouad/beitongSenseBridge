@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "đứng yên",
   "Loc_SteamAlreadyRunningTitle": "Steam đã chạy trước đó",
   "Loc_SteamAlreadyRunningBody": "Steam đã chạy khi bộ điều khiển bị ẩn. Nếu bạn thấy đầu vào trùng lặp, hãy thoát hoàn toàn Steam và mở lại nó trong khi Bridge đang hoạt động. Vô hiệu hóa Steam Input cho trò chơi.",
+  "Loc_CompetingAppTitle": "Một ứng dụng tay cầm khác đang chạy",
+  "Loc_CompetingAppBody": "Hãy đóng {0} khi Bridge đang hoạt động. Ứng dụng này có thể chiếm quyền điều khiển rung và cò của tay cầm.",
   "Loc_ResetToDefault": "Đặt lại mặc định",
   "Loc_GameTuningCustomize": "Tùy chỉnh cài đặt cho trò chơi này",
   "Loc_GameTuningUseGlobal": "Cài đặt mặc định",

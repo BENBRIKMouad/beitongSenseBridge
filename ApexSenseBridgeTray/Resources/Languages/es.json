@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "inmóvil",
   "Loc_SteamAlreadyRunningTitle": "Steam ya estaba en ejecución",
   "Loc_SteamAlreadyRunningBody": "Steam estaba en ejecución cuando se ocultó el controlador. Si ve entradas duplicadas, cierre Steam por completo y reabralo mientras el bridge está activo. Mantenga Steam Input deshabilitado para el juego.",
+  "Loc_CompetingAppTitle": "Hay otra aplicación de mandos en ejecución",
+  "Loc_CompetingAppBody": "Cierre {0} mientras el bridge está activo. Puede tomar el control de la vibración y los gatillos del mando.",
   "Loc_ResetToDefault": "Restablecer valores predeterminados",
   "Loc_GameTuningCustomize": "Personalizar los ajustes de este juego",
   "Loc_GameTuningUseGlobal": "Ajustes predeterminados",

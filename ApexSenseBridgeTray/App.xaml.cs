@@ -264,6 +264,25 @@ namespace ApexSenseBridgeTray
                     }));
                 };
 
+                sessionManager.CompetingAppsRunning += (apps) =>
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        try
+                        {
+                            if (settings.EnableNotifications && notifyIcon != null)
+                            {
+                                notifyIcon.ShowBalloonTip(
+                                    6000,
+                                    LocalizationManager.Get("Loc_CompetingAppTitle"),
+                                    LocalizationManager.Format("Loc_CompetingAppBody", string.Join(", ", apps)),
+                                    ToolTipIcon.Warning);
+                            }
+                        }
+                        catch { }
+                    }));
+                };
+
                 sessionManager.LogMessage += (msg) =>
                 {
                     try

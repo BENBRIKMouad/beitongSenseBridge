@@ -450,6 +450,8 @@
   "Loc_GyroSensorStill": "stationary",
   "Loc_SteamAlreadyRunningTitle": "Steam was already running",
   "Loc_SteamAlreadyRunningBody": "Steam was running when the controller was hidden. If you see duplicate inputs, fully exit Steam and reopen it while the bridge is active. Keep Steam Input disabled for the game.",
+  "Loc_CompetingAppTitle": "Another controller app is running",
+  "Loc_CompetingAppBody": "Close {0} while the bridge runs. It can take over the controller's vibration and triggers.",
   "Loc_ResetToDefault": "Reset to default",
   "Loc_GameTuningCustomize": "Customize settings for this game",
   "Loc_GameTuningUseGlobal": "Default settings",
