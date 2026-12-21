@@ -23,14 +23,14 @@ namespace ApexSenseBridge
 
             if (TryDetectValue(game.Name, out profileType))
             {
-                reason = "nom Playnite « " + game.Name + " »";
+                reason = "Playnite name \"" + game.Name + "\"";
                 return true;
             }
 
             var installFolder = GetInstallFolderName(game.InstallDirectory);
             if (TryDetectValue(installFolder, out profileType))
             {
-                reason = "dossier d'installation « " + installFolder + " »";
+                reason = "install folder \"" + installFolder + "\"";
                 return true;
             }
 

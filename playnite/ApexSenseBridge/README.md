@@ -1,71 +1,74 @@
-# Extension Playnite Beitong Sense Bridge
+# Beitong Sense Bridge extension for Playnite
 
-Cette extension détecte automatiquement les jeux disposant d'un profil DualSense vérifié. Elle attend que l'APEX soit entièrement isolée et que la DualSense virtuelle soit prête avant d'autoriser Playnite à lancer le jeu, puis restaure proprement le contrôleur à l'arrêt.
+This extension detects games that have a verified DualSense profile. It waits until the controller is
+fully isolated and the virtual DualSense is ready before it lets Playnite start the game, then restores
+the controller when the game closes.
 
-Les jeux inconnus ou explicitement désactivés utilisent directement l'APEX en XInput natif et ne démarrent aucun processus BeitongSenseBridge.
+Unknown games, and games you disable, use the controller directly through XInput and start no
+Beitong Sense Bridge process.
 
-## Utilisation
+## Use
 
-1. Installer `BeitongSenseBridge-Setup.exe`, puis redémarrer Windows si l'installateur le demande.
-2. Lancer normalement un jeu reconnu depuis Playnite Bureau ou Plein écran : le profil est sélectionné automatiquement.
-3. Pour forcer un profil ou désactiver le bridge, faire un clic droit sur le jeu dans Playnite Bureau et ouvrir `Beitong Sense Bridge`.
+1. Install `BeitongSenseBridge-Setup.exe`, then restart Windows if the installer asks for it.
+2. Start a recognized game as usual from Playnite Desktop or Fullscreen: the profile is selected
+   automatically.
+3. To force a profile or turn the bridge off, right-click the game in Playnite Desktop and open
+   `Beitong Sense Bridge`.
 
-Le chemin du moteur est lu automatiquement dans `HKLM\Software\BeitongSenseBridge` après une installation normale. Pour une version portable ou installée dans un emplacement personnalisé, les réglages de l'extension permettent de sélectionner `BeitongSenseBridge.exe` ; ce chemin manuel est prioritaire. L'ancien index XInput est uniquement conservé pour migrer une configuration existante.
+After a normal installation the engine's path is read from `HKLM\Software\BeitongSenseBridge`. For a
+portable version or a custom location, select `BeitongSenseBridge.exe` in the extension settings; that
+path takes priority. The old XInput index is kept only to migrate an existing configuration.
 
-Pendant un profil DualSense, tous les sticks, boutons, gâchettes et directions transitent par le bridge ; HidHide empêche le jeu de voir les interfaces physiques. Si cette isolation ou le proxy intégral échoue, le lancement est annulé.
+During a DualSense profile, every stick, button, trigger and direction goes through the bridge, and
+HidHide keeps the game from seeing the physical interfaces. If the isolation or the full input proxy
+fails, the game start is cancelled.
 
-La version 0.6.2 empêche le Tray et l'extension Playnite de terminer ou de
-remplacer leurs sessions respectives. Il reste recommandé de n'utiliser qu'un
-seul mode d'automatisation pour un jeu afin d'éviter les notifications en double
-et des événements de cycle de vie ambigus.
+The Tray and the Playnite extension never end or replace each other's sessions. Use only one of them to
+automate a given game, to avoid duplicate notifications and ambiguous start and stop events.
 
-Si Flydigi Space Station est installé, son service de mapping vérifié reste
-autorisé par HidHide. Les boutons arrière M1–M4 doivent être assignés dans Space
-Station à des boutons standards ou à des entrées clavier/souris ; une DualSense
-virtuelle standard ne peut pas les exposer comme quatre boutons indépendants.
+If Flydigi Space Station is installed, its verified mapping service stays allowed through HidHide. Assign
+the rear buttons M1 to M4 in Space Station to standard buttons or to keyboard or mouse input; a standard
+virtual DualSense can't expose them as four separate buttons.
 
-À la fermeture du jeu, l'extension neutralise d'abord la DualSense virtuelle et le moteur attend le relâchement des commandes avant de rendre l'APEX physique visible. Une fenêtre anti-rebond de quatre secondes bloque aussi un faux second lancement du même jeu provoqué par un appui `A/Cross` résiduel dans l'interface Plein écran.
+When the game closes, the extension first neutralizes the virtual DualSense, and the engine waits until
+the controls are released before it makes the physical controller visible again. A four-second window also
+blocks a false second start of the same game caused by a leftover `A/Cross` press in Fullscreen mode.
 
-Le profil Spider-Man 2 ajoute uniquement les gestes tactiles vérifiés. Il ne modifie aucun réglage du jeu et fonctionne lorsque Steam est déjà ouvert.
+The Spider-Man 2 profile adds only the verified touchpad gestures. It changes no game setting and works
+when Steam is already open.
 
-Les profils tactiles disponibles sont Spider-Man 2, Miles Morales, Ghost of
-Tsushima, Warframe et Death Stranding 2. Un jeu inconnu ne reçoit aucun swipe synthétique : `View`
-reste simplement le clic du touchpad. Le profil Warframe suppose le layout Xbox
-par défaut et doit rester désactivé si les boutons du jeu ont été remappés.
+The touchpad profiles are Spider-Man 2, Miles Morales, Ghost of Tsushima, Warframe, Death Stranding 2 and
+Alan Wake 2. An unknown game gets no synthetic swipe: `View` stays the plain touchpad click. The Warframe
+profile assumes the default Xbox layout; keep it off if you remapped the game's buttons.
 
-Dans Death Stranding 2, `View/Back` clique sur la moitié droite du pavé tactile
-et transmet le maintien sans délai pour les Likes, la communication et le
-changement d'icône. `LB + Menu` clique sur la moitié gauche pour le mode photo ;
-la combinaison reste consommée jusqu'au relâchement des deux touches. `LB` et
-`Menu` seuls restent inchangés. Le profil suppose les commandes par défaut et
-reste à valider en jeu.
+In Death Stranding 2, `View/Back` clicks the right half of the touchpad and passes a hold through without
+delay, for Likes, communication and changing the icon. `LB + Menu` clicks the left half for photo mode;
+the combination stays consumed until both buttons are released. `LB` and `Menu` alone are unchanged. The
+profile assumes the default controls and still has to be checked in the game.
 
-Dans Spider-Man 2, un appui long sur D-pad haut ouvre l'appareil photo par swipe
-up ; l'appui long suivant le range par swipe down. Cette alternance est
-automatique et l'appui court sur D-pad haut reste inchangé.
+In Spider-Man 2, a long press on D-pad up opens the camera with a swipe up, and the next long press puts
+it away with a swipe down. A short press on D-pad up is unchanged.
 
-La détection compare une version normalisée du titre Playnite, puis le nom du
-dossier d'installation. Un override manuel est toujours prioritaire. Le choix
-`Désactiver pour ce jeu` est persistant ; `Utiliser la détection automatique`
-supprime cet override. La détection globale peut aussi être coupée dans les
-paramètres de l'extension.
+Detection compares a normalized form of the Playnite title, then the name of the install folder. A manual
+override always takes priority. `Disabled` is remembered; `Automatic` removes the override. You can also
+turn detection off entirely in the extension settings.
 
-## Compilation
+## Vibration strength
 
-La force des vibrations des poignées est réglable de 0 à 200 % dans les
-paramètres de l'extension, avec 100 % par défaut. Au-delà de 100 %, le moteur
-amplifie uniquement les vibrations conventionnelles APEX 4/5, sans dépasser
-la commande moteur 255. Sur APEX 6, ce réglage commun reste plafonné à 100 %.
-Le seuil haptique et la résistance des gâchettes restent indépendants ; le gain
-ne restaure pas l'audio filtré par le seuil. L'intensité sauvegardée dans Space
-Station reste influente. Commencer par une augmentation modérée et relancer
-la session pour appliquer le réglage. Aucun gain automatique ou par jeu n'est
-ajouté.
+Grip vibration goes from 0 to 200%, with 100% as the default. Above 100%, the engine only boosts
+conventional vibration, up to the motor command limit of 255. On an APEX 6 the setting stays capped at
+100%. The haptic threshold and the trigger resistance are separate, and the boost does not bring back
+audio removed by the threshold. On APEX controllers the intensity saved in Space Station still affects
+the result. Start with a modest increase, and restart the session to apply it.
 
-Le projet cible .NET Framework 4.6.2 et Playnite SDK 6.16. Depuis la racine du dépôt :
+## Build
+
+The project targets .NET Framework 4.6.2 and Playnite SDK 6.16. From the repository root:
 
 ```powershell
 .\scripts\build-playnite-extension.ps1
 ```
 
-Le script utilise l'installation Playnite locale lorsqu'elle existe. Sur une machine de CI vierge, il télécharge et vérifie le paquet NuGet officiel PlayniteSDK épinglé, puis crée le paquet `.pext` compatible avec l'installateur ZIP officiel de Playnite.
+The script uses the local Playnite installation when there is one. On a clean CI machine it downloads and
+verifies the pinned official PlayniteSDK NuGet package, then creates the `.pext` package that Playnite's
+official ZIP installer accepts.

@@ -37,7 +37,7 @@ namespace ApexSenseBridge
                 byName.TryGetValue(normalizedName, out entry))
             {
                 profileType = ParseProfile(entry.Profile);
-                reason = "catalogue vérifié (« " + entry.Title + " »)";
+                reason = "verified catalog (\"" + entry.Title + "\")";
                 return true;
             }
 
@@ -49,7 +49,7 @@ namespace ApexSenseBridge
                 bySteamAppId.TryGetValue(steamAppId, out entry))
             {
                 profileType = ParseProfile(entry.Profile);
-                reason = "Steam AppID vérifié " + steamAppId;
+                reason = "verified Steam AppID " + steamAppId;
                 return true;
             }
 
@@ -57,7 +57,7 @@ namespace ApexSenseBridge
             if (!string.IsNullOrEmpty(folder) && byName.TryGetValue(folder, out entry))
             {
                 profileType = ParseProfile(entry.Profile);
-                reason = "dossier reconnu (« " + entry.Title + " »)";
+                reason = "recognized folder (\"" + entry.Title + "\")";
                 return true;
             }
             return false;

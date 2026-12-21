@@ -33,7 +33,7 @@
 
             <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,16"
                        TextWrapping="Wrap"
-                       Text="BeitongSenseBridge détecte automatiquement les jeux disposant d'un profil vérifié. Il masque alors les interfaces physiques de l'APEX, puis attend que la DualSense virtuelle soit prête. Les titres inconnus et les jeux explicitement désactivés conservent le chemin XInput natif." />
+                       Text="Beitong Sense Bridge detects games that have a verified profile. It hides the physical controller and waits until the virtual DualSense is ready. Unknown games, and games you disable, keep using the controller directly through XInput." />
 
             <!-- Installation Status -->
             <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,12,10"
@@ -44,39 +44,39 @@
                            Text="{Binding InstalledExecutablePath}" />
                 <DockPanel Margin="0,8,0,0" LastChildFill="True">
                     <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,4"
-                            Content="Détection automatique"
+                            Content="Detect automatically"
                             Command="{Binding UseAutomaticInstallationCommand}" />
                     <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,4"
-                            Content="Parcourir…"
+                            Content="Browse…"
                             Command="{Binding BrowseForExecutableCommand}" />
                     <TextBox VerticalContentAlignment="Center"
                              Text="{Binding ConfiguredExecutablePath, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Chemin facultatif vers BeitongSenseBridge.exe pour une installation portable ou personnalisée" />
+                             ToolTip="Optional path to BeitongSenseBridge.exe, for a portable or custom installation" />
                 </DockPanel>
             </StackPanel>
 
             <!-- Updates Section -->
             <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,4,12,14"
-                       VerticalAlignment="Top" Text="Mises à jour"
+                       VerticalAlignment="Top" Text="Updates"
                        Visibility="{Binding UpdateCheckAvailable, Converter={StaticResource BoolToVis}}" />
             <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,14"
                         Visibility="{Binding UpdateCheckAvailable, Converter={StaticResource BoolToVis}}">
                 <DockPanel LastChildFill="False" Margin="0,0,0,6">
-                    <TextBlock Text="Version actuelle :" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8" />
+                    <TextBlock Text="Current version:" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8" />
                     <TextBlock Text="{Binding CurrentVersionDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
-                    <Button Content="Rechercher une mise à jour" Padding="10,4"
+                    <Button Content="Check for updates" Padding="10,4"
                             Command="{Binding CheckForUpdatesCommand}"
                             IsEnabled="{Binding IsCheckingForUpdate, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
                 </DockPanel>
 
                 <CheckBox Margin="0,4,0,6"
                           IsChecked="{Binding Settings.AutoCheckUpdates}"
-                          Content="Vérifier automatiquement les mises à jour GitHub au démarrage de Playnite" />
+                          Content="Check GitHub for updates when Playnite starts" />
 
                 <CheckBox Margin="0,0,0,6"
                           Visibility="{Binding VersionStatsAvailable, Converter={StaticResource BoolToVis}}"
                           IsChecked="{Binding Settings.SendVersionStats}"
-                          Content="Statistiques de version anonymes (version de l'extension et identifiant d'installation aléatoire, sans adresse IP)" />
+                          Content="Anonymous version statistics (extension version and a random installation ID, no IP address)" />
 
                 <!-- Update Status Message -->
                 <TextBlock Text="{Binding UpdateCheckStatus}" TextWrapping="Wrap" Margin="0,4,0,6"
@@ -84,10 +84,10 @@
 
                 <!-- Action Button when Update is Available -->
                 <StackPanel Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}" Margin="0,4,0,0">
-                    <Button Content="Mettre à jour" Padding="12,6"
+                    <Button Content="Update" Padding="12,6"
                             FontWeight="SemiBold" HorizontalAlignment="Left" Margin="0,0,0,3"
                             Command="{Binding DownloadAndInstallUpdateCommand}" />
-                    <TextBlock Text="Met à jour automatiquement le moteur et l'extension."
+                    <TextBlock Text="Updates the engine and the extension."
                                Opacity="0.7" FontSize="11" Margin="0,0,0,6" />
                     <ProgressBar Height="14" Minimum="0" Maximum="100" Margin="0,4,0,0"
                                  Value="{Binding DownloadProgress}"
@@ -97,76 +97,76 @@
 
             <!-- Automatic Profiles -->
             <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Profils automatiques" />
+                       VerticalAlignment="Center" Text="Automatic profiles" />
             <CheckBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,10"
                       IsChecked="{Binding Settings.EnableAutomaticProfiles}"
-                      Content="Détecter automatiquement les profils vérifiés au lancement des jeux" />
+                      Content="Detect verified profiles when a game starts" />
 
             <!-- Rumble Settings -->
             <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Vibrations" />
+                       VerticalAlignment="Center" Text="Vibration" />
             <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,10">
                 <CheckBox IsChecked="{Binding Settings.EnableRumble}"
-                          Content="Activer les vibrations des poignées et l'haptique audio" />
+                          Content="Enable grip vibration and audio haptics" />
                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                    <TextBlock Text="Force (%)" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Strength (%)" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox x:Name="TxtVibrationStrength" Width="60" Text="{Binding Settings.VibrationStrengthPercent, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="APEX 4/5 : 0–200 %, 100 % par défaut ; APEX 6 limité à 100 %. La résistance des gâchettes et le seuil restent indépendants. Commencer par une hausse modérée ; l'intensité Space Station reste influente." />
+                             ToolTip="0 to 200%, default 100%. APEX 6 stays at 100% or less. Trigger resistance and the threshold are separate. Start with a modest increase. On APEX controllers, the Space Station intensity still affects the result." />
                 </StackPanel>
             </StackPanel>
 
             <!-- Lightbar Settings -->
             <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Barre lumineuse" />
+                       VerticalAlignment="Center" Text="Lightbar" />
             <StackPanel Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,10">
                 <CheckBox IsChecked="{Binding Settings.SyncLightbar}"
-                          Content="Synchroniser les LED avec la barre lumineuse DualSense (RVB)" />
+                          Content="Match the LEDs to the DualSense lightbar (RGB)" />
                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                    <TextBlock Text="Luminosité max. (%)" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Max. brightness (%)" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox x:Name="TxtLightbarBrightness" Width="60" Text="{Binding Settings.LightbarBrightnessPercent, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="APEX 5 : 0–100 %, 100 % par défaut. La couleur suit le jeu ; la luminosité reste celle enregistrée dans Space Station, plafonnée par cette valeur." />
+                             ToolTip="APEX 5: 0 to 100%, default 100%. The color follows the game. The brightness stays the one saved in Space Station, capped by this value." />
                 </StackPanel>
             </StackPanel>
 
             <!-- Haptic Threshold -->
             <TextBlock Grid.Row="6" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Seuil haptique APEX 4/5 (%)" ToolTip="APEX 6 Pro utilise automatiquement un seuil de 0, sans modifier ce réglage." />
+                       VerticalAlignment="Center" Text="Haptic threshold (%)" ToolTip="The APEX 6 Pro always uses a threshold of 0, without changing this setting." />
             <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10"
                      MaxWidth="100" HorizontalAlignment="Left"
                      Text="{Binding Settings.HapticThresholdPercent, UpdateSourceTrigger=PropertyChanged}" />
 
             <!-- Apex 4 gyro calibration -->
             <TextBlock Grid.Row="7" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Gyroscope Apex 4 (%)" />
+                       VerticalAlignment="Center" Text="Apex 4 gyro (%)" />
             <TextBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10"
                      MaxWidth="100" HorizontalAlignment="Left"
                      Text="{Binding Settings.Apex4GyroStrengthPercent, UpdateSourceTrigger=PropertyChanged}" />
 
             <TextBlock Grid.Row="8" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Correction lacet Apex 4 (%)" />
+                       VerticalAlignment="Center" Text="Apex 4 yaw correction (%)" />
             <TextBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10"
                      MaxWidth="100" HorizontalAlignment="Left"
                      Text="{Binding Settings.Apex4GyroYawStrengthPercent, UpdateSourceTrigger=PropertyChanged}" />
 
             <!-- Init Timeout -->
             <TextBlock Grid.Row="9" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Délai d'initialisation (s)" />
+                       VerticalAlignment="Center" Text="Startup timeout (s)" />
             <TextBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10"
                      MaxWidth="100" HorizontalAlignment="Left"
                      Text="{Binding Settings.InitializationTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
 
             <TextBlock Grid.Row="10" Grid.Column="0" Margin="0,4,12,10"
-                       VerticalAlignment="Center" Text="Gâchettes APEX 5" />
+                       VerticalAlignment="Center" Text="APEX 5 triggers" />
             <CheckBox x:Name="ChkZoneEmulation" Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,10"
                       IsChecked="{Binding Settings.ZoneEmulation}"
-                      Content="Émuler les effets de gâchette DualSense (force par zone, vibration, rythmes)"
-                      ToolTip="Désactiver pour revenir au comportement précédent (un seul profil de gâchette par effet)." />
+                      Content="Emulate DualSense trigger effects (force per zone, vibration, rhythms)"
+                      ToolTip="Turn off to use the previous behavior (one trigger profile per effect)." />
 
             <!-- Enabled Profiles Header -->
             <StackPanel Grid.Row="11" Grid.ColumnSpan="3" Margin="0,12,0,8">
-                <TextBlock FontWeight="SemiBold" Text="Overrides manuels" />
+                <TextBlock FontWeight="SemiBold" Text="Manual overrides" />
                 <TextBlock Margin="0,4,0,0" Opacity="0.75" TextWrapping="Wrap"
-                           Text="La liste reste vide quand tout est automatique. Clic droit sur un jeu → BeitongSenseBridge pour régler séparément l’activation, le remapping tactile et le profil matériel APEX." />
+                           Text="This list stays empty while everything is automatic. Right-click a game → Beitong Sense Bridge to set its activation, touchpad remapping and APEX onboard profile." />
             </StackPanel>
 
             <!-- Profiles Grid -->
@@ -175,10 +175,10 @@
                       CanUserDeleteRows="False" IsReadOnly="True"
                       ItemsSource="{Binding Settings.Profiles}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Jeu" Width="*" Binding="{Binding GameName}" />
+                    <DataGridTextColumn Header="Game" Width="*" Binding="{Binding GameName}" />
                     <DataGridTextColumn Header="Activation" Width="110" Binding="{Binding ActivationDisplayName}" />
-                    <DataGridTextColumn Header="Remapping tactile" Width="180" Binding="{Binding RemappingDisplayName}" />
-                    <DataGridTextColumn Header="Profil APEX" Width="150" Binding="{Binding ApexProfileDisplayName}" />
+                    <DataGridTextColumn Header="Touchpad remapping" Width="180" Binding="{Binding RemappingDisplayName}" />
+                    <DataGridTextColumn Header="APEX profile" Width="150" Binding="{Binding ApexProfileDisplayName}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Grid>

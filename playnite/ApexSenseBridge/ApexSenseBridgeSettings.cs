@@ -103,15 +103,15 @@ namespace ApexSenseBridge
 
         [DontSerialize]
         public string ApexProfileDisplayName => ApexProfileSlot == 0
-            ? "Conserver le profil actuel"
-            : "Profil " + ApexProfileSlot;
+            ? "Keep the current profile"
+            : "Profile " + ApexProfileSlot;
 
         public static string GetProfileDisplayName(BridgeProfileType type)
         {
             switch (type)
             {
                 case BridgeProfileType.StandardDualSense:
-                    return "DualSense standard";
+                    return "Standard DualSense";
                 case BridgeProfileType.SpiderMan2:
                     return "Spider-Man 2";
                 case BridgeProfileType.MilesMorales:
@@ -119,13 +119,13 @@ namespace ApexSenseBridge
                 case BridgeProfileType.GhostOfTsushima:
                     return "Ghost of Tsushima";
                 case BridgeProfileType.Warframe:
-                    return "Warframe (layout Xbox par défaut)";
+                    return "Warframe (default Xbox layout)";
                 case BridgeProfileType.DeathStranding2:
                     return "Death Stranding 2: On the Beach";
                 case BridgeProfileType.AlanWake2:
                     return "Alan Wake 2";
                 case BridgeProfileType.Disabled:
-                    return "Désactivé (override manuel)";
+                    return "Disabled (manual override)";
                 default:
                     return type.ToString();
             }
@@ -136,11 +136,11 @@ namespace ApexSenseBridge
             switch (mode)
             {
                 case BridgeActivationMode.Enabled:
-                    return "Activé";
+                    return "Enabled";
                 case BridgeActivationMode.Disabled:
-                    return "Désactivé";
+                    return "Disabled";
                 default:
-                    return "Automatique";
+                    return "Automatic";
             }
         }
 
@@ -149,7 +149,7 @@ namespace ApexSenseBridge
             switch (mode)
             {
                 case TouchpadRemappingMode.None:
-                    return "Aucun";
+                    return "None";
                 case TouchpadRemappingMode.SpiderMan2:
                     return "Spider-Man 2";
                 case TouchpadRemappingMode.MilesMorales:
@@ -163,7 +163,7 @@ namespace ApexSenseBridge
                 case TouchpadRemappingMode.AlanWake2:
                     return "Alan Wake 2";
                 default:
-                    return "Automatique";
+                    return "Automatic";
             }
         }
     }
@@ -453,7 +453,7 @@ namespace ApexSenseBridge
             get
             {
                 var path = plugin.ResolveBridgeExecutable(Settings);
-                return string.IsNullOrWhiteSpace(path) ? "Non installé" : path;
+                return string.IsNullOrWhiteSpace(path) ? "Not installed" : path;
             }
         }
 
@@ -463,12 +463,12 @@ namespace ApexSenseBridge
             {
                 if (InstallLocator.IsEngine(ConfiguredExecutablePath))
                 {
-                    return "Exécutable BeitongSenseBridge configuré manuellement";
+                    return "BeitongSenseBridge.exe selected manually";
                 }
 
                 return string.IsNullOrWhiteSpace(plugin.ResolveBridgeExecutable(Settings))
-                    ? "Installation BeitongSenseBridge introuvable"
-                    : "Installation détectée automatiquement";
+                    ? "Beitong Sense Bridge installation not found"
+                    : "Installation detected automatically";
             }
         }
 
@@ -501,7 +501,7 @@ namespace ApexSenseBridge
         private void BrowseForExecutable()
         {
             var selectedPath = plugin.PlayniteApi.Dialogs.SelectFile(
-                "Beitong Sense Bridge|BeitongSenseBridge.exe|Exécutables Windows|*.exe");
+                "Beitong Sense Bridge|BeitongSenseBridge.exe|Windows programs|*.exe");
             if (string.IsNullOrWhiteSpace(selectedPath))
             {
                 return;
@@ -510,7 +510,7 @@ namespace ApexSenseBridge
             if (!InstallLocator.IsEngine(selectedPath))
             {
                 plugin.PlayniteApi.Dialogs.ShowErrorMessage(
-                    "Sélectionnez le fichier BeitongSenseBridge.exe du dossier d'installation ou de la version portable.",
+                    "Select BeitongSenseBridge.exe in the installation folder or in the portable version.",
                     "Beitong Sense Bridge");
                 return;
             }
@@ -542,7 +542,7 @@ namespace ApexSenseBridge
             if (IsCheckingForUpdate || !UpdateManager.IsAvailable) return;
 
             IsCheckingForUpdate = true;
-            UpdateCheckStatus = "Recherche de mise à jour sur GitHub...";
+            UpdateCheckStatus = "Checking GitHub for updates...";
 
             try
             {
@@ -557,7 +557,7 @@ namespace ApexSenseBridge
                 else if (result.IsUpdateAvailable && UpdateManager.IsRestartPending)
                 {
                     IsUpdateAvailable = false;
-                    UpdateCheckStatus = "Mise à jour déjà appliquée. Redémarrez Playnite pour finaliser.";
+                    UpdateCheckStatus = "The update is already applied. Restart Playnite to finish.";
                 }
                 else if (result.IsUpdateAvailable)
                 {
@@ -565,17 +565,17 @@ namespace ApexSenseBridge
                     AvailableUpdateVersion = result.TagName;
                     AvailableUpdateSetupUrl = result.SetupDownloadUrl;
                     availableUpdatePackageUrl = result.UpdatePackageUrl;
-                    UpdateCheckStatus = $"Mise à jour disponible : {result.TagName}";
+                    UpdateCheckStatus = $"Update available: {result.TagName}";
                 }
                 else
                 {
                     IsUpdateAvailable = false;
-                    UpdateCheckStatus = $"Vous utilisez la dernière version ({CurrentVersionDisplay}).";
+                    UpdateCheckStatus = $"You have the latest version ({CurrentVersionDisplay}).";
                 }
             }
             catch (Exception ex)
             {
-                UpdateCheckStatus = $"Erreur : {ex.Message}";
+                UpdateCheckStatus = $"Error: {ex.Message}";
                 logger.Error(ex, "Failed manual update check.");
             }
             finally
@@ -590,14 +590,14 @@ namespace ApexSenseBridge
 
             IsDownloadingUpdate = true;
             DownloadProgress = 0;
-            UpdateCheckStatus = "Préparation de la mise à jour...";
+            UpdateCheckStatus = "Preparing the update...";
 
             try
             {
                 var progress = new Progress<double>(p =>
                 {
                     DownloadProgress = p;
-                    UpdateCheckStatus = $"Téléchargement en cours : {p:0}%";
+                    UpdateCheckStatus = $"Downloading: {p:0}%";
                 });
                 var status = new Progress<string>(text => UpdateCheckStatus = text);
 
@@ -613,24 +613,24 @@ namespace ApexSenseBridge
                 switch (outcome.Outcome)
                 {
                     case UpdateInstallOutcome.Installed:
-                        UpdateCheckStatus = "Mise à jour installée avec succès. Redémarrez Playnite pour finaliser.";
+                        UpdateCheckStatus = "Update installed. Restart Playnite to finish.";
                         plugin.PlayniteApi.Dialogs.ShowMessage(
-                            "La mise à jour d'BeitongSenseBridge a été installée avec succès.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.",
-                            "Beitong Sense Bridge - Mise à jour");
+                            "The Beitong Sense Bridge update was installed.\n\nRestart Playnite to load the new version of the extension.",
+                            "Beitong Sense Bridge - Update");
                         break;
                     case UpdateInstallOutcome.InstalledRestartRequired:
                         IsUpdateAvailable = false;
-                        UpdateCheckStatus = "Mise à jour installée avec succès. Redémarrez Playnite pour finaliser.";
-                        plugin.PlayniteApi.Dialogs.ShowMessage(outcome.Message, "Beitong Sense Bridge - Mise à jour");
+                        UpdateCheckStatus = "Update installed. Restart Playnite to finish.";
+                        plugin.PlayniteApi.Dialogs.ShowMessage(outcome.Message, "Beitong Sense Bridge - Update");
                         break;
                     default:
-                        UpdateCheckStatus = outcome.Message ?? "Échec du lancement de l'installation.";
+                        UpdateCheckStatus = outcome.Message ?? "The installation could not start.";
                         break;
                 }
             }
             catch (Exception ex)
             {
-                UpdateCheckStatus = $"Erreur lors du téléchargement/installation : {ex.Message}";
+                UpdateCheckStatus = $"Download or installation failed: {ex.Message}";
                 logger.Error(ex, "Failed to download and install update.");
             }
             finally
@@ -662,33 +662,33 @@ namespace ApexSenseBridge
             errors = new List<string>();
             if (string.IsNullOrWhiteSpace(plugin.ResolveBridgeExecutable(Settings)))
             {
-                errors.Add("BeitongSenseBridge est introuvable. Installez-le ou sélectionnez BeitongSenseBridge.exe dans les réglages de l'extension.");
+                errors.Add("Beitong Sense Bridge was not found. Install it, or select BeitongSenseBridge.exe in the extension settings.");
             }
             if (Settings.HapticThresholdPercent < 0 || Settings.HapticThresholdPercent > 95)
             {
-                errors.Add("Le seuil haptique doit être compris entre 0 et 95.");
+                errors.Add("The haptic threshold must be between 0 and 95.");
             }
             if (Settings.VibrationStrengthPercent < 0 || Settings.VibrationStrengthPercent > 200)
             {
-                errors.Add("La force des vibrations doit être comprise entre 0 et 200 (APEX 6 limité à 100).");
+                errors.Add("The vibration strength must be between 0 and 200 (APEX 6 stays at 100 or less).");
             }
             if (Settings.LightbarBrightnessPercent < 0 || Settings.LightbarBrightnessPercent > 100)
             {
-                errors.Add("La luminosité maximale de la barre lumineuse doit être comprise entre 0 et 100.");
+                errors.Add("The maximum lightbar brightness must be between 0 and 100.");
             }
             if (Settings.Apex4GyroStrengthPercent < 25 ||
                 Settings.Apex4GyroStrengthPercent > 400)
             {
-                errors.Add("La sensibilité du gyroscope Apex 4 doit être comprise entre 25 et 400.");
+                errors.Add("The Apex 4 gyro sensitivity must be between 25 and 400.");
             }
             if (Settings.Apex4GyroYawStrengthPercent < 25 ||
                 Settings.Apex4GyroYawStrengthPercent > 400)
             {
-                errors.Add("La correction du lacet Apex 4 doit être comprise entre 25 et 400.");
+                errors.Add("The Apex 4 yaw correction must be between 25 and 400.");
             }
             if (Settings.InitializationTimeoutSeconds < 5 || Settings.InitializationTimeoutSeconds > 60)
             {
-                errors.Add("Le délai d'initialisation doit être compris entre 5 et 60 secondes.");
+                errors.Add("The startup timeout must be between 5 and 60 seconds.");
             }
             return errors.Count == 0;
         }

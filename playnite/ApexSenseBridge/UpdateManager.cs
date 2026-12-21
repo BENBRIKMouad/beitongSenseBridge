@@ -108,7 +108,7 @@ namespace ApexSenseBridge
         private const string ReplacedSuffix = ".old";
         private const string PackageTempPrefix = "BeitongSenseBridge-Update-";
         private const string PlayniteStagingPrefix = "BeitongSenseBridge-PlayniteUpdate-";
-        private const string SessionActiveMessage = "Une session BeitongSenseBridge est active (un jeu est en cours). Fermez le jeu puis relancez la mise à jour.";
+        private const string SessionActiveMessage = "A Beitong Sense Bridge session is active (a game is running). Close the game, then start the update again.";
         private const int IoRetryCount = 6;
         private const int UpdaterWaitMilliseconds = 5 * 60 * 1000;
         private const int UpdaterExitPackageRejected = 3;
@@ -196,7 +196,7 @@ namespace ApexSenseBridge
             };
             if (!IsAvailable)
             {
-                result.ErrorMessage = "La recherche de mises à jour est désactivée dans cette version.";
+                result.ErrorMessage = "Update checks are switched off in this version.";
                 return result;
             }
 
@@ -210,7 +210,7 @@ namespace ApexSenseBridge
                     var response = await RequestLatestAsync(client, currentVersion, installId).ConfigureAwait(false);
                     if (!response.IsSuccessStatusCode)
                     {
-                        result.ErrorMessage = $"Erreur HTTP {(int)response.StatusCode} lors de la requête GitHub.";
+                        result.ErrorMessage = $"GitHub answered with HTTP error {(int)response.StatusCode}.";
                         logger.Warn($"GitHub release check returned status: {response.StatusCode}");
                         return result;
                     }
@@ -220,14 +220,14 @@ namespace ApexSenseBridge
 
                     if (release == null || string.IsNullOrWhiteSpace(release.TagName))
                     {
-                        result.ErrorMessage = "Réponse de l'API GitHub vide ou invalide.";
+                        result.ErrorMessage = "The GitHub answer was empty or invalid.";
                         return result;
                     }
 
                     var remoteVersion = ParseVersionFromTag(release.TagName);
                     if (remoteVersion == null)
                     {
-                        result.ErrorMessage = $"Impossible d'analyser le tag de version : {release.TagName}";
+                        result.ErrorMessage = $"The version tag could not be read: {release.TagName}";
                         return result;
                     }
 
@@ -270,7 +270,7 @@ namespace ApexSenseBridge
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to check for BeitongSenseBridge updates.");
-                result.ErrorMessage = $"Erreur : {ex.Message}";
+                result.ErrorMessage = $"Error: {ex.Message}";
                 return result;
             }
         }
@@ -326,7 +326,7 @@ namespace ApexSenseBridge
             {
                 try { File.Delete(targetFile); } catch { }
                 throw new InvalidDataException(
-                    "Le programme d'installation téléchargé n'a pas pu être vérifié : " +
+                    "The downloaded installer could not be verified: " +
                     verificationError);
             }
 
@@ -339,7 +339,7 @@ namespace ApexSenseBridge
 
             if (!File.Exists(setupFilePath))
             {
-                errorMessage = $"Le fichier d'installation est introuvable : {setupFilePath}";
+                errorMessage = $"The installer file was not found: {setupFilePath}";
                 return false;
             }
 
@@ -352,7 +352,7 @@ namespace ApexSenseBridge
                     Assembly.GetExecutingAssembly().Location,
                     out verificationError))
                 {
-                    errorMessage = "L'identité du programme d'installation n'a pas pu être vérifiée : " +
+                    errorMessage = "The installer's identity could not be verified: " +
                         verificationError;
                     return false;
                 }
@@ -380,13 +380,13 @@ namespace ApexSenseBridge
             catch (Win32Exception winEx) when (winEx.NativeErrorCode == 1223)
             {
                 // User cancelled UAC prompt
-                errorMessage = "Installation annulée (autorisation administrateur refusée).";
+                errorMessage = "Installation cancelled (administrator permission was refused).";
                 logger.Warn("User declined UAC prompt for BeitongSenseBridge update installer.");
                 return false;
             }
             catch (Exception ex)
             {
-                errorMessage = $"Erreur lors du lancement de l'installateur : {ex.Message}";
+                errorMessage = $"The installer could not start: {ex.Message}";
                 logger.Error(ex, "Failed to launch update installer.");
                 return false;
             }
@@ -409,7 +409,7 @@ namespace ApexSenseBridge
             if (restartPending)
             {
                 return CreateResult(UpdateInstallOutcome.InstalledRestartRequired,
-                    "La mise à jour a déjà été appliquée.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.");
+                    "The update is already applied.\n\nRestart Playnite to load the new version of the extension.");
             }
 
             var packageAllowed = !string.IsNullOrWhiteSpace(packageDownloadUrl) &&
@@ -446,9 +446,9 @@ namespace ApexSenseBridge
         {
             try
             {
-                if (status != null) status.Report("Téléchargement de l'installateur...");
+                if (status != null) status.Report("Downloading the installer...");
                 var installerPath = await DownloadSetupAsync(setupDownloadUrl, tagName, progress).ConfigureAwait(false);
-                if (status != null) status.Report("Lancement de l'installation silencieuse...");
+                if (status != null) status.Report("Starting the installation...");
 
                 string error;
                 if (ExecuteInstallerSilently(installerPath, out error))
@@ -456,13 +456,13 @@ namespace ApexSenseBridge
                     return CreateResult(UpdateInstallOutcome.Installed, null);
                 }
 
-                return CreateResult(UpdateInstallOutcome.Failed, error ?? "Échec du lancement de l'installation.");
+                return CreateResult(UpdateInstallOutcome.Failed, error ?? "The installation could not start.");
             }
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to download and install update.");
                 return CreateResult(UpdateInstallOutcome.Failed,
-                    $"Erreur lors du téléchargement/installation : {ex.Message}");
+                    $"Download or installation failed: {ex.Message}");
             }
         }
 
@@ -515,13 +515,13 @@ namespace ApexSenseBridge
                     return PackageUnavailable("the extension directory cannot be resolved");
                 }
 
-                if (status != null) status.Report("Téléchargement du paquet de mise à jour...");
+                if (status != null) status.Report("Downloading the update package...");
                 var safeTag = string.Join("_", (tagName ?? "latest").Split(Path.GetInvalidFileNameChars()));
                 zipPath = Path.Combine(Path.GetTempPath(),
                     PackageTempPrefix + safeTag + "-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".zip");
                 await DownloadFileAsync(packageDownloadUrl, zipPath, MaxPackageBytes, progress).ConfigureAwait(false);
 
-                if (status != null) status.Report("Vérification du paquet de mise à jour...");
+                if (status != null) status.Report("Verifying the update package...");
                 UpdatePackageManifest manifest;
                 string error;
                 if (!UpdatePackage.Verify(zipPath, expectedVersion, enginePath, out manifest, out error))
@@ -538,7 +538,7 @@ namespace ApexSenseBridge
                     return CreateResult(UpdateInstallOutcome.Blocked, SessionActiveMessage);
                 }
 
-                if (status != null) status.Report("Préparation de la mise à jour de l'extension...");
+                if (status != null) status.Report("Preparing the extension update...");
                 stagingRoot = Path.Combine(Path.GetTempPath(), PlayniteStagingPrefix + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(stagingRoot);
                 List<string> written;
@@ -556,7 +556,7 @@ namespace ApexSenseBridge
                     return CreateResult(UpdateInstallOutcome.Blocked, SessionActiveMessage);
                 }
 
-                if (status != null) status.Report("Mise à jour du moteur (autorisation administrateur requise)...");
+                if (status != null) status.Report("Updating the engine (administrator permission needed)...");
                 var exitCode = await RunUpdaterAsync(updaterPath, zipPath, installDir, manifest.Version).ConfigureAwait(false);
                 if (exitCode == UpdaterTimedOut)
                 {
@@ -566,7 +566,7 @@ namespace ApexSenseBridge
                 if (exitCode == UpdaterDeclined)
                 {
                     return CreateResult(UpdateInstallOutcome.Cancelled,
-                        "Mise à jour annulée (autorisation administrateur refusée). La version actuelle est conservée.");
+                        "Update cancelled (administrator permission was refused). The current version stays installed.");
                 }
                 if (exitCode == UpdaterExitPackageRejected || exitCode == UpdaterExitDriversChanged)
                 {
@@ -577,28 +577,28 @@ namespace ApexSenseBridge
                     packageFailedTag = tagName;
                     logger.Warn($"BeitongSenseBridgeUpdater failed with code {exitCode}.");
                     var detail = exitCode == UpdaterExitRollbackFailed
-                        ? "La restauration automatique a échoué : réinstallez BeitongSenseBridge avec le programme d'installation complet."
-                        : "La version actuelle est conservée. Cliquez de nouveau sur « Mettre à jour » pour utiliser le programme d'installation complet.";
+                        ? "Automatic rollback failed. Reinstall Beitong Sense Bridge with the full installer."
+                        : "The current version stays installed. Click \"Update\" again to use the full installer.";
                     return CreateResult(UpdateInstallOutcome.Failed,
-                        $"La mise à jour du moteur a échoué (code {exitCode}). {detail}");
+                        $"The engine update failed (code {exitCode}). {detail}");
                 }
 
-                if (status != null) status.Report("Application de la mise à jour de l'extension...");
+                if (status != null) status.Report("Applying the extension update...");
                 string commitError;
                 if (!CommitStagedFiles(staged, out commitError))
                 {
                     packageFailedTag = tagName;
                     logger.Error("Playnite extension update could not be applied: " + commitError);
                     return CreateResult(UpdateInstallOutcome.Failed,
-                        "Le moteur a été mis à jour mais l'extension n'a pas pu l'être : " + commitError +
-                        "\n\nL'ancienne extension reste en place. Cliquez de nouveau sur « Mettre à jour » pour utiliser le programme d'installation complet.");
+                        "The engine was updated, but the extension could not be: " + commitError +
+                        "\n\nThe old extension stays in place. Click \"Update\" again to use the full installer.");
                 }
 
                 committed = true;
                 restartPending = true;
                 logger.Info($"BeitongSenseBridge update {tagName} applied from the update package; restart required.");
                 return CreateResult(UpdateInstallOutcome.InstalledRestartRequired,
-                    $"La mise à jour {tagName} a été installée avec succès.\n\nVeuillez redémarrer Playnite pour recharger la nouvelle version de l'extension.");
+                    $"Update {tagName} was installed.\n\nRestart Playnite to load the new version of the extension.");
             }
             finally
             {
@@ -681,7 +681,7 @@ namespace ApexSenseBridge
                     var totalBytes = response.Content.Headers.ContentLength ?? -1L;
                     if (totalBytes > maxBytes)
                     {
-                        throw new InvalidDataException("Le paquet de mise à jour est trop volumineux.");
+                        throw new InvalidDataException("The update package is too large.");
                     }
 
                     using (var contentStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
@@ -696,7 +696,7 @@ namespace ApexSenseBridge
                             totalRead += bytesRead;
                             if (totalRead > maxBytes)
                             {
-                                throw new InvalidDataException("Le paquet de mise à jour est trop volumineux.");
+                                throw new InvalidDataException("The update package is too large.");
                             }
 
                             await fileStream.WriteAsync(buffer, 0, bytesRead).ConfigureAwait(false);
@@ -859,11 +859,11 @@ namespace ApexSenseBridge
                 catch (Exception ex)
                 {
                     logger.Error(ex, "Failed to replace " + file.Target);
-                    error = "impossible de remplacer " + Path.GetFileName(file.Target) + " (" + ex.Message + ")";
+                    error = "could not replace " + Path.GetFileName(file.Target) + " (" + ex.Message + ")";
                     var restoreError = RollbackCommit(touched);
                     if (restoreError != null)
                     {
-                        error += ". La restauration est incomplète : " + restoreError;
+                        error += ". The rollback is incomplete: " + restoreError;
                     }
                     return false;
                 }
@@ -898,8 +898,8 @@ namespace ApexSenseBridge
                 catch (Exception ex)
                 {
                     logger.Error(ex, "Failed to restore " + file.Target);
-                    failure = failure ?? ("restauration impossible pour " + Path.GetFileName(file.Target) +
-                        " (l'ancienne version est dans " + (file.Backup ?? file.Target) + ")");
+                    failure = failure ?? ("could not restore " + Path.GetFileName(file.Target) +
+                        " (the old version is in " + (file.Backup ?? file.Target) + ")");
                 }
             }
             return failure;
