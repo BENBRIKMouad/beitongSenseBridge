@@ -135,7 +135,8 @@ namespace ApexSenseBridgeTray.Services
             }
             catch (Exception ex)
             {
-                LogEvent("WMI StartWatcher unavailable: " + ex.Message);
+                // Expected without administrator rights: the 250 ms poll finds the games instead.
+                LogDetection("WMI process-start events unavailable (" + ex.Message.Trim() + "); polling is used.");
                 if (startWatcher != null)
                 {
                     try { startWatcher.Dispose(); } catch { }
@@ -151,7 +152,7 @@ namespace ApexSenseBridgeTray.Services
             }
             catch (Exception ex)
             {
-                LogEvent("WMI StopWatcher unavailable: " + ex.Message);
+                LogDetection("WMI process-stop events unavailable (" + ex.Message.Trim() + "); polling is used.");
                 if (stopWatcher != null)
                 {
                     try { stopWatcher.Dispose(); } catch { }
@@ -373,8 +374,9 @@ namespace ApexSenseBridgeTray.Services
                         if (IsTrackedProcess(pid)) return true;
                     }
                 }
-                catch (ArgumentException)
+                catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
                 {
+                    // The process ended while it was being examined, which is normal.
                     lock (evaluatedProcesses)
                     {
                         evaluatedProcesses.Remove(pid);

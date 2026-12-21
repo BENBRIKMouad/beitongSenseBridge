@@ -11,6 +11,8 @@ if ([Threading.Thread]::CurrentThread.ApartmentState -ne "STA") {
 }
 $TrayAssembly = (Resolve-Path -LiteralPath $TrayAssembly).Path
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+# Keep the user's own Tray logs out of test runs.
+$env:BEITONGSENSEBRIDGE_LOG_DIR = Join-Path ([IO.Path]::GetTempPath()) "BeitongSenseBridge-UiTests-logs"
 $trayResourceAssembly = [Reflection.Assembly]::LoadFrom($TrayAssembly)
 [System.Windows.Application]::ResourceAssembly = $trayResourceAssembly
 $app = New-Object ApexSenseBridgeTray.App

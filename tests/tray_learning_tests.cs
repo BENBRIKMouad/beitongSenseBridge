@@ -30,9 +30,12 @@ internal static class TrayLearningTests
             Path.GetTempPath(),
             "BeitongSenseBridge-LearningTests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(testRoot);
+        // Never write test games into the user's own Tray logs.
+        Environment.SetEnvironmentVariable(AppLog.DirectoryVariable, Path.Combine(testRoot, "logs"));
 
         try
         {
+            TestAppLogRotationAndDirectory(testRoot);
             TestReleaseAssetPolicy();
             TestNetworkFeaturesAreOff();
             TestUpdateLaunchPolicy();
@@ -3617,6 +3620,27 @@ internal static class TrayLearningTests
         catch (UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    private static void TestAppLogRotationAndDirectory(string testRoot)
+    {
+        var directory = Path.Combine(testRoot, "logs");
+        Assert(AppLog.DefaultDirectory == directory, "The test run would write into the user's logs.");
+        var path = Path.Combine(directory, "rotation.log");
+        var previous = Path.Combine(directory, "rotation.old.log");
+        AppLog.WriteLine("rotation.log", "first");
+        AppLog.WriteLine("rotation.log", "second");
+        Assert(File.ReadAllLines(path).Length == 2 && !File.Exists(previous), "A small log was rotated.");
+
+        foreach (var generation in new[] { 'a', 'b' })
+        {
+            File.WriteAllText(path, new string(generation, (int)AppLog.MaximumBytes));
+            AppLog.WriteLine("rotation.log", "after " + generation);
+            Assert(File.ReadAllLines(path).Length == 1 && File.ReadAllText(path).Contains("after " + generation),
+                "A full log was not started again.");
+            Assert(new FileInfo(previous).Length == AppLog.MaximumBytes && File.ReadAllText(previous)[0] == generation,
+                "The full log was not kept as the single previous log.");
         }
     }
 
