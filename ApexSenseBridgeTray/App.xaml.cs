@@ -506,7 +506,7 @@ namespace ApexSenseBridgeTray
                 }
             });
             autoDetectMenuItem.Checked = settings != null && settings.AutoDetectGames;
-            autoDetectMenuItem.Padding = new System.Windows.Forms.Padding(8, 7, 8, 7);
+            autoDetectMenuItem.Padding = DarkTrayMenuRenderer.CheckableItemPadding(contextMenu.Font, 7);
             contextMenu.Items.Add(autoDetectMenuItem);
 
             var checkUpdatesItem = new ToolStripMenuItem(LocalizationManager.Get("Loc_TrayCheckUpdates"), null, async (s, e) =>
@@ -549,7 +549,7 @@ namespace ApexSenseBridgeTray
             {
                 string code = language.Code;
                 var item = new ToolStripMenuItem(language.NativeName, null, (s, e) => SwitchLanguage(code));
-                item.Padding = new System.Windows.Forms.Padding(8, 6, 8, 6);
+                item.Padding = DarkTrayMenuRenderer.CheckableItemPadding(contextMenu.Font, 6);
                 item.Checked = string.Equals(LocalizationManager.CurrentLanguage, code, StringComparison.OrdinalIgnoreCase);
                 langMenu.DropDownItems.Add(item);
             }
@@ -827,7 +827,77 @@ namespace ApexSenseBridgeTray
             {
                 e.TextColor = Color.FromArgb(250, 250, 250);
             }
+            // WinForms lays the text out at the top of the row, leaving the spare height below it,
+            // while the submenu arrow is centred: centre the text over the whole row instead.
+            var text = e.TextRectangle;
+            e.TextRectangle = new Rectangle(text.X, 0, text.Width, e.Item.Height);
+            e.TextFormat = (e.TextFormat & ~TextFormatFlags.Bottom) | TextFormatFlags.VerticalCenter;
             base.OnRenderItemText(e);
+
+            var menuItem = e.Item as ToolStripMenuItem;
+            if (menuItem != null && menuItem.Checked)
+            {
+                DrawTrailingCheck(e.Graphics, menuItem, e.TextColor);
+            }
+        }
+
+        // The check margin is hidden so the text stays flush left; the tick goes at the row's end
+        // instead, in the space CheckableItemPadding reserves for it.
+        private static void DrawTrailingCheck(Graphics graphics, ToolStripItem item, Color color)
+        {
+            int size = Math.Max(8, (int)Math.Round(item.Font.Height * 0.55));
+            var highlight = GetHighlightBounds(item);
+            float right = highlight.Right - CheckEndGap(item);
+            float left = right - size;
+            float centerY = item.Height / 2f;
+            var points = new[]
+            {
+                new PointF(left, centerY),
+                new PointF(left + size * 0.36f, centerY + size * 0.36f),
+                new PointF(right, centerY - size * 0.42f),
+            };
+            var previous = graphics.SmoothingMode;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var pen = new Pen(color, Math.Max(1.5f, size / 6.5f)))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                pen.LineJoin = LineJoin.Round;
+                graphics.DrawLines(pen, points);
+            }
+            graphics.SmoothingMode = previous;
+        }
+
+        private static int CheckEndGap(ToolStripItem item)
+        {
+            return Math.Max(8, item.Font.Height / 2);
+        }
+
+        // Right padding for a row that can show a tick: room for the tick, its gap from the
+        // highlight's end, and a gap between the text and the tick.
+        internal static System.Windows.Forms.Padding CheckableItemPadding(Font font, int vertical)
+        {
+            int size = Math.Max(8, (int)Math.Round(font.Height * 0.55));
+            int gap = Math.Max(8, font.Height / 2);
+            return new System.Windows.Forms.Padding(8, vertical, size + gap * 2, vertical);
+        }
+
+        // A drop-down gives its items the full width up to its right edge, ignoring its right
+        // padding, so the highlight is inset from the menu's edges, not the item's.
+        private static Rectangle GetHighlightBounds(ToolStripItem item)
+        {
+            const int inset = 4;
+            int ownerWidth = item.Owner != null ? item.Owner.Width : item.Bounds.Right;
+            int width = ownerWidth - 2 * (item.Bounds.X + inset);
+            return new Rectangle(inset, 1, Math.Max(width, 0), item.Height - 2);
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = e.Item != null && !e.Item.Enabled
+                ? Color.FromArgb(130, 130, 130)
+                : Color.FromArgb(200, 200, 200);
+            base.OnRenderArrow(e);
         }
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
@@ -835,7 +905,7 @@ namespace ApexSenseBridgeTray
             if (e.Item.Selected && e.Item.Enabled)
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                var rect = new Rectangle(4, 1, e.Item.Width - 8, e.Item.Height - 2);
+                var rect = GetHighlightBounds(e.Item);
                 using (var path = CreateRoundedPath(rect, 4))
                 using (var brush = new SolidBrush(Color.FromArgb(20, 255, 255, 255)))
                 {
