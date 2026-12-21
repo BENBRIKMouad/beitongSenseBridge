@@ -68,8 +68,41 @@ namespace ApexSenseBridgeTray
         private void OnWindowLoaded(object sender, RoutedEventArgs e)
         {
             GamepadNavigationService.IsNavigationSuspended = true;
+            FitHeightToTestPanels();
             pollTimer.Start();
             ResolveControllerModelAsync();
+        }
+
+        // The window has a fixed size, but how tall the test panels are depends on the language
+        // (labels wrap differently). Grow the window once so the tallest panel fits without
+        // scrolling, keeping it centred and inside the screen's work area.
+        private void FitHeightToTestPanels()
+        {
+            var panels = new[] { PanelTriggers, PanelVibration, PanelRgb, PanelMapping, PanelGyro, PanelLatency };
+            ScrollViewer shown = null;
+            foreach (var panel in panels)
+            {
+                if (panel.IsVisible) { shown = panel; break; }
+            }
+            if (shown == null || shown.ActualHeight <= 0 || shown.ActualWidth <= 0) return;
+
+            double needed = 0;
+            foreach (var panel in panels)
+            {
+                var content = panel.Content as UIElement;
+                if (content == null) continue;
+                content.Measure(new Size(shown.ActualWidth, double.PositiveInfinity));
+                needed = Math.Max(needed, content.DesiredSize.Height);
+                content.InvalidateMeasure();
+            }
+
+            double extra = Math.Ceiling(needed - shown.ActualHeight);
+            if (extra <= 0) return;
+            var workArea = SystemParameters.WorkArea;
+            double height = Math.Min(ActualHeight + extra, workArea.Height);
+            double top = Top - (height - ActualHeight) / 2;
+            Top = Math.Max(workArea.Top, Math.Min(top, workArea.Bottom - height));
+            Height = height;
         }
 
         // For a Betop pad (identified from the engine's own output) the lighting and gyro tabs are
@@ -346,7 +379,10 @@ namespace ApexSenseBridgeTray
 
         private void CycleTestTab(int delta)
         {
-            var tabs = GetTestTabs();
+            // Skip tabs hidden for the connected pad (lighting and gyro on a Betop pad), whose
+            // tests the engine refuses.
+            var tabs = Array.FindAll(GetTestTabs(), t => t.Visibility == Visibility.Visible);
+            if (tabs.Length == 0) return;
             int current = Array.FindIndex(tabs, t => t.IsChecked == true);
             int next = ((current < 0 ? 0 : current) + delta + tabs.Length) % tabs.Length;
             tabs[next].IsChecked = true;
