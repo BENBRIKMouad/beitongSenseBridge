@@ -506,7 +506,7 @@ namespace ApexSenseBridgeTray
             }
             catch (Exception ex)
             {
-                TxtTestFeedback.Text = "Erreur : " + ex.Message;
+                TxtTestFeedback.Text = LocalizationManager.Format("Loc_ErrorWithDetail", ex.Message);
             }
             finally
             {
@@ -565,7 +565,7 @@ namespace ApexSenseBridgeTray
             }
             catch (Exception ex)
             {
-                TxtTestFeedback.Text = "Erreur : " + ex.Message;
+                TxtTestFeedback.Text = LocalizationManager.Format("Loc_ErrorWithDetail", ex.Message);
             }
             finally
             {
@@ -635,7 +635,7 @@ namespace ApexSenseBridgeTray
             }
             catch (Exception ex)
             {
-                TxtTestFeedback.Text = "Erreur : " + ex.Message;
+                TxtTestFeedback.Text = LocalizationManager.Format("Loc_ErrorWithDetail", ex.Message);
             }
             finally
             {
@@ -713,7 +713,7 @@ namespace ApexSenseBridgeTray
             }
             catch (Exception ex)
             {
-                TxtTestFeedback.Text = "Erreur vérification persistance : " + ex.Message;
+                TxtTestFeedback.Text = LocalizationManager.Format("Loc_ErrorWithDetail", ex.Message);
             }
         }
 
@@ -961,7 +961,7 @@ namespace ApexSenseBridgeTray
             }
             catch (Exception ex)
             {
-                TxtTestFeedback.Text = "Erreur : " + ex.Message;
+                TxtTestFeedback.Text = LocalizationManager.Format("Loc_ErrorWithDetail", ex.Message);
             }
             finally
             {

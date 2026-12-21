@@ -104,6 +104,7 @@ internal static class TrayLearningTests
             TestMissPerformance(testRoot);
             TestSteamAlreadyRunningDetection();
             TestCompetingAppsAreReported();
+            TestSessionErrorsAreLocalized();
             TestInstallerIdentityIgnoresVersionResourcePadding(testRoot);
             TestStartupDiagnosticsReport();
             assertions += UpdatePackageTests.Run(testRoot);
@@ -3209,7 +3210,7 @@ internal static class TrayLearningTests
                     "The prepared session stopped before its exit grace period.");
                 Assert(monitor.TryEndPreparedLaunch(gone.Add(PreparedLaunchTracker.ExitGracePeriod)),
                     "Closing the prepared game did not end its session.");
-                Assert(!manager.IsSessionActive && !manager.IsBusy && manager.StateName == "Stopped" && manager.ActiveGameTitle == "Aucun" &&
+                Assert(!manager.IsSessionActive && !manager.IsBusy && manager.StateName == "Stopped" && manager.ActiveGameTitle == "None" &&
                        settings.ForcedProfile == "none" && !monitor.HasPreparedLaunch && exited.Count == 1 && exited[0] == launcher,
                     "The prepared game exit left a stale session, forced mode or dashboard game.");
                 Assert(manager.StartSession("Other Game", "standard", settings, out error), "A new start was refused after the prepared game closed: " + error);
@@ -3617,6 +3618,30 @@ internal static class TrayLearningTests
         {
             return false;
         }
+    }
+
+    // The Tray's own session messages are "Loc_" keys, so each one must exist in every language.
+    private static void TestSessionErrorsAreLocalized()
+    {
+        var source = File.ReadAllText(FindRepositoryFile(Path.Combine("ApexSenseBridgeTray", "Services", "EngineSessionManager.cs")), Encoding.UTF8);
+        var keys = System.Text.RegularExpressions.Regex.Matches(source, "\"(Loc_(?:Error|Recovery)[A-Za-z]+)\"")
+            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value).Distinct().ToArray();
+        Assert(keys.Length == 8, "Unexpected number of localized session errors: " + keys.Length);
+        foreach (var language in new[] { "en", "es", "fr", "ja", "ko", "pt", "ru", "vi", "zh" })
+        {
+            var json = ReadLanguage(language);
+            foreach (var key in keys)
+                Assert(json.ContainsKey(key) && !string.IsNullOrWhiteSpace(json[key]), key + " is missing for " + language + ".");
+        }
+
+        var missing = new EngineSessionManager(() => null, "Local\\ASB.ErrorTest." + Guid.NewGuid().ToString("N"), () => false);
+        try
+        {
+            string error;
+            Assert(!missing.StartSession("No Engine", "standard", new TraySettings(), out error) && error == "Loc_ErrorEngineMissing" &&
+                   missing.LastReason == error, "A missing engine did not report its localized reason.");
+        }
+        finally { missing.Dispose(); }
     }
 
     private static void TestCompetingAppsAreReported()

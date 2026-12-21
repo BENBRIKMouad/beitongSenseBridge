@@ -237,7 +237,7 @@ namespace ApexSenseBridgeTray
                                 notifyIcon.ShowBalloonTip(
                                     4000,
                                     LocalizationManager.Get("Loc_NotificationWarning"),
-                                    HidHideBusyMessage.TryLocalize(err) ?? err,
+                                    SessionReasonText.Describe(err),
                                     ToolTipIcon.Warning);
                             }
                         }
@@ -627,10 +627,7 @@ namespace ApexSenseBridgeTray
             var message = LocalizationManager.Format("Loc_NotificationStartPausedBody", gameTitle);
             if (!string.IsNullOrWhiteSpace(reason))
             {
-                var readable = reason.StartsWith("Loc_", StringComparison.Ordinal)
-                    ? LocalizationManager.Get(reason)
-                    : HidHideBusyMessage.TryLocalize(reason) ?? reason;
-                message = readable.Trim() + Environment.NewLine + message;
+                message = SessionReasonText.Describe(reason).Trim() + Environment.NewLine + message;
             }
             return message.Length > 255 ? message.Substring(0, 252) + "..." : message;
         }

@@ -1449,8 +1449,8 @@ namespace ApexSenseBridgeTray
                 string readable = null;
                 if (!string.IsNullOrWhiteSpace(reason))
                 {
-                    readable = reason.StartsWith("Loc_") ? LocalizationManager.Get(reason) : reason;
-                    var hidHideBusy = HidHideBusyMessage.TryLocalize(reason);
+                    readable = SessionReasonText.Describe(reason);
+                    var hidHideBusy = SessionReasonText.TryLocalizeHidHideBusy(reason);
                     if (hidHideBusy != null)
                     {
                         details += "\n" + reason;
@@ -1555,7 +1555,7 @@ namespace ApexSenseBridgeTray
             string error = null;
             BtnResumeSession.IsEnabled = false;
             bool success = await Task.Run(() => sessionManager.ResumeSession(settings, out error));
-            if (!success) MessageBox.Show(this, error != null && error.StartsWith("Loc_") ? LocalizationManager.Get(error) : error,
+            if (!success) MessageBox.Show(this, SessionReasonText.Describe(error),
                 "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
             UpdateDashboardStatus();
         }
@@ -1666,7 +1666,7 @@ namespace ApexSenseBridgeTray
             if (!started)
             {
                 settings.ForcedProfile = "none";
-                MessageBox.Show(this, error, "Beitong Sense Bridge",
+                MessageBox.Show(this, SessionReasonText.Describe(error), "Beitong Sense Bridge",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 UpdateManualBridgeTile();
                 return;
@@ -1725,7 +1725,7 @@ namespace ApexSenseBridgeTray
                     {
                         settings.ForcedProfile = "none";
                         settings.Save();
-                        MessageBox.Show(error, "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show(SessionReasonText.Describe(error), "Beitong Sense Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                 }
             }

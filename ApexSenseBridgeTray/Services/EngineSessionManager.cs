@@ -135,6 +135,7 @@ namespace ApexSenseBridgeTray.Services
         }
 
         public string StateName { get { lock (syncLock) { return isStarting ? "Starting" : isStopping ? "Stopping" : activeSession != null ? activeSession.ReadStatus().Phase.ToString() : failed ? "Failed" : "Stopped"; } } }
+        // Engine text, or a "Loc_" key for the Tray's own messages (see SessionReasonText).
         public string LastReason { get { lock (syncLock) { return lastReason; } } }
         public string ActiveController { get { lock (syncLock) { return controller; } } }
         public bool ControllerLost { get { lock (syncLock) { return controllerLost; } } }
@@ -222,7 +223,7 @@ namespace ApexSenseBridgeTray.Services
             failed = status.Phase != SessionPhase.Stopped;
             lastReason = status.Message;
             if (string.IsNullOrWhiteSpace(lastReason) || status.Phase == SessionPhase.Ready || status.Phase == SessionPhase.Stopping)
-                lastReason = "Le moteur s'est arrêté de façon inattendue.";
+                lastReason = "Loc_ErrorEngineStopped";
             exitReason = lastReason;
             unexpectedExit = true;
             unexpectedExitCode = status.ExitCode;
@@ -298,7 +299,7 @@ namespace ApexSenseBridgeTray.Services
             {
                 lock (syncLock)
                 {
-                    return activeGameTitle ?? "Aucun";
+                    return activeGameTitle ?? "None";
                 }
             }
         }
@@ -351,7 +352,7 @@ namespace ApexSenseBridgeTray.Services
             {
                 if (activeSession != null || isStarting || isStopping)
                 {
-                    error = "Une session est déjà active ou en cours d'initialisation.";
+                    error = "Loc_ErrorSessionActive";
                     return false;
                 }
                 if (!resuming && recovery.BlocksAutomaticActivation)
@@ -375,8 +376,8 @@ namespace ApexSenseBridgeTray.Services
             {
                 if (externalSessionProbe())
                 {
-                    error = "Une session BeitongSenseBridge gérée par Playnite ou une autre application est déjà active.";
-                    RaiseLogMessage(error + " Le Tray laisse cette session intacte.");
+                    error = "Loc_ErrorExternalSession";
+                    RaiseLogMessage("Playnite or another application already runs a bridge session. The Tray leaves it alone.");
                     RaiseSessionError(error);
                     return false;
                 }
@@ -384,7 +385,7 @@ namespace ApexSenseBridgeTray.Services
                 var enginePath = engineLocator();
                 if (string.IsNullOrWhiteSpace(enginePath))
                 {
-                    error = "BeitongSenseBridge.exe est introuvable. Veuillez installer ou réparer BeitongSenseBridge.";
+                    error = "Loc_ErrorEngineMissing";
                     RaiseSessionError(error);
                     return false;
                 }
@@ -425,7 +426,7 @@ namespace ApexSenseBridgeTray.Services
                 if (session == null)
                 {
                     exitCode = engineExitCode;
-                    RaiseSessionError(error ?? "Échec du démarrage du bridge.");
+                    RaiseSessionError(error ?? "Loc_ErrorStartFailed");
                     return false;
                 }
 
@@ -446,7 +447,7 @@ namespace ApexSenseBridgeTray.Services
                 {
                     session.StopAndEnsureExit(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(5));
                     session.Dispose();
-                    error = "Initialisation annulée.";
+                    error = "Loc_ErrorStartCancelled";
                     return false;
                 }
 
@@ -519,7 +520,7 @@ namespace ApexSenseBridgeTray.Services
                     if (!clean || final.Phase == SessionPhase.Failed)
                     {
                         failed = true;
-                        lastReason = !clean ? "L'arrêt du moteur n'a pas été confirmé." : final.Message;
+                        lastReason = !clean ? "Loc_ErrorStopUnconfirmed" : final.Message;
                     }
                 }
                 sessionToStop.Dispose();
