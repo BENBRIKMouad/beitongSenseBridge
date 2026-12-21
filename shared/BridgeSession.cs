@@ -291,7 +291,7 @@ namespace ApexSenseBridge.Common
             }
             catch (Exception exception)
             {
-                error = "Impossible de démarrer BeitongSenseBridge : " + exception.Message;
+                error = "Could not start BeitongSenseBridge: " + exception.Message;
                 if (logError != null) logError(error);
                 if (process != null)
                 {
@@ -424,13 +424,13 @@ namespace ApexSenseBridge.Common
                         error = finalStatus.Message;
                         return false;
                     }
-                    error = "BeitongSenseBridge s'est arrêté avant de signaler qu'il était prêt " +
+                    error = "BeitongSenseBridge stopped before reporting that it was ready " +
                             "(code " + process.ExitCode + ").";
                     return false;
                 }
             }
-            error = "BeitongSenseBridge n'a pas terminé son initialisation dans le délai de " +
-                    ((int)timeout.TotalSeconds) + " secondes.";
+            error = "BeitongSenseBridge did not finish starting within " +
+                    ((int)timeout.TotalSeconds) + " seconds.";
             return false;
         }
 
@@ -447,7 +447,7 @@ namespace ApexSenseBridge.Common
 
             if (magic != StatusMagic || version != ProtocolVersion)
             {
-                error = "Le bridge a renvoyé un statut IPC incompatible.";
+                error = "The bridge returned an incompatible IPC status.";
                 return false;
             }
             if (phase == SessionPhase.Ready)
@@ -456,7 +456,7 @@ namespace ApexSenseBridge.Common
                 return true;
             }
             error = string.IsNullOrWhiteSpace(message)
-                ? "Initialisation du bridge échouée (code " + exitCode + ")."
+                ? "The bridge failed to start (code " + exitCode + ")."
                 : message;
             return false;
         }
