@@ -30,7 +30,7 @@ Stored per model like the APEX ones (`ControllerCalibrations["betop"]`).
 
 | Setting | Betop | Engine argument |
 |---|---|---|
-| Trigger vibration strength | 0 to 100 (see below) | `--trigger-strength N` |
+| Trigger strength | 0 to 100 (see below) | `--trigger-strength N` |
 | Grip vibration strength | 0 to 200 % | `--vibration-strength N` |
 | Haptic threshold | 0 to 95 % | `--haptic-threshold N` (with `--rumble`) |
 | Grip vibration on/off | switch | `--rumble` present or absent |
@@ -58,7 +58,7 @@ answer. If the probe fails, the APEX arguments are used, as before.
 
 ### Trigger strength limit
 
-The Betop translator accepts 0 to 200 % for trigger vibration, but the engine's `bridge-triggers`
+The Betop translator accepts 0 to 200 % for trigger effects, but the engine's `bridge-triggers`
 parser rejects `--trigger-strength` above 100. The Tray therefore stops the slider at
 `BetopControllers.TriggerStrengthMaximum` (100) and `BridgeArguments.BuildBetop` clamps to 100. When
 the engine accepts 200, raise the constant and the clamp together (a learning test fails if they differ).
@@ -77,10 +77,10 @@ original vector would need a rendered PNG next to it.
 
 ## Text
 
-`Loc_BetopModelFamily`, `Loc_BetopTriggerVibrationStrength`, `Loc_BetopGripVibrationStrength`,
-`Loc_BetopSettingsNote` (names the models and says trigger effects become trigger vibration) and
-`Loc_ControllerTestBetopNote` exist in all nine language files; the non-English files carry the
-English text until translated.
+`Loc_BetopModelFamily`, `Loc_BetopGripVibrationStrength`, `Loc_BetopSettingsNote` (names the models and
+says that trigger effects drive resistance on the KP70 6D models and vibration on the others) and
+`Loc_ControllerTestBetopNote` are translated in all nine language files. The trigger slider uses the
+shared `Loc_TriggerStrength` label, which is right for both.
 
 ## Diagnostics window
 

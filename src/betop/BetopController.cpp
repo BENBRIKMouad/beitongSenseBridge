@@ -741,7 +741,9 @@ void BetopController::writeIdentity(std::ostream& out) const {
     } else {
         out << "Firmware: not reported\n";
     }
-    out << "Adaptive triggers: no (trigger vibration motors only)\n"
+    out << (link_.supportsResistance()
+                ? "Adaptive triggers: yes (motorized resistance)\n"
+                : "Adaptive triggers: no (trigger vibration motors only)\n")
         << "Realtime voice-coil haptics: no\n";
 }
 

@@ -470,7 +470,8 @@ void identityAcceptsBaseInfoReply() {
     assert(text.rfind("Verified: Betop KP70C (wired)\n", 0) == 0);
     assert(text.find("Battery level: 75% (charging)") != std::string::npos);
     assert(text.find("Firmware: 1.2.1") != std::string::npos);
-    assert(text.find("Adaptive triggers: no") != std::string::npos);
+    // The KP70C family drives trigger resistance (0x56).
+    assert(text.find("Adaptive triggers: yes (motorized resistance)") != std::string::npos);
 
     // Identify never establishes a baseline, so destroying sends nothing more.
     controller.reset();

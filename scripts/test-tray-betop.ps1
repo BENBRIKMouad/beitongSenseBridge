@@ -55,13 +55,13 @@ try {
     }
     $count++
 
-    # 2. Betop wording: trigger effects become trigger vibration; the model is named.
+    # 2. Betop wording: the note says what trigger effects become; the model is named.
     $loc = [ApexSenseBridgeTray.Common.LocalizationManager]
-    Assert-That ((Get-Control "TxtLblTriggerStrength").Text -eq $loc::Get("Loc_BetopTriggerVibrationStrength")) "Betop: trigger label"
+    Assert-That ((Get-Control "TxtLblTriggerStrength").Text -eq $loc::Get("Loc_TriggerStrength")) "Betop: trigger label"
     Assert-That ((Get-Control "TxtLblVibrationStrength").Text -eq $loc::Get("Loc_BetopGripVibrationStrength")) "Betop: grip label"
     Assert-That ((Get-Control "TxtBetopSettingsNote").Visibility -eq "Visible") "Betop: note hidden"
     $note = $loc::Get("Loc_BetopSettingsNote")
-    Assert-That ($note -match "trigger vibration" -and $note -match "KP70 6D" -and $note -match "KP70C1") "Betop: note does not name the models / trigger vibration"
+    Assert-That ($note -match "motorized resistance" -and $note -match "trigger vibration" -and $note -match "KP70 6D" -and $note -match "KP70C1") "Betop: note does not name the models / trigger behaviour"
     Assert-That ((Get-Control "TxtControllerCalibrationStatus").Text -match "Betop KP70") "Betop: calibration status does not name the model"
     Assert-That ((Get-Control "TxtHeaderController").Text -eq "Betop KP70") "Betop: header label"
     Assert-That ((Get-Control "BtnHeaderController").Visibility -eq "Visible") "Betop: header badge hidden"
@@ -105,7 +105,7 @@ try {
     $count++
 
     # 6. Every Betop string exists in every language (English text where not translated).
-    $keys = @("Loc_BetopModelFamily", "Loc_BetopTriggerVibrationStrength", "Loc_BetopGripVibrationStrength",
+    $keys = @("Loc_BetopModelFamily", "Loc_BetopGripVibrationStrength",
               "Loc_BetopSettingsNote", "Loc_ControllerTestBetopNote")
     foreach ($language in $loc::SupportedLanguages) {
         $loc::SetLanguage($language)

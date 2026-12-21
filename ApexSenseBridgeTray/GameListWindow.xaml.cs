@@ -2909,8 +2909,7 @@ namespace ApexSenseBridgeTray
             bool isBetop = lastControllerStatus == BetopControllers.Model;
             SliderTriggerStrength.Maximum = isBetop ? BetopControllers.TriggerStrengthMaximum : 100;
             SliderVibrationStrength.Maximum = lastControllerStatus == "apex4" || lastControllerStatus == "apex5" || isBetop ? 200 : 100;
-            // Betop trigger effects become trigger vibration; say so where the sliders are.
-            TxtLblTriggerStrength.SetResourceReference(TextBlock.TextProperty, isBetop ? "Loc_BetopTriggerVibrationStrength" : "Loc_TriggerStrength");
+            // The note says what trigger effects become on each Betop model (resistance or vibration).
             TxtLblVibrationStrength.SetResourceReference(TextBlock.TextProperty, isBetop ? "Loc_BetopGripVibrationStrength" : "Loc_VibrationStrength");
             TxtBetopSettingsNote.Visibility = isBetop ? Visibility.Visible : Visibility.Collapsed;
             SliderVibrationStrength.Value = displayed.VibrationStrengthPercent;

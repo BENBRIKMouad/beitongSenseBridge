@@ -1496,7 +1496,7 @@ internal static class TrayLearningTests
         "Connection: dongle (PID 0x5174)\r\n" +
         "Battery level: 87%\r\n" +
         "Firmware: 1.2.3\r\n" +
-        "Adaptive triggers: no (trigger vibration motors only)\r\n" +
+        "Adaptive triggers: yes (motorized resistance)\r\n" +
         "Realtime voice-coil haptics: no\r\n";
 
     // `list` prints one block per candidate (printDevice); the Betop product string is filled in by
@@ -1670,13 +1670,14 @@ internal static class TrayLearningTests
         foreach (var language in new[] { "en", "es", "fr", "ja", "ko", "pt", "ru", "vi", "zh" })
         {
             var json = ReadLanguage(language);
-            foreach (var key in new[] { "Loc_BetopModelFamily", "Loc_BetopTriggerVibrationStrength", "Loc_BetopGripVibrationStrength",
+            foreach (var key in new[] { "Loc_BetopModelFamily", "Loc_BetopGripVibrationStrength",
                 "Loc_BetopSettingsNote", "Loc_ControllerTestBetopNote" })
                 Assert(json.ContainsKey(key) && !string.IsNullOrWhiteSpace(json[key]), key + " is missing for " + language + ".");
         }
         var english = ReadLanguage("en");
-        Assert(english["Loc_BetopSettingsNote"].Contains("trigger vibration") && english["Loc_BetopSettingsNote"].Contains("KP70 6D") &&
-            english["Loc_BetopSettingsNote"].Contains("KP70C1"), "The Betop note does not name the models or explain trigger vibration.");
+        Assert(english["Loc_BetopSettingsNote"].Contains("motorized resistance") &&
+            english["Loc_BetopSettingsNote"].Contains("trigger vibration") && english["Loc_BetopSettingsNote"].Contains("KP70 6D") &&
+            english["Loc_BetopSettingsNote"].Contains("KP70C1"), "The Betop note does not name the models or explain what the triggers do.");
     }
 
     private static Dictionary<string, string> ReadLanguage(string language)
