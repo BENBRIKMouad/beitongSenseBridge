@@ -350,7 +350,7 @@ int commandInputStatus(int argc, char** argv) {
     std::string error;
     auto controller = openRegisteredController(deviceIndex, error);
     if (!controller) {
-        std::cerr << "APEX identity verification failed: " << error << '\n';
+        std::cerr << "Controller identity verification failed: " << error << '\n';
         return 2;
     }
     return runInputStatus(*controller, seconds, json);

@@ -52,13 +52,13 @@ void printUsage() {
 #endif
         << "Engine / command-line diagnostics. Main application: BeitongSenseBridgeTray.exe\n\n"
         << "Commands:\n"
-        << "  list                         List APEX 4/5/6 vendor HID candidates\n"
+        << "  list                         List supported controllers (APEX 4/5/6, Betop KP70/KP70C)\n"
         << "  diagnose [--all-hid] [--json]\n"
         << "                               Read-only HID interface diagnostic\n"
         << "  input-status [index] [--seconds N] [--json]\n"
-        << "                               Validate the complete APEX input proxy source\n"
+        << "                               Validate the controller's complete input proxy source\n"
         << "  stop-active-sessions         Gracefully detach/restore an active bridge\n"
-        << "  identify [index]             Read and verify the Flydigi APEX identity\n"
+        << "  identify [index]             Read and verify the controller identity (APEX or Betop)\n"
         << "  virtual-ds [--seconds N] [--json] [--viiper PATH] [--virtual-backend NAME]\n"
         << "                               Create a neutral virtual DualSense and count feedback\n"
         << "  bridge-triggers [index] [--seconds N] [--viiper PATH]\n"
@@ -80,10 +80,10 @@ void printUsage() {
         << "                  [--view-hold-swipe-up]\n"
         << "                  [--session-token 32HEX] [--session-owner-pid PID]\n"
         << "                               Route adaptive triggers and optional grip/audio haptics\n"
-        << "  test-rt [index]              Gentle RT FORCEADAPT test (~1.5 s)\n"
+        << "  test-rt [index]              Gentle RT FORCEADAPT test (~1.5 s, APEX only)\n"
         << "  test-trigger [index] [--side lt|rt|both] [--mode resistance|weapon|vibration|bow|normal]\n"
         << "                       [--level 1..4] [--seconds N] [--sweep]\n"
-        << "                               Test adaptive triggers on Flydigi APEX controllers\n"
+        << "                               Test adaptive triggers on Flydigi APEX and Betop KP70/KP70C\n"
         << "                               APEX 6 Pro: plays the native DualSense effect through the bridge renderer;\n"
         << "                               press the trigger during the test, or --sweep for a scripted travel\n"
         << "                               APEX 6 Pro weapon presets (--mode, --start 0..255 sets the trigger position):\n"
@@ -98,9 +98,9 @@ void printUsage() {
         << "  test-profile-switch [index] [--target 1..4]\n"
         << "                               Temporarily switch an Apex 5 or Apex 6 Pro profile, then restore it\n"
         << "  test-rgb [index] [R G B | #RRGGBB]\n"
-        << "                               Test direct Apex 5 RGB lighting with backup/restore\n"
+        << "                               Test direct Apex 5 RGB lighting with backup/restore (APEX only)\n"
         << "  test-gyro [index] [--seconds N] [--stream] [--json]\n"
-        << "                               Test 6-axis motion sensor (gyroscope & accelerometer)\n"
+        << "                               Test 6-axis motion sensor (gyroscope & accelerometer, APEX only)\n"
         << "  apex4-port-test [index] [--seconds N] [--rumble] [--forceadapt]\n"
         << "                               Validate APEX 4 input/effects with one identity exchange\n"
         << "  apex4-gyro-capture [index] [--phase-seconds N] [--output PATH]\n"
@@ -111,7 +111,7 @@ void printUsage() {
         << "  dry-run                      Print the test packet without HID I/O\n\n"
         << "Hardware writes only target a verified Apex 4, Apex 5, Apex 6 Pro, or Betop KP70/KP70C.\n"
         << "Pass an index if several supported controllers are found.\n"
-        << "virtual-ds never opens the APEX HID interface and never routes feedback to it.\n";
+        << "virtual-ds never opens the controller's HID interface and never routes feedback to it.\n";
 }
 
 int run(int argc, char** argv) {
