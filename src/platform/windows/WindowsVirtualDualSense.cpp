@@ -567,10 +567,10 @@ private:
     bool spawnServer(const std::filesystem::path& path, std::string& error) {
         const std::wstring executable = path.wstring();
         std::wstring commandLine = quoteArgument(executable) + L" server --update-notify none";
-        if (options_.apiPort != 3242) {
-            commandLine += L" --api.addr=127.0.0.1:" +
-                           std::to_wstring(options_.apiPort);
-        }
+        // Without an address VIIPER listens on every network interface. Only this
+        // PC may reach the virtual controller.
+        commandLine += L" --usb.addr=127.0.0.1:3241 --api.addr=127.0.0.1:" +
+                       std::to_wstring(options_.apiPort);
         logPath_ = writableLogPath();
         if (!logPath_.empty()) {
             commandLine += L" " + quoteArgument(L"--log.file=" + logPath_.wstring());
